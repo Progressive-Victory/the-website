@@ -6,10 +6,17 @@
     fill: rgba(230, 230, 230, 0.5);
 }
 
+.selectedLine.selectedLine {
+    stroke-dasharray: calc(3px * var(--line-scale, 1))
+        calc(4px * var(--line-scale, 1));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .pointHitbox {
     fill: rgba(230, 230, 230, 0.5);
     stroke: rgba(61, 61, 61, 0.35);
-    stroke-width: 1px;
+    stroke-width: calc(1px * var(--line-scale, 1));
 }
 
 .lineHitboxGroup:hover .lineHitbox,
@@ -40,7 +47,7 @@
 .placementDiamond {
     fill: #fff;
     stroke: rgba(2, 132, 199, 1);
-    stroke-width: 2px;
+    stroke-width: calc(2px * var(--line-scale, 1));
     paint-order: stroke fill;
     filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.28));
     transform-box: fill-box;
@@ -113,7 +120,7 @@
 .splitHandle {
     fill: #fff;
     stroke: rgba(2, 132, 199, 1);
-    stroke-width: 2px;
+    stroke-width: calc(2px * var(--line-scale, 1));
     paint-order: stroke fill;
     filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.2));
     transition:
@@ -136,11 +143,11 @@
 }
 
 .splitCircle[data-selected='true'] .haloEditable {
-    stroke-width: 6px;
+    stroke-width: calc(6px * var(--line-scale, 1));
 }
 
 .splitCircle:hover .haloEditable {
-    stroke-width: 12px;
+    stroke-width: calc(12px * var(--line-scale, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -36,7 +36,7 @@ export function SubordinatesField({
     const [pickerOpen, setPickerOpen] = useState(false)
     const [search, setSearch] = useState('')
     const group = position.type === PositionTypes.GROUP
-    const title = group ? 'Group Members' : 'Subordinates'
+    const title = group ? 'Members' : 'Subordinates'
     const targetIds = new Set(
         lines.flatMap((line) => {
             const { target } = lineEndpoints(line)
@@ -74,9 +74,7 @@ export function SubordinatesField({
                 ))}
                 {editing && (
                     <AddListButton onClick={() => setPickerOpen(true)}>
-                        {group
-                            ? 'Add Group Members'
-                            : 'Add Subordinate Positions'}
+                        {group ? 'Add Members' : 'Add Subordinate Positions'}
                     </AddListButton>
                 )}
             </List>
@@ -87,7 +85,7 @@ export function SubordinatesField({
                         setPickerOpen(false)
                         setSearch('')
                     }}
-                    title={group ? 'Add Group Members' : 'Add Subordinates'}
+                    title={group ? 'Add Members' : 'Add Subordinates'}
                     subtitle={
                         group
                             ? 'Choose a position to nest in this group.'

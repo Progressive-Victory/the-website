@@ -37,6 +37,7 @@ export interface PanelProps {
     includeHeader?: boolean
     includeSidebar?: boolean
     largeTitle?: boolean
+    hideSidebarHeaderLabel?: boolean
     sidebarList?: SidebarListConfig
     sidebarSearch?: ReactNode
     sidebarFooter?: ReactNode
@@ -69,6 +70,7 @@ export function Panel({
     includeHeader = false,
     includeSidebar = false,
     largeTitle = false,
+    hideSidebarHeaderLabel = false,
     sidebarList,
     sidebarSearch,
     sidebarFooter,
@@ -215,7 +217,9 @@ export function Panel({
                                 label={panelLabel}
                                 header={{
                                     mode: includeHeader ? 'shown' : 'hidden',
-                                    label: panelLabel,
+                                    label: hideSidebarHeaderLabel
+                                        ? ''
+                                        : panelLabel,
                                     largeTitle,
                                     search: resolvedSidebarSearch,
                                     filters: {

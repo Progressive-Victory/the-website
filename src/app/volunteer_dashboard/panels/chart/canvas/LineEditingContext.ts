@@ -24,6 +24,8 @@ export const LineEditingContext = createContext<{
     selectedPointIds?: ReadonlySet<string>
     renderLineTooltip?: (lineId: string, at: FlowAnchor) => ReactNode
     tooltipPointId?: string
+    tooltipLineId?: string
+    deletingLineIds?: ReadonlySet<string>
     renderPointTooltip?: (
         lineId: string,
         pointId: string,

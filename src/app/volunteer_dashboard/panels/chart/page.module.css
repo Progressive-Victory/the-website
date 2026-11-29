@@ -64,35 +64,45 @@
     width: 100%;
 }
 
-.headerToggles {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.directionSelect {
-    margin-left: 0.35rem;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-}
-
-.hitboxToggle {
-    padding: 0.45rem 0.75rem;
-    border: 1px solid rgba(15, 23, 42, 0.14);
-    border-radius: 0.62rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    background: #fff;
-    color: #475569;
-
-    &[aria-pressed='true'] {
-        background: #e0f2fe;
-        color: #0369a1;
+.sidebarView {
+    &[data-nav-direction='forward'] {
+        animation: sidebarPush 380ms cubic-bezier(0.32, 0.72, 0, 1);
     }
+
+    &[data-nav-direction='back'] {
+        animation: sidebarPop 380ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none !important;
+    }
+}
+
+@keyframes sidebarPush {
+    from {
+        opacity: 0;
+        transform: translateX(30%);
+    }
+}
+
+@keyframes sidebarPop {
+    from {
+        opacity: 0;
+        transform: translateX(-30%);
+    }
+}
+
+.headerToolbar {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.headerBackButton.headerBackButton {
+    flex-shrink: 0;
+    margin-left: -1.25rem;
+    white-space: nowrap;
 }
 
 .chart[data-moving] :global(.react-flow__viewport) {
@@ -195,34 +205,24 @@
     }
 }
 
-.loadingPill {
+.loadingIndicator {
     position: absolute;
-    left: 50%;
-    bottom: 1.5rem;
-    display: inline-flex;
-    align-items: center;
+    left: 15px;
+    bottom: 15px;
+}
+
+.loadingReadout.loadingReadout {
     gap: 0.5rem;
-    padding: 0.45rem 0.9rem 0.45rem 0.6rem;
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    box-shadow:
-        0 0 0 0.5px rgba(15, 23, 42, 0.12),
-        0 10px 28px -10px rgba(15, 23, 42, 0.4);
-    color: #1d1d1f;
-    font-size: 0.8rem;
-    font-weight: 500;
-    transform: translateX(-50%);
+    padding-inline: 0.75rem 0.85rem;
+    white-space: nowrap;
 }
 
 .loadingSpinner {
     box-sizing: border-box;
-    width: 0.95rem;
-    height: 0.95rem;
-    border: 2px solid rgba(10, 132, 255, 0.2);
-    border-top-color: #0a84ff;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid rgba(15, 23, 42, 0.12);
+    border-top-color: rgba(15, 23, 42, 0.6);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -279,7 +279,7 @@
 
 .sidebarDetail,
 .lineDetails {
-    padding: 1rem 1.5rem 1.5rem;
+    padding: 0.5rem 1rem 1.5rem;
 }
 
 .sidebarDetail .positionForm {
@@ -423,7 +423,7 @@
         box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
     &[data-selected='true'] {
-        border-color: #2563eb;
+        border-color: #2986cc;
     }
 
     &[data-dragging='true'] {
@@ -452,9 +452,33 @@
     }
 }
 
+.resizeLine.resizeLine.resizeLine {
+    border-color: transparent;
+
+    &:global(.left),
+    &:global(.right) {
+        width: 12px;
+    }
+
+    &:global(.top),
+    &:global(.bottom) {
+        height: 12px;
+    }
+}
+
+.resizeHandle.resizeHandle.resizeHandle {
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #2563eb;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
 .groupTitle {
     box-sizing: border-box;
-    min-height: 60px;
+    min-height: 44px;
     padding: 0.75rem 1rem;
     font-weight: 600;
     white-space: normal;
@@ -475,13 +499,13 @@
         transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
     &[data-selected='true'] {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 1px #2563eb;
+        border-color: #2986cc;
+        box-shadow: 0 0 0 1px #2986cc;
     }
 
     &[data-dragging='true'] {
         box-shadow:
-            0 0 0 1px #2563eb,
+            0 0 0 1px #2986cc,
             0 20px 40px -16px rgba(15, 23, 42, 0.4);
     }
 

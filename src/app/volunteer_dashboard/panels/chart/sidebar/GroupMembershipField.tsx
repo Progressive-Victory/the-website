@@ -1,5 +1,9 @@
 import { PositionTypes, type Position } from '../api/domain/chart.types'
-import { reparentPosition } from '../api/domain/chartDocument.operations'
+import {
+    absoluteCoordinates,
+    groupsAt,
+    reparentPosition,
+} from '../api/domain/chartDocument.operations'
 import { canSetParentGroup } from '../canvas/positions.connections'
 import { DropdownRow } from '@/components/common/list'
 
@@ -12,6 +16,11 @@ export function GroupMembershipField({
     positions: Position[]
     position: Position
 }) {
+    const overlapping = new Set(
+        groupsAt(positions, absoluteCoordinates(positions, position)).map(
+            ({ id }) => id
+        )
+    )
     return (
         <DropdownRow
             label="Parent group"
@@ -24,11 +33,13 @@ export function GroupMembershipField({
                 )
             }
             options={[
-                { value: '', label: 'None (canvas)' },
+                { value: '', label: 'None' },
                 ...positions
                     .filter(
                         (item) =>
                             item.type === PositionTypes.GROUP &&
+                            (overlapping.has(item.id) ||
+                                item.id === position.parentGroupId) &&
                             canSetParentGroup(positions, position.id, item.id)
                     )
                     .map((item) => ({ value: item.id, label: item.name })),

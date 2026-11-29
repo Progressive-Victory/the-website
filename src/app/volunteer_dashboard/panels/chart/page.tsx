@@ -21,6 +21,7 @@ import {
     mergeBranch,
     deleteBranch,
     deleteBranchPoint,
+    pruneDetachedLines,
     simplifyLines,
     convertLinePoint,
 } from './api/domain/lineOperations'
@@ -32,6 +33,10 @@ import type {
 } from './canvas/LineEditingContext'
 import { insertLinePoint } from './canvas/linePoints'
 import { canConnectPositions } from './canvas/positions.connections'
+import {
+    ChartToolbar,
+    type ChartToolbarAction,
+} from './canvas/toolbar/ChartToolbar'
 import {
     ChartTooltip,
     type ChartTooltipAction,
@@ -46,12 +51,12 @@ import { PositionLinesField } from './sidebar/PositionLinesField'
 import { SidebarFilterTags } from './sidebar/SidebarFilterTags'
 import { SubordinatesField } from './sidebar/SubordinatesField'
 import {
-    positionTypeOptions,
     positionTypeLabels,
     getPositionListChildren,
     positionListItem,
 } from './sidebar/positions.list'
 import { BackButton } from '@/components/common/buttons'
+import { DropdownOverlayButton } from '@/components/common/dropdown'
 import { Form, FormState } from '@/components/common/forms'
 import type { FormControls } from '@/components/common/forms/Form'
 import { ClonePlusIcon } from '@/components/common/icons/ClonePlusIcon'
@@ -59,16 +64,15 @@ import {
     DropdownRow,
     List,
     ListRow,
+    LongTextRow,
     StepperRow,
-    TextRow,
 } from '@/components/common/list'
-import { SidebarHeaderButton } from '@/components/common/navigation_stack/sidebar/Sidebar'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import { type SidebarListFiltersProps } from '@/components/common/panel/sidebar_list/SidebarList'
 import { PermissionIds } from '@/models'
-import { parseErrorMessage } from '@/util'
+import { cn, parseErrorMessage } from '@/util'
 import {
     useAssignedUsers,
     usePaginatedSearch,
@@ -80,12 +84,33 @@ import { SortDirection } from 'pv-contracts/requests'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FaInfinity, FaUserEdit } from 'react-icons/fa'
 import {
+    FaAnglesRight,
     FaCodeMerge,
+    FaFolderPlus,
     FaMinus,
+    FaPenFancy,
     FaPencil,
     FaPlus,
     FaRegPenToSquare,
+    FaRegTrashCan,
 } from 'react-icons/fa6'
+import { IoEllipsisVertical } from 'react-icons/io5'
+import { LuSquareDashed } from 'react-icons/lu'
+
+const directionLabels: Record<DirectionChevronMode, string> = {
+    merges: 'Merges only',
+    all: 'All',
+    none: 'Off',
+}
+
+const directionModes: DirectionChevronMode[] = ['all', 'merges', 'none']
+
+const groupTypeOptions = [
+    { value: 'position', label: 'Position Group' },
+    { value: 'display', label: 'Display Group' },
+    { value: 'permission', label: 'Permission Group' },
+    { value: 'role', label: 'Role Group' },
+]
 
 const blankPosition: Position = {
     id: -1,
@@ -97,6 +122,8 @@ const blankPosition: Position = {
     permissions: [],
 }
 
+const blankGroup: Position = { ...blankPosition, type: PositionTypes.GROUP }
+
 export default function Page() {
     const chartControls = useRef<ChartCanvasHandle>(null)
     const formControls = useRef<FormControls<Position>>(null)
@@ -107,6 +134,7 @@ export default function Page() {
     )
     const placingPoint =
         placingPointLineId !== null && placingPointLineId === selectedLineId
+    const [deletingLineId, setDeletingLineId] = useState<string | null>(null)
     const [drawingBranchPointId, setDrawingBranchPointId] = useState<
         string | null
     >(null)
@@ -321,7 +349,7 @@ export default function Page() {
         return true
     }
 
-    const handleCreate = () => {
+    const handleCreate = (template: Position) => {
         if (saveDrafts.isPending || isLoading || loadError) return
         let coordinates: Position['coordinates']
         try {
@@ -333,7 +361,7 @@ export default function Page() {
             alert(`Position could not be created. ${parseErrorMessage(error)}`)
             return
         }
-        const position = createPosition(blankPosition, coordinates)
+        const position = createPosition(template, coordinates)
         setSelectedLineId(null)
         setSelectedPosition(position)
         setFormState(null)
@@ -404,7 +432,10 @@ export default function Page() {
             icon: <FaPencil size={20} />,
             onClick: editAction(() => openDetails(id)),
         })
-        if (typeof position.seats === 'number')
+        if (
+            position.type !== PositionTypes.GROUP &&
+            typeof position.seats === 'number'
+        )
             actions.push(
                 {
                     key: 'add-seat',
@@ -462,6 +493,22 @@ export default function Page() {
         setSelectedLineId(null)
     }
 
+    const remainingLineIds =
+        deletingLineId &&
+        new Set(
+            pruneDetachedLines(
+                chartLines.filter(({ id }) => id !== deletingLineId),
+                new Set(chartPositions.map(({ id }) => id))
+            ).map(({ id }) => id)
+        )
+    const deletingLineIds = remainingLineIds
+        ? new Set(
+              chartLines.flatMap(({ id }) =>
+                  remainingLineIds.has(id) ? [] : [id]
+              )
+          )
+        : undefined
+
     const lineTooltip = (lineId: string, at: FlowAnchor) => {
         const line = chartLines.find(({ id }) => id === lineId)
         if (!line) return null
@@ -481,6 +528,9 @@ export default function Page() {
                     },
                 ]}
                 onDelete={editAction(() => deleteLine(line))}
+                onConfirmingChange={(confirming) =>
+                    setDeletingLineId(confirming ? lineId : null)
+                }
             />
         )
     }
@@ -537,6 +587,108 @@ export default function Page() {
         setSelectedLineId(null)
     }
 
+    const busy = saveDrafts.isPending || isLoading || !!loadError
+    const toolbarActions: ChartToolbarAction[] = [
+        {
+            key: 'create-position',
+            label: 'Create Position',
+            icon: <FaRegPenToSquare size={20} />,
+            onClick: () => handleCreate(blankPosition),
+            disabled: busy,
+        },
+        {
+            key: 'create-group',
+            label: 'Create Group',
+            icon: <FaFolderPlus size={20} />,
+            onClick: () => handleCreate(blankGroup),
+            disabled: busy,
+            dividerAfter: true,
+        },
+        {
+            key: 'duplicate',
+            label: 'Duplicate',
+            icon: <ClonePlusIcon size={20} />,
+            onClick: editAction(() =>
+                chartControls.current?.duplicateSelection()
+            ),
+            disabled: busy || !selectedPosition,
+        },
+        {
+            key: 'edit-title',
+            label: 'Edit Title',
+            icon: <FaPenFancy size={20} />,
+            onClick: editAction(() => {
+                if (selectedPosition) openDetails(selectedPosition.id)
+            }),
+            disabled: busy || !selectedPosition,
+        },
+        {
+            key: 'assign-person',
+            label: 'Assign Person',
+            icon: <FaUserEdit size={20} />,
+            onClick: editAction(() => {
+                if (selectedPosition) openDetails(selectedPosition.id)
+            }),
+            disabled:
+                busy ||
+                !selectedPosition ||
+                selectedPosition.type === PositionTypes.GROUP,
+        },
+        {
+            key: 'delete',
+            label: 'Delete',
+            icon: <FaRegTrashCan size={20} />,
+            onClick: editAction(() => {
+                if (selectedLine) deleteLine(selectedLine)
+                else handleDelete()
+            }),
+            disabled: busy || (!selectedPosition && !selectedLine),
+            dividerAfter: true,
+        },
+        {
+            key: 'hitboxes',
+            label: showHitboxes ? 'Hide hitboxes' : 'Show hitboxes',
+            icon: <LuSquareDashed size={20} />,
+            selected: showHitboxes,
+            onClick: () => setShowHitboxes((visible) => !visible),
+        },
+        {
+            key: 'direction-lines',
+            label: `Direction lines: ${directionLabels[directionChevrons]}`,
+            icon: <FaAnglesRight size={20} />,
+            menu: ({ close }) =>
+                directionModes.map((mode) => (
+                    <DropdownOverlayButton
+                        key={mode}
+                        checked={mode === directionChevrons}
+                        onClick={() => {
+                            setDirectionChevrons(mode)
+                            close()
+                        }}
+                    >
+                        {directionLabels[mode]}
+                    </DropdownOverlayButton>
+                )),
+        },
+    ]
+
+    const sidebarLevel = selectedLine
+        ? selectedLinePoint?.lineId === selectedLine.id
+            ? 2
+            : 1
+        : showPositionDetails
+          ? 1
+          : 0
+    const [sidebarNav, setSidebarNav] = useState<{
+        level: number
+        direction?: 'forward' | 'back'
+    }>({ level: sidebarLevel })
+    if (sidebarNav.level !== sidebarLevel)
+        setSidebarNav({
+            level: sidebarLevel,
+            direction: sidebarLevel > sidebarNav.level ? 'forward' : 'back',
+        })
+
     const sidebarFilters: SidebarListFiltersProps = {
         search,
         onSearch,
@@ -554,39 +706,35 @@ export default function Page() {
                     includeHeader
                     includeSidebar
                     largeTitle={!showPositionDetails && !selectedLine}
+                    hideSidebarHeaderLabel={
+                        showPositionDetails || !!selectedLine
+                    }
+                    prominentHeaderLeft={
+                        selectedLine &&
+                        selectedLinePoint?.lineId === selectedLine.id ? (
+                            <BackButton
+                                label="Back to line"
+                                className={styles.headerBackButton}
+                                onClick={() => setSelectedLinePoint(null)}
+                            />
+                        ) : showPositionDetails || selectedLine ? (
+                            <BackButton
+                                label="Back To Positions"
+                                className={styles.headerBackButton}
+                                onClick={closeDetails}
+                            />
+                        ) : undefined
+                    }
                     sidebarWidth="21.5rem"
                     sidebarClassName={styles.sidebarBg}
                     label="Positions"
+                    headerLead={false}
+                    headerLeft={false}
                     headerRight={
-                        <div className={styles.headerToggles}>
-                            <button
-                                type="button"
-                                className={styles.hitboxToggle}
-                                aria-pressed={showHitboxes}
-                                onClick={() =>
-                                    setShowHitboxes((visible) => !visible)
-                                }
-                            >
-                                Hitboxes: {showHitboxes ? 'On' : 'Off'}
-                            </button>
-                            <label className={styles.hitboxToggle}>
-                                Direction lines:
-                                <select
-                                    className={styles.directionSelect}
-                                    value={directionChevrons}
-                                    onChange={(event) =>
-                                        setDirectionChevrons(
-                                            event.target
-                                                .value as DirectionChevronMode
-                                        )
-                                    }
-                                >
-                                    <option value="all">Yes</option>
-                                    <option value="none">No</option>
-                                    <option value="merges">Merges only</option>
-                                </select>
-                            </label>
-                        </div>
+                        <ChartToolbar
+                            actions={toolbarActions}
+                            className={styles.headerToolbar}
+                        />
                     }
                     showScrollbar={false}
                     sidebarList={
@@ -597,21 +745,34 @@ export default function Page() {
                                   filters: sidebarFilters,
                               }
                     }
-                    prominentHeaderRight={
-                        <>
-                            <SidebarHeaderButton
-                                icon={<FaRegPenToSquare size={20} />}
-                                label="Create Position"
-                                onClick={() => {
-                                    handleCreate()
-                                }}
-                            />
-                            <SidebarHeaderButton
-                                icon={<ClonePlusIcon size={20} />}
-                                label="Create Group"
-                            />
-                        </>
-                    }
+                    prominentHeaderButton={{
+                        icon: <IoEllipsisVertical size={20} />,
+                        label: 'More options',
+                        menu: ({ close }) => (
+                            <>
+                                <DropdownOverlayButton
+                                    icon={<FaRegPenToSquare size={16} />}
+                                    disabled={busy}
+                                    onClick={() => {
+                                        handleCreate(blankPosition)
+                                        close()
+                                    }}
+                                >
+                                    Create Position
+                                </DropdownOverlayButton>
+                                <DropdownOverlayButton
+                                    icon={<FaFolderPlus size={16} />}
+                                    disabled={busy}
+                                    onClick={() => {
+                                        handleCreate(blankGroup)
+                                        close()
+                                    }}
+                                >
+                                    Create Group
+                                </DropdownOverlayButton>
+                            </>
+                        ),
+                    }}
                     sidebarBody={
                         <>
                             {invalidLine &&
@@ -621,7 +782,11 @@ export default function Page() {
                                         {lineError(invalidLine)}
                                     </p>
                                 )}
-                            <div hidden={showPositionDetails || !!selectedLine}>
+                            <div
+                                className={styles.sidebarView}
+                                data-nav-direction={sidebarNav.direction}
+                                hidden={showPositionDetails || !!selectedLine}
+                            >
                                 <div className={styles.filterTagsWrapper}>
                                     <SidebarFilterTags
                                         positions={chartPositions}
@@ -649,75 +814,88 @@ export default function Page() {
                                 />
                             </div>
                             {selectedLine && (
-                                <LineDetails
-                                    key={selectedLine.id}
-                                    selectedPointId={
-                                        selectedLinePoint?.lineId ===
-                                        selectedLine.id
-                                            ? selectedLinePoint.pointId
-                                            : null
-                                    }
-                                    onSelectPoint={(pointId) =>
-                                        setSelectedLinePoint(
-                                            pointId
-                                                ? {
-                                                      lineId: selectedLine.id,
-                                                      pointId,
-                                                  }
+                                <div
+                                    key={`${selectedLine.id}:${sidebarLevel}`}
+                                    className={styles.sidebarView}
+                                    data-nav-direction={sidebarNav.direction}
+                                >
+                                    <LineDetails
+                                        key={selectedLine.id}
+                                        selectedPointId={
+                                            selectedLinePoint?.lineId ===
+                                            selectedLine.id
+                                                ? selectedLinePoint.pointId
                                                 : null
-                                        )
-                                    }
-                                    lines={chartLines}
-                                    positions={chartPositions}
-                                    branchPoints={chartBranchPoints}
-                                    usedBranchPoints={
-                                        new Set(
-                                            chartLines.flatMap((line) =>
-                                                line.points.flatMap((point) =>
-                                                    point.kind ===
-                                                        'branchpoint' &&
-                                                    point === line.points[0]
-                                                        ? [point.id]
-                                                        : []
+                                        }
+                                        onSelectPoint={(pointId) =>
+                                            setSelectedLinePoint(
+                                                pointId
+                                                    ? {
+                                                          lineId: selectedLine.id,
+                                                          pointId,
+                                                      }
+                                                    : null
+                                            )
+                                        }
+                                        lines={chartLines}
+                                        positions={chartPositions}
+                                        branchPoints={chartBranchPoints}
+                                        usedBranchPoints={
+                                            new Set(
+                                                chartLines.flatMap((line) =>
+                                                    line.points.flatMap(
+                                                        (point) =>
+                                                            point.kind ===
+                                                                'branchpoint' &&
+                                                            point ===
+                                                                line.points[0]
+                                                                ? [point.id]
+                                                                : []
+                                                    )
                                                 )
                                             )
-                                        )
-                                    }
-                                    pointCoordinates={linePointCoordinates}
-                                    line={selectedLine}
-                                    editing={isEditing}
-                                    disabled={saveDrafts.isPending}
-                                    onChange={changeLine}
-                                    onChangePointGroup={(
-                                        pointId,
-                                        parentGroupId
-                                    ) =>
-                                        changePointGroups({
-                                            [pointId]: parentGroupId,
-                                        })
-                                    }
-                                    onDeleteBranchPoint={removeBranchPoint}
-                                    onAddPoint={() => {
-                                        if (!isEditing || saveDrafts.isPending)
-                                            return
-                                        addLinePoint(selectedLine)
-                                    }}
-                                    onDelete={() => {
-                                        if (!isEditing || saveDrafts.isPending)
-                                            return
-                                        deleteLine(selectedLine)
-                                    }}
-                                    onBack={closeDetails}
-                                />
+                                        }
+                                        pointCoordinates={linePointCoordinates}
+                                        line={selectedLine}
+                                        editing={isEditing}
+                                        disabled={saveDrafts.isPending}
+                                        onChange={changeLine}
+                                        onChangePointGroup={(
+                                            pointId,
+                                            parentGroupId
+                                        ) =>
+                                            changePointGroups({
+                                                [pointId]: parentGroupId,
+                                            })
+                                        }
+                                        onDeleteBranchPoint={removeBranchPoint}
+                                        onAddPoint={() => {
+                                            if (
+                                                !isEditing ||
+                                                saveDrafts.isPending
+                                            )
+                                                return
+                                            addLinePoint(selectedLine)
+                                        }}
+                                        onDelete={() => {
+                                            if (
+                                                !isEditing ||
+                                                saveDrafts.isPending
+                                            )
+                                                return
+                                            deleteLine(selectedLine)
+                                        }}
+                                    />
+                                </div>
                             )}
                             <div
-                                className={styles.sidebarDetail}
+                                className={cn(
+                                    styles.sidebarDetail,
+                                    styles.sidebarView
+                                )}
+                                data-nav-direction={sidebarNav.direction}
                                 hidden={!showPositionDetails}
                             >
-                                <BackButton
-                                    label="Back To Positions"
-                                    onClick={closeDetails}
-                                />
                                 <Form<Position>
                                     controlsRef={formControls}
                                     key={`${selectedPosition?.id}:${isEditing}:${editRevision}`}
@@ -739,7 +917,9 @@ export default function Page() {
                                     form={selectedPosition}
                                     title={
                                         formState?.mode == 'create'
-                                            ? 'New Position'
+                                            ? isGroup
+                                                ? 'New Group'
+                                                : 'New Position'
                                             : (selectedPosition?.name ??
                                               'Position')
                                     }
@@ -758,38 +938,29 @@ export default function Page() {
                                     hideEditButton
                                     hideSaveDiscard
                                 >
-                                    <List title="Details">
-                                        <TextRow
+                                    <List
+                                        title={isGroup ? 'Group' : 'Position'}
+                                    >
+                                        <LongTextRow
                                             label="Name"
                                             field="name"
                                             indicator="required"
-                                        />
-                                        <DropdownRow
-                                            label="Type"
-                                            getter={(form: Position) =>
-                                                form.type
+                                            placeholder={
+                                                isGroup
+                                                    ? 'New Group'
+                                                    : 'New Position'
                                             }
-                                            setter={(
-                                                form: Position,
-                                                field
-                                            ) => ({
-                                                ...form,
-                                                type: Number(field),
-                                                seats:
-                                                    Number(field) ===
-                                                    PositionTypes.GROUP
-                                                        ? 1
-                                                        : form.type ===
-                                                            PositionTypes.GROUP
-                                                          ? Math.max(
-                                                                1,
-                                                                form.userIds
-                                                                    .length
-                                                            )
-                                                          : form.seats,
-                                            })}
-                                            options={positionTypeOptions}
+                                            rows={1}
                                         />
+                                        {isGroup && (
+                                            <DropdownRow
+                                                label="Type"
+                                                indicator="unsupported"
+                                                value="position"
+                                                onValueChange={() => {}}
+                                                options={groupTypeOptions}
+                                            />
+                                        )}
                                         {!isGroup && (
                                             <StepperRow
                                                 label="Seats"
@@ -1125,7 +1296,9 @@ export default function Page() {
                             isEditing,
                             isDirty:
                                 (changedDrafts.length > 0 ||
-                                    deletedPositionIds.size > 0 ||
+                                    [...deletedPositionIds].some(
+                                        (id) => id > 0
+                                    ) ||
                                     linesDirty) &&
                                 changedDrafts.every(
                                     ({ invalid }) => !invalid
@@ -1219,6 +1392,7 @@ export default function Page() {
                         users={knownUsers}
                         renderTooltip={positionTooltip}
                         renderLineTooltip={lineTooltip}
+                        deletingLineIds={deletingLineIds}
                         renderPointTooltip={pointTooltip}
                         drawingBranchPointId={drawingBranchPointId}
                         onBranchDrawn={(completed) => {

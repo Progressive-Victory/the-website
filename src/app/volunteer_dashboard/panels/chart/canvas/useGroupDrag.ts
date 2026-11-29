@@ -3,7 +3,7 @@
 import type { Position } from '../api/domain/chart.types'
 import { linePointNodeType, linePointRadius } from './linePointNodes'
 import { canSetParentGroup } from './positions.connections'
-import { GROUP_INSET } from './positions.placement'
+import { clampToBody, groupBody } from './positions.placement'
 import type { Node, XYPosition } from '@xyflow/react'
 import { useRef, useState } from 'react'
 
@@ -59,13 +59,14 @@ export function absoluteBox(node: Node, byId: ReadonlyMap<string, Node>): Box {
 function overshoot(
     position: XYPosition,
     size: { width: number; height: number },
-    parent: { width: number; height: number }
+    parent: Node
 ): XYPosition {
-    const clamp = (value: number, max: number) =>
-        Math.max(GROUP_INSET, Math.min(value, max - GROUP_INSET))
+    const body = groupBody(parent, nodeSize(parent))
     return {
-        x: position.x - clamp(position.x, parent.width - size.width),
-        y: position.y - clamp(position.y, parent.height - size.height),
+        x: position.x - clampToBody(position.x, size.width, body.x, body.width),
+        y:
+            position.y -
+            clampToBody(position.y, size.height, body.y, body.height),
     }
 }
 
@@ -143,7 +144,7 @@ function resolvePosition(
             displayed: node.position,
             progress: 0,
         }
-    const beyond = overshoot(raw, nodeSize(node), nodeSize(parent))
+    const beyond = overshoot(raw, nodeSize(node), parent)
     const distance = Math.hypot(beyond.x, beyond.y)
     if (distance >= POP_DISTANCE) {
         session.popped = true

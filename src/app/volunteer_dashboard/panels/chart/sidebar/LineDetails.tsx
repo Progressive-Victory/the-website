@@ -16,7 +16,6 @@ import { convertLinePoint } from '../api/domain/lineOperations'
 import type { LinePointCoordinates } from '../canvas/LineEditingContext'
 import styles from '../page.module.css'
 import { PointInfo, pointGroupId } from './PointInfo'
-import { BackButton } from '@/components/common/buttons'
 import {
     AddListButton,
     AddListItem,
@@ -56,7 +55,6 @@ export function LineDetails({
     onChange,
     onChangePointGroup,
     onDelete,
-    onBack,
     onAddPoint,
     onDeleteBranchPoint,
     usedBranchPoints,
@@ -76,7 +74,6 @@ export function LineDetails({
         parentGroupId: number | undefined
     ) => void
     onDelete: () => void
-    onBack: () => void
     onAddPoint: () => void
     onDeleteBranchPoint?: (id: string) => void
     usedBranchPoints?: ReadonlySet<string>
@@ -317,14 +314,6 @@ export function LineDetails({
             aria-label={detailPointId ? 'Point details' : 'Line details'}
             className={styles.lineDetails}
         >
-            {detailPointId ? (
-                <BackButton
-                    label="Back to line"
-                    onClick={() => setSelectedPointId(null)}
-                />
-            ) : (
-                <BackButton label="Back To Positions" onClick={onBack} />
-            )}
             {selectedPoint && (
                 <List title="Details">
                     {editing &&

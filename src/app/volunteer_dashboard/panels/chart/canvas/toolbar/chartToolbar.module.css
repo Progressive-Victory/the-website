@@ -1,0 +1,45 @@
+.toolbar {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.06);
+}
+
+.divider {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 1.25rem;
+    margin-inline: 0.3rem;
+    background: rgba(15, 23, 42, 0.14);
+}
+
+.button.button {
+    box-sizing: border-box;
+    width: calc(20px + 1.2rem);
+    padding: 0.35rem 0.6rem;
+    border-radius: 9999px;
+    color: rgba(15, 23, 42, 0.72);
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.05);
+    }
+
+    &:disabled {
+        color: rgba(15, 23, 42, 0.28);
+        cursor: not-allowed;
+
+        &:hover {
+            background: transparent;
+        }
+    }
+}
+
+.buttonSelected.buttonSelected {
+    background: rgba(14, 165, 233, 0.14);
+    color: rgba(2, 132, 199, 1);
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.05);
+    }
+}

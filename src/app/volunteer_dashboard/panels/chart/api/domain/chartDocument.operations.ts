@@ -268,6 +268,41 @@ export function groupOriginOf(positions: Position[]): GroupOrigin {
     }
 }
 
+export function groupsAt(
+    positions: Position[],
+    point: { x: number; y: number }
+): Position[] {
+    const originOf = groupOriginOf(positions)
+    return positions.filter((group) => {
+        if (group.type !== PositionTypes.GROUP) return false
+        const origin = originOf(group.id)
+        const bounds = group.groupBounds
+        if (!origin || !bounds) return true
+        const left = origin.x + bounds.x
+        const top = origin.y + bounds.y
+        return (
+            point.x >= left &&
+            point.x <= left + bounds.width &&
+            point.y >= top &&
+            point.y <= top + bounds.height
+        )
+    })
+}
+
+export function absoluteCoordinates(
+    positions: Position[],
+    position: Position
+): { x: number; y: number } {
+    const origin =
+        position.parentGroupId === undefined
+            ? undefined
+            : groupOriginOf(positions)(position.parentGroupId)
+    return {
+        x: (origin?.x ?? 0) + (position.coordinates?.x ?? 0),
+        y: (origin?.y ?? 0) + (position.coordinates?.y ?? 0),
+    }
+}
+
 /** Moves grouped points between canvas (+1) and group-relative (-1) coordinates. */
 export function shiftPointPlanes(
     lines: Line[],

@@ -11,10 +11,12 @@ import {
     getUserDisplayName,
     positionTypeLabels,
 } from '../sidebar/positions.list'
-import { GROUP_INSET } from './positions.placement'
+import {
+    GROUP_BODY_INSET,
+    GROUP_BODY_TOP_GAP,
+    GROUP_BORDER,
+} from './positions.placement'
 import { MarkerType, type Edge, type Node } from '@xyflow/react'
-
-const GROUP_HEADER_GAP = 52
 
 export const lineZIndex = 1000
 export const positionNodeZIndex = 2000
@@ -110,31 +112,27 @@ export function positionsToGraph(
                   ),
               ]
         const titleHeight = Math.max(
-            isGroup ? 60 : 50,
+            isGroup ? 44 : 50,
             titleHeights[String(position.id)] ?? 0
         )
-        const headerHeight = titleHeight + seats.length * 36
+        const headerHeight = isGroup
+            ? titleHeight + GROUP_BORDER
+            : titleHeight + seats.length * 36
         const children = isGroup
             ? positions
                   .filter((child) => parents.get(child.id) === position.id)
                   .map(makeNode)
             : []
         const savedBounds = isGroup ? position.groupBounds : undefined
-        const padding = savedBounds ? GROUP_INSET : 30
+        const bodyTop = headerHeight + GROUP_BODY_TOP_GAP
         const boundsOffset = {
             x: Math.min(
                 savedBounds?.x ?? 0,
-                ...children.map((child) => child.position.x - padding)
+                ...children.map((child) => child.position.x - GROUP_BODY_INSET)
             ),
             y: Math.min(
                 savedBounds?.y ?? 0,
-                ...children.map(
-                    (child) =>
-                        child.position.y -
-                        (savedBounds
-                            ? GROUP_INSET
-                            : titleHeight + GROUP_HEADER_GAP)
-                )
+                ...children.map((child) => child.position.y - bodyTop)
             ),
         }
         boundsOffsets.set(String(position.id), boundsOffset)
@@ -146,19 +144,19 @@ export function positionsToGraph(
                     (child) =>
                         child.position.x +
                         Number(child.style?.width ?? 240) +
-                        padding
+                        GROUP_BODY_INSET
                 )
             ) - boundsOffset.x
         const nodeHeight = isGroup
             ? Math.max(
                   140,
                   (savedBounds?.y ?? 0) + (savedBounds?.height ?? 0),
-                  titleHeight + GROUP_HEADER_GAP + 30,
+                  bodyTop + GROUP_BODY_INSET,
                   ...children.map(
                       (child) =>
                           child.position.y +
                           Number(child.style?.height ?? 88) +
-                          padding
+                          GROUP_BODY_INSET
                   )
               ) - boundsOffset.y
             : headerHeight + 2

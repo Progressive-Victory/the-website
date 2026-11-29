@@ -55,6 +55,19 @@ interface ChartEditorOptions {
 
 const POSITION_HIERARCHY_QUERY_KEY = ['positionHierarchy']
 
+const withoutUndefined = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(withoutUndefined)
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(
+        Object.entries(value).flatMap(([key, entry]) =>
+            entry === undefined ? [] : [[key, withoutUndefined(entry)]]
+        )
+    )
+}
+
+const sameData = (a: unknown, b: unknown) =>
+    deepEqual(withoutUndefined(a), withoutUndefined(b))
+
 const positionRecord = ({
     name,
     type,
@@ -247,9 +260,10 @@ export function useChartEditor({
         [lineDrafts, allLines, chartPositions, chartBranchPoints]
     )
 
-    const linesDirty =
-        !deepEqual(chartLines, allLines) ||
-        !deepEqual(chartBranchPoints, allBranchPoints)
+    const linesDirty = !(
+        sameData(chartLines, allLines) &&
+        sameData(chartBranchPoints, allBranchPoints)
+    )
 
     const linesValid = chartLines.every((line) => !lineError(line))
 
@@ -264,7 +278,7 @@ export function useChartEditor({
         ({ form }) =>
             !deletedPositionIds.has(form.id) &&
             (form.id < 0 ||
-                !deepEqual(
+                !sameData(
                     form,
                     allPositions.find(({ id }) => id === form.id)
                 ))

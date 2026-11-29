@@ -84,6 +84,7 @@ export interface ChartCanvasHandle {
     getNewPositionCoordinates: () => { x: number; y: number }
     getNewLinePointCoordinates: (lineId: string) => { x: number; y: number }
     groupAt: (coordinates: { x: number; y: number }) => number | undefined
+    duplicateSelection: () => void
 }
 
 const groupIdAt = (nodes: Node[], coordinates: { x: number; y: number }) => {
@@ -154,6 +155,7 @@ interface ChartCanvasProps extends ChartControlsProps {
         controls: { duplicate: () => void }
     ) => ReactNode
     renderLineTooltip?: (lineId: string, at: FlowAnchor) => ReactNode
+    deletingLineIds?: ReadonlySet<string>
     renderPointTooltip?: (
         lineId: string,
         pointId: string,
@@ -198,6 +200,7 @@ export function ChartCanvas({
     onConnectPositions,
     renderTooltip,
     renderLineTooltip,
+    deletingLineIds,
     renderPointTooltip,
     placingPointLineId,
     onPointPlaced,
@@ -317,6 +320,7 @@ export function ChartCanvas({
         },
         groupAt: (coordinates) =>
             groupIdAt(flowRef.current?.getNodes() ?? [], coordinates),
+        duplicateSelection: () => clipboardAction('duplicate'),
     }))
     const [titleHeights, setTitleHeights] = useState<Record<string, number>>({})
     const reportTitleHeight = useCallback((id: string, height: number) => {
@@ -375,11 +379,13 @@ export function ChartCanvas({
         recordNodeSelection,
         isNodeSelected,
     } = useChartSelection(selectedPositionId)
+    const [expandedLineId, setExpandedLineId] = useState<string | null>(null)
     const { edges, onMouseEnter, onMouseLeave } = useChartEdges({
         graphEdges: graph.edges,
         lines,
         selectedEdges,
         selectedLineId,
+        expandedLineId,
     })
     const selectableNodes = useMemo(
         () => [...graph.nodes, ...linePointNodes(lines, branchPoints)],
@@ -463,10 +469,19 @@ export function ChartCanvas({
     const selectedNodes = nodes.filter(
         (node) => node.selected && node.type !== linePointNodeType
     )
+    const directLineIds = edges.flatMap((edge) =>
+        edge.data?.directlySelected ? [edge.id] : []
+    )
+    const lineOwnerId =
+        directLineIds.length === 1
+            ? directLineIds[0]
+            : directLineIds.find((id) => id === expandedLineId)
+    const tooltipLineId = selectedNodes.length === 0 ? lineOwnerId : undefined
     const tooltipNode =
         editControls &&
         !editControls.disabled &&
         selectedNodes.length === 1 &&
+        directLineIds.length === 0 &&
         !nodes.some((node) => node.dragging) &&
         !groupDrag.feedback
             ? selectedNodes[0]
@@ -479,18 +494,24 @@ export function ChartCanvas({
                     : []
             )
         )
+        const parentOf = new Map(
+            nodes.map(({ id, parentId }) => [id, parentId])
+        )
         const poppedIds = groupDrag.poppedIds()
         let moved = snapNodeCenters(
             applyNodeChanges(changes, nodes),
             new Set(
-                changes.flatMap((change) =>
-                    change.type === 'position' &&
-                    change.position &&
-                    !resizingIds.has(change.id) &&
-                    !poppedIds.has(change.id)
-                        ? [change.id]
-                        : []
-                )
+                changes.flatMap((change) => {
+                    if (change.type !== 'position' || !change.position)
+                        return []
+                    const parentId = parentOf.get(change.id)
+                    const resizing =
+                        resizingIds.has(change.id) ||
+                        (parentId !== undefined && resizingIds.has(parentId))
+                    return resizing || poppedIds.has(change.id)
+                        ? []
+                        : [change.id]
+                })
             )
         )
         const desired = new Map(
@@ -599,18 +620,32 @@ export function ChartCanvas({
         if (!node || !bounds) return
         const left = bounds.x + box.x - node.position.x
         const top = bounds.y + box.y - node.position.y
-        // Saved bounds must contain the group's origin, so x and y stay <= 0.
-        const x = Math.min(0, left)
-        const y = Math.min(0, top)
+        // Saved bounds must contain the group's origin, so shrinking past it moves the origin instead.
+        const dx = Math.max(0, left)
+        const dy = Math.max(0, top)
+        if (dx || dy)
+            for (const position of positions) {
+                const sign =
+                    String(position.id) === id
+                        ? 1
+                        : String(position.parentGroupId) === id
+                          ? -1
+                          : 0
+                if (!sign || !position.coordinates) continue
+                onCoordinatesChange?.(position.id, {
+                    x: position.coordinates.x + sign * dx,
+                    y: position.coordinates.y + sign * dy,
+                })
+            }
         onGroupBoundsChange?.(
             new Map([
                 [
                     Number(id),
                     {
-                        x,
-                        y,
-                        width: left + box.width - x,
-                        height: top + box.height - y,
+                        x: left - dx,
+                        y: top - dy,
+                        width: box.width,
+                        height: box.height,
                     },
                 ],
             ])
@@ -682,6 +717,8 @@ export function ChartCanvas({
                                     ? renderLineTooltip
                                     : undefined,
                             tooltipPointId: selectedPointId,
+                            tooltipLineId,
+                            deletingLineIds,
                             renderPointTooltip:
                                 !editControls?.disabled &&
                                 !nodes.some((node) => node.dragging)
@@ -719,6 +756,12 @@ export function ChartCanvas({
                                             onMouseLeave(edge.id)
                                         }
                                         onEdgeClick={(_, edge) => {
+                                            setExpandedLineId(
+                                                directLineIds.length === 1 &&
+                                                    directLineIds[0] === edge.id
+                                                    ? edge.id
+                                                    : null
+                                            )
                                             selectEdge(edge.id)
                                             onSelectLine?.(edge.id)
                                         }}
@@ -831,7 +874,11 @@ export function ChartCanvas({
                                         edgesReconnectable={false}
                                         deleteKeyCode={null}
                                         proOptions={{ hideAttribution: true }}
-                                        panOnScroll
+                                        panOnScroll={!isLoading}
+                                        panOnDrag={!isLoading}
+                                        zoomOnScroll={!isLoading}
+                                        zoomOnPinch={!isLoading}
+                                        zoomOnDoubleClick={!isLoading}
                                         onMoveStart={() => {
                                             if (containerRef.current)
                                                 containerRef.current.dataset.moving =

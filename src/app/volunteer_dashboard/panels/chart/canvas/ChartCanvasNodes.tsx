@@ -4,13 +4,18 @@ import styles from '../page.module.css'
 import { DragPill, useDragAttributes } from './DragPill'
 import { LineEditingContext } from './LineEditingContext'
 import { linePointNodeType } from './linePointNodes'
+import { GROUP_BODY_INSET, GROUP_BODY_TOP_GAP } from './positions.placement'
 import type { Seat } from './positionsToGraph'
 import { DiscordAvatar } from '@/components/common/DiscordAvatar'
 import {
     Handle,
-    NodeResizer,
+    NodeResizeControl,
     Position as HandlePosition,
+    ResizeControlVariant,
+    useStore,
+    type ControlPosition,
     type NodeProps,
+    type ReactFlowState,
     type ResizeParams,
 } from '@xyflow/react'
 import type { Node } from '@xyflow/react'
@@ -35,7 +40,40 @@ export const GroupResizeContext = createContext<
 type PositionNode = Node<{
     label: string
     seats: Seat[]
+    headerHeight?: number
 }>
+
+const GROUP_MIN_WIDTH = 240
+const GROUP_MIN_HEIGHT = 140
+
+const resizeControls: {
+    position: ControlPosition
+    variant: ResizeControlVariant
+}[] = [
+    ...(['top', 'right', 'bottom', 'left'] as const).map((position) => ({
+        position,
+        variant: ResizeControlVariant.Line,
+    })),
+    ...(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map(
+        (position) => ({ position, variant: ResizeControlVariant.Handle })
+    ),
+]
+
+const childEdge =
+    (id: string, edge: 'left' | 'top' | 'right' | 'bottom') =>
+    (state: ReactFlowState) => {
+        const values = [...state.nodeLookup.values()].flatMap((node) => {
+            if (node.parentId !== id) return []
+            const { x, y } = node.position
+            if (edge === 'left') return [x]
+            if (edge === 'top') return [y]
+            if (edge === 'right') return [x + (node.measured.width ?? 0)]
+            return [y + (node.measured.height ?? 0)]
+        })
+        return edge === 'left' || edge === 'top'
+            ? Math.min(...values)
+            : Math.max(...values)
+    }
 
 function PositionHandle({
     side,
@@ -97,7 +135,7 @@ function NodeTitle({
             ref={ref}
             className={group ? styles.groupTitle : styles.positionTitle}
         >
-            {label}
+            {label.trim() ? label : group ? 'New Group' : 'New Position'}
         </div>
     )
 }
@@ -135,9 +173,26 @@ function PositionGroup({
     data,
     selected,
     dragging,
+    width = 0,
+    height = 0,
 }: NodeProps<PositionNode>) {
     const { editing } = useContext(LineEditingContext)
     const onResizeEnd = useContext(GroupResizeContext)
+    const left = useStore(childEdge(id, 'left'))
+    const top = useStore(childEdge(id, 'top'))
+    const right = useStore(childEdge(id, 'right'))
+    const bottom = useStore(childEdge(id, 'bottom'))
+    const minWidth = {
+        left: Math.max(GROUP_MIN_WIDTH, width - left + GROUP_BODY_INSET),
+        right: Math.max(GROUP_MIN_WIDTH, right + GROUP_BODY_INSET),
+    }
+    const minHeight = {
+        top: Math.max(
+            GROUP_MIN_HEIGHT,
+            height - top + (data.headerHeight ?? 0) + GROUP_BODY_TOP_GAP
+        ),
+        bottom: Math.max(GROUP_MIN_HEIGHT, bottom + GROUP_BODY_INSET),
+    }
     return (
         <div
             className={styles.group}
@@ -145,12 +200,39 @@ function PositionGroup({
             {...useDragAttributes(id, dragging)}
         >
             <DragPill id={id} />
-            <NodeResizer
-                isVisible={editing && selected && !!onResizeEnd}
-                minWidth={240}
-                minHeight={140}
-                onResizeEnd={(_, box) => onResizeEnd?.(id, box)}
-            />
+            {editing &&
+                selected &&
+                onResizeEnd &&
+                resizeControls.map(({ position, variant }) => {
+                    const [vertical, horizontal] = position.includes('-')
+                        ? position.split('-')
+                        : position === 'left' || position === 'right'
+                          ? [undefined, position]
+                          : [position, undefined]
+                    return (
+                        <NodeResizeControl
+                            key={position}
+                            position={position}
+                            variant={variant}
+                            className={
+                                variant === ResizeControlVariant.Line
+                                    ? styles.resizeLine
+                                    : styles.resizeHandle
+                            }
+                            minWidth={
+                                horizontal === 'left' || horizontal === 'right'
+                                    ? minWidth[horizontal]
+                                    : GROUP_MIN_WIDTH
+                            }
+                            minHeight={
+                                vertical === 'top' || vertical === 'bottom'
+                                    ? minHeight[vertical]
+                                    : GROUP_MIN_HEIGHT
+                            }
+                            onResizeEnd={(_, box) => onResizeEnd(id, box)}
+                        />
+                    )
+                })}
             <PositionHandle side="top" />
             <PositionHandle side="left" />
             <PositionHandle side="right" />

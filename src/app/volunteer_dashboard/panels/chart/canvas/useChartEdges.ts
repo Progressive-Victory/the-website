@@ -11,6 +11,7 @@ interface ChartEdgesOptions {
     lines: Line[]
     selectedEdges: ReadonlySet<string>
     selectedLineId?: string
+    expandedLineId?: string | null
 }
 
 export function useChartEdges({
@@ -18,10 +19,11 @@ export function useChartEdges({
     lines,
     selectedEdges,
     selectedLineId,
+    expandedLineId,
 }: ChartEdgesOptions) {
     const [hoveredLineId, setHoveredLineId] = useState<string | null>(null)
     const edges = useMemo(() => {
-        const directSelection = selectedLineId
+        const selection = selectedLineId
             ? new Set([selectedLineId])
             : new Set(selectedEdges)
         const byId = new Map(lines.map((line) => [line.id, line]))
@@ -44,6 +46,7 @@ export function useChartEdges({
                     pendingParents.push(...parentLines(current, lines))
                 }
             }
+            const upstream = new Set(highlighted)
             const downstream = new Set<string>()
             const pending = [...roots]
             while (pending.length) {
@@ -53,10 +56,26 @@ export function useChartEdges({
                 highlighted.add(id)
                 pending.push(...(children.get(id) ?? []))
             }
-            return highlighted
+            const sideBranches = new Set<string>()
+            const pendingBranches = [...upstream].flatMap((id) =>
+                (children.get(id) ?? []).filter(
+                    (child) => !highlighted.has(child)
+                )
+            )
+            while (pendingBranches.length) {
+                const id = pendingBranches.pop()!
+                if (sideBranches.has(id) || highlighted.has(id)) continue
+                sideBranches.add(id)
+                pendingBranches.push(...(children.get(id) ?? []))
+            }
+            return { highlighted, upstream, sideBranches }
         }
-        const highlighted = relatedLines(directSelection)
-        const hovered = relatedLines(
+        const directSelection =
+            expandedLineId && selection.has(expandedLineId)
+                ? relatedLines(relatedLines(selection).upstream).highlighted
+                : selection
+        const { highlighted, sideBranches } = relatedLines(directSelection)
+        const { highlighted: hovered } = relatedLines(
             new Set(hoveredLineId ? [hoveredLineId] : [])
         )
         return graphEdges.map((edge) => ({
@@ -64,6 +83,7 @@ export function useChartEdges({
             data: {
                 ...edge.data,
                 directlySelected: directSelection.has(edge.id),
+                sideBranch: sideBranches.has(edge.id),
                 hitboxHovered: hovered.has(edge.id),
             },
             selected: highlighted.has(edge.id),
@@ -71,7 +91,14 @@ export function useChartEdges({
                 ? highlightedLineZIndex
                 : lineZIndex,
         }))
-    }, [graphEdges, lines, selectedEdges, selectedLineId, hoveredLineId])
+    }, [
+        graphEdges,
+        lines,
+        selectedEdges,
+        selectedLineId,
+        expandedLineId,
+        hoveredLineId,
+    ])
 
     const onMouseEnter = useCallback((id: string) => {
         setHoveredLineId(id)

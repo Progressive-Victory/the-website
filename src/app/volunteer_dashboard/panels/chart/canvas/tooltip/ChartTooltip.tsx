@@ -19,6 +19,7 @@ import {
     type MotionValue,
 } from 'motion/react'
 import {
+    useEffect,
     useLayoutEffect,
     useRef,
     useState,
@@ -44,6 +45,7 @@ interface ChartTooltipProps {
     id: string
     actions: ChartTooltipAction[]
     onDelete: () => void
+    onConfirmingChange?: (confirming: boolean) => void
     at?: FlowAnchor
 }
 
@@ -152,12 +154,22 @@ export function ChartTooltip({
     id: nodeId,
     actions,
     onDelete,
+    onConfirmingChange,
     at,
 }: ChartTooltipProps) {
     const [confirmingNodeId, setConfirmingNodeId] = useState<string | null>(
         null
     )
     const isConfirming = confirmingNodeId === nodeId
+    const reportConfirming = useRef(onConfirmingChange)
+    useLayoutEffect(() => {
+        reportConfirming.current = onConfirmingChange
+    })
+    useEffect(() => {
+        if (!isConfirming) return
+        reportConfirming.current?.(true)
+        return () => reportConfirming.current?.(false)
+    }, [isConfirming])
     const toggleLabel = isConfirming ? 'Hide delete confirmation' : 'Delete'
     const reduceMotion = useReducedMotion()
     const trashRef = useRef<HTMLButtonElement>(null)

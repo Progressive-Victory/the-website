@@ -1,4 +1,6 @@
 import styles from '../page.module.css'
+import { ControlGroup } from './controls/ControlLayer'
+import readoutStyles from './controls/zoomReadout.module.css'
 import skeleton from '@/components/common/Skeleton.module.css'
 import { cn } from '@/util'
 
@@ -23,9 +25,21 @@ export function ChartLoading() {
                     <SkeletonCard />
                 </div>
             </div>
-            <div className={styles.loadingPill} role="status">
-                <span className={styles.loadingSpinner} aria-hidden="true" />
-                Loading chart…
+            <div className={styles.loadingIndicator} role="status">
+                <ControlGroup>
+                    <span
+                        className={cn(
+                            readoutStyles.readout,
+                            styles.loadingReadout
+                        )}
+                    >
+                        <span
+                            className={styles.loadingSpinner}
+                            aria-hidden="true"
+                        />
+                        Loading chart…
+                    </span>
+                </ControlGroup>
             </div>
         </div>
     )

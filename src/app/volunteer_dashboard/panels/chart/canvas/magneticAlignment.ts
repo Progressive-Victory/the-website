@@ -5,7 +5,7 @@ import {
     type SpacingGuide,
 } from './equalSpacing'
 import { linePointNodeType } from './linePointNodes'
-import { GROUP_INSET } from './positions.placement'
+import { groupBody } from './positions.placement'
 import type { Node } from '@xyflow/react'
 
 export interface AlignmentGuide {
@@ -59,11 +59,11 @@ function keepInsideParents(
     for (const node of roots) {
         const parent = node.parentId ? byId.get(node.parentId) : undefined
         if (!parent) continue
+        const body = groupBody(parent, nodeSize(parent))
         const next = node.position[axis] + match.delta
         if (
-            next < GROUP_INSET ||
-            next + nodeSize(node)[extent] >
-                nodeSize(parent)[extent] - GROUP_INSET
+            next < body[axis] ||
+            next + nodeSize(node)[extent] > body[axis] + body[extent]
         )
             return undefined
     }

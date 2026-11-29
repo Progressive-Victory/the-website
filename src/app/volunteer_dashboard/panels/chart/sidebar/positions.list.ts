@@ -6,10 +6,6 @@ export const positionTypeLabels: Record<PositionTypes, string> = {
     [PositionTypes.GROUP]: 'Group',
 }
 
-export const positionTypeOptions = Object.entries(positionTypeLabels).map(
-    ([value, label]) => ({ value: Number(value), label })
-)
-
 export function getPositionListChildren(
     position: Position,
     positionById: ReadonlyMap<number, Position>
@@ -27,7 +23,11 @@ export function positionListItem(
 ): SidebarBodyItemConfig<Position> {
     return {
         key: position.id,
-        label: position.name || 'New Position',
+        label:
+            position.name ||
+            (position.type === PositionTypes.GROUP
+                ? 'New Group'
+                : 'New Position'),
         subtitle: positionTypeLabels[position.type],
         tagCount:
             position.type === PositionTypes.GROUP

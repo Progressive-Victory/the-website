@@ -1,8 +1,9 @@
 import { linePointNodeType } from './linePointNodes'
 import type { Node } from '@xyflow/react'
 
-// Matches the group's border width so children stop at its inner edge.
-export const GROUP_INSET = 2
+export const GROUP_BODY_INSET = 20
+export const GROUP_BODY_TOP_GAP = 4
+export const GROUP_BORDER = 2
 
 export const POSITION_GRID = 5
 export const LINE_POINT_GRID = 1
@@ -15,6 +16,27 @@ const nodeSize = (node: Node) => ({
     height: node.measured?.height ?? Number(node.style?.height ?? 0),
 })
 
+// The area inside a group, below its header, where children may sit.
+export function groupBody(
+    group: Node,
+    size: { width: number; height: number } = nodeSize(group)
+) {
+    const header = Number(group.data?.headerHeight ?? 0)
+    return {
+        x: GROUP_BODY_INSET,
+        y: header + GROUP_BODY_TOP_GAP,
+        width: size.width - GROUP_BODY_INSET * 2,
+        height: size.height - header - GROUP_BODY_TOP_GAP - GROUP_BODY_INSET,
+    }
+}
+
+export const clampToBody = (
+    value: number,
+    size: number,
+    start: number,
+    extent: number
+) => Math.max(start, Math.min(value, start + extent - size))
+
 const clampToParent = (
     position: { x: number; y: number },
     node: Node,
@@ -22,12 +44,10 @@ const clampToParent = (
 ) => {
     if (!parent) return position
     const own = nodeSize(node)
-    const bounds = nodeSize(parent)
-    const clamp = (value: number, size: number, parentSize: number) =>
-        Math.max(GROUP_INSET, Math.min(value, parentSize - size - GROUP_INSET))
+    const body = groupBody(parent)
     return {
-        x: clamp(position.x, own.width, bounds.width),
-        y: clamp(position.y, own.height, bounds.height),
+        x: clampToBody(position.x, own.width, body.x, body.width),
+        y: clampToBody(position.y, own.height, body.y, body.height),
     }
 }
 
@@ -105,41 +125,36 @@ export function snapNodeCenters(
             const height =
                 node.measured?.height ?? Number(node.style?.height ?? 0)
             const grid = gridFor(node)
+            const body = parent ? groupBody(parent) : undefined
             const snapAxis = (
                 value: number,
                 offset: number,
                 size: number,
-                parentSize?: number
+                start?: number,
+                extent?: number
             ) => {
                 const snapped =
                     Math.round((offset + value + size / 2) / grid) * grid -
                     offset -
                     size / 2
-                return parentSize === undefined
+                return start === undefined || extent === undefined
                     ? snapped
-                    : Math.max(
-                          GROUP_INSET,
-                          Math.min(snapped, parentSize - size - GROUP_INSET)
-                      )
+                    : clampToBody(snapped, size, start, extent)
             }
             const position = {
                 x: snapAxis(
                     node.position.x,
                     origin.x,
                     width,
-                    parent
-                        ? (parent.measured?.width ??
-                              Number(parent.style?.width ?? 0))
-                        : undefined
+                    body?.x,
+                    body?.width
                 ),
                 y: snapAxis(
                     node.position.y,
                     origin.y,
                     height,
-                    parent
-                        ? (parent.measured?.height ??
-                              Number(parent.style?.height ?? 0))
-                        : undefined
+                    body?.y,
+                    body?.height
                 ),
             }
             if (

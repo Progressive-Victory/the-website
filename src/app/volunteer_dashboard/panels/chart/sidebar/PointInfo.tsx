@@ -5,7 +5,7 @@ import {
     type LinePointData,
     type Position,
 } from '../api/domain/chart.types'
-import { groupOriginOf } from '../api/domain/chartDocument.operations'
+import { groupOriginOf, groupsAt } from '../api/domain/chartDocument.operations'
 import type { LinePointCoordinates } from '../canvas/LineEditingContext'
 import { DropdownRow, ListRow } from '@/components/common/list'
 
@@ -68,10 +68,17 @@ export function PointInfo({
     const lineCount = lines.filter((line) =>
         line.points.some(({ id }) => id === point.id)
     ).length
+    const overlapping = new Set(
+        canvas ? groupsAt(positions, canvas).map(({ id }) => id) : []
+    )
     const groupOptions = [
-        { value: '', label: 'Canvas' },
+        { value: '', label: 'None' },
         ...positions
-            .filter(({ type }) => type === PositionTypes.GROUP)
+            .filter(
+                ({ id, type }) =>
+                    type === PositionTypes.GROUP &&
+                    (overlapping.has(id) || id === groupId)
+            )
             .map(({ id, name }) => ({ value: id, label: name })),
     ]
 
@@ -81,7 +88,7 @@ export function PointInfo({
             return <ListRow label="Attached to" value={anchor?.name} />
         }
         if (!editing)
-            return <ListRow label="Group" value={group?.name ?? 'Canvas'} />
+            return <ListRow label="Group" value={group?.name ?? 'None'} />
         return (
             <DropdownRow
                 label="Group"

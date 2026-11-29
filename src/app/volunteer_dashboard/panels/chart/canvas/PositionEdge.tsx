@@ -30,6 +30,7 @@ import {
     BaseEdge,
     ViewportPortal,
     useReactFlow,
+    useStore,
     type EdgeProps,
     type Edge,
 } from '@xyflow/react'
@@ -39,6 +40,7 @@ import {
     useId,
     useRef,
     useState,
+    type CSSProperties,
     type MouseEvent,
     type PointerEvent,
 } from 'react'
@@ -47,6 +49,20 @@ const LINE_HITBOX_WIDTH = 20
 const POINT_HITBOX_RADIUS = 10
 const ANGLE_SNAP_PX = 8
 const HALO_EXTENT = { waypoint: 2 + 6, branchpoint: 4 + 6 }
+const READABLE_ZOOM_PERCENT = 0.6
+const LINE_SCALE_EXPONENT = 1.25
+
+// Past 60% on the zoom readout, lines and points grow on screen as you zoom out.
+const useLineScale = () =>
+    useStore((state) => {
+        const threshold =
+            state.maxZoom -
+            READABLE_ZOOM_PERCENT * (state.maxZoom - state.minZoom)
+        return Math.max(
+            1,
+            (threshold / state.transform[2]) ** LINE_SCALE_EXPONENT
+        )
+    })
 
 const midpointAnchor = (vertices: { x: number; y: number }[]): FlowAnchor => {
     const segments = vertices
@@ -95,6 +111,7 @@ export function PositionEdge({
         branchSource?: { x: number; y: number }
         branchTarget?: { x: number; y: number }
         directlySelected?: boolean
+        sideBranch?: boolean
         hitboxHovered?: boolean
     }>
 >) {
@@ -118,9 +135,11 @@ export function PositionEdge({
         selectedPointIds,
         renderLineTooltip,
         tooltipPointId,
+        tooltipLineId,
         renderPointTooltip,
         placingPointLineId,
         onPointPlaced,
+        deletingLineIds,
     } = useContext(LineEditingContext)
     const { screenToFlowPosition, getZoom, getInternalNode } = useReactFlow()
     const anchorCoordinates = (positionId: number, handleId: string) => {
@@ -180,10 +199,13 @@ export function PositionEdge({
         onPointPlaced?.()
     }
     const selectedMarkerId = useId()
-    const pointColor = selected
-        ? 'var(--xy-edge-stroke-selected, var(--xy-edge-stroke-selected-default))'
-        : (style?.stroke ??
-          'var(--xy-edge-stroke, var(--xy-edge-stroke-default))')
+    const deleting = deletingLineIds?.has(id)
+    const pointColor = deleting
+        ? '#ce3728'
+        : selected
+          ? 'var(--xy-edge-stroke-selected, var(--xy-edge-stroke-selected-default))'
+          : (style?.stroke ??
+            'var(--xy-edge-stroke, var(--xy-edge-stroke-default))')
     const line = lines ? lines.find((line) => line.id === id) : data?.line
     const resolved = line ? resolveLinePoints(line, branchPoints) : undefined
     const tooltipPoint = resolved?.points
@@ -221,6 +243,15 @@ export function PositionEdge({
     const path = vertices
         .map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x},${y}`)
         .join(' ')
+    const scale = useLineScale()
+    const scaleStyle = { '--line-scale': scale } as CSSProperties
+    const pointRadius = POINT_HITBOX_RADIUS * scale
+    const squareProps = (center: { x: number; y: number }) => ({
+        x: center.x - 2 * scale,
+        y: center.y - 2 * scale,
+        width: 4 * scale,
+        height: 4 * scale,
+    })
     return (
         <>
             {selected && markerEnd && (
@@ -249,7 +280,11 @@ export function PositionEdge({
             <g
                 className={styles.lineHitboxGroup}
                 data-hitbox-hovered={data?.hitboxHovered}
-                style={placing ? { cursor: 'crosshair' } : undefined}
+                style={
+                    placing
+                        ? { ...scaleStyle, cursor: 'crosshair' }
+                        : scaleStyle
+                }
                 onPointerMove={(event) => {
                     if (!placing || placementPreview?.settling) return
                     const cursor = screenToFlowPosition(
@@ -303,7 +338,7 @@ export function PositionEdge({
                     data-testid="line-selection-hitbox"
                     className={styles.lineHitbox}
                     visibility={showHitboxes ? 'visible' : 'hidden'}
-                    d={lineHitboxOutline(vertices, interactionWidth)}
+                    d={lineHitboxOutline(vertices, interactionWidth * scale)}
                     stroke="none"
                     pointerEvents="all"
                     aria-hidden="true"
@@ -311,8 +346,9 @@ export function PositionEdge({
                 <BaseEdge
                     id={id}
                     path={path}
+                    className={cn(data?.sideBranch && styles.selectedLine)}
                     interactionWidth={0}
-                    style={{ ...style, stroke: pointColor }}
+                    style={{ ...style, stroke: pointColor, strokeWidth: scale }}
                     markerEnd={
                         selected && markerEnd
                             ? `url(#${selectedMarkerId})`
@@ -328,10 +364,10 @@ export function PositionEdge({
                             placementPreview.settling &&
                                 styles.placementSettling
                         )}
-                        x={placementPreview.x - 2}
-                        y={placementPreview.y - 2}
-                        width={4}
-                        height={4}
+                        x={placementPreview.x - 2 * scale}
+                        y={placementPreview.y - 2 * scale}
+                        width={4 * scale}
+                        height={4 * scale}
                         pointerEvents="none"
                         onAnimationEnd={commitPlacement}
                     />
@@ -361,7 +397,7 @@ export function PositionEdge({
                         return (
                             <g
                                 key={`${index}-${start.x}-${start.y}-${end.x}-${end.y}`}
-                                transform={`translate(${(start.x + end.x) / 2} ${(start.y + end.y) / 2}) rotate(${angle})`}
+                                transform={`translate(${(start.x + end.x) / 2} ${(start.y + end.y) / 2}) rotate(${angle}) scale(${scale})`}
                             >
                                 <polyline
                                     points="-3,-5 3,0 -3,5"
@@ -390,17 +426,14 @@ export function PositionEdge({
                                         key={point.id}
                                         cx={point.coordinates.x}
                                         cy={point.coordinates.y}
-                                        r={2}
+                                        r={2 * scale}
                                         className={styles.readOnlyPoint}
                                         style={{ fill: pointColor }}
                                     />
                                 ) : (
                                     <rect
                                         key={point.id}
-                                        x={point.coordinates.x - 2}
-                                        y={point.coordinates.y - 2}
-                                        width={4}
-                                        height={4}
+                                        {...squareProps(point.coordinates)}
                                         className={styles.readOnlyPoint}
                                         style={{ fill: pointColor }}
                                     />
@@ -412,6 +445,7 @@ export function PositionEdge({
                 <ViewportPortal>
                     <svg
                         className={styles.selectedPointLayer}
+                        style={scaleStyle}
                         aria-label="Line point selection"
                     >
                         {resolved.points.slice(1).map((point, index) => {
@@ -426,7 +460,7 @@ export function PositionEdge({
                                         className={styles.pointHitbox}
                                         cx={point.coordinates.x}
                                         cy={point.coordinates.y}
-                                        r={POINT_HITBOX_RADIUS}
+                                        r={pointRadius}
                                         visibility={
                                             showHitboxes ? 'visible' : 'hidden'
                                         }
@@ -440,7 +474,7 @@ export function PositionEdge({
                                         className={`nodrag nopan ${styles.pointButton}`}
                                         cx={point.coordinates.x}
                                         cy={point.coordinates.y}
-                                        r={POINT_HITBOX_RADIUS}
+                                        r={pointRadius}
                                         fill="transparent"
                                         pointerEvents="all"
                                         style={{ cursor: 'pointer' }}
@@ -463,16 +497,13 @@ export function PositionEdge({
                                         <circle
                                             cx={point.coordinates.x}
                                             cy={point.coordinates.y}
-                                            r={2}
+                                            r={2 * scale}
                                             fill={pointColor}
                                             pointerEvents="none"
                                         />
                                     ) : (
                                         <rect
-                                            x={point.coordinates.x - 2}
-                                            y={point.coordinates.y - 2}
-                                            width={4}
-                                            height={4}
+                                            {...squareProps(point.coordinates)}
                                             fill={pointColor}
                                             pointerEvents="none"
                                         />
@@ -487,6 +518,7 @@ export function PositionEdge({
                 <ViewportPortal>
                     <svg
                         className={styles.selectedPointLayer}
+                        style={scaleStyle}
                         aria-label="Selected line points"
                     >
                         {resolved.points.slice(1).map((point, index) => {
@@ -498,18 +530,13 @@ export function PositionEdge({
                                     ? {
                                           cx: point.coordinates.x,
                                           cy: point.coordinates.y,
-                                          r: 4,
+                                          r: 4 * scale,
                                       }
-                                    : {
-                                          x: point.coordinates.x - 2,
-                                          y: point.coordinates.y - 2,
-                                          width: 4,
-                                          height: 4,
-                                      }
+                                    : squareProps(point.coordinates)
                             const hitboxProps = {
                                 cx: point.coordinates.x,
                                 cy: point.coordinates.y,
-                                r: POINT_HITBOX_RADIUS,
+                                r: pointRadius,
                             }
                             const adjacentNeighbors = () => {
                                 const neighbors: {
@@ -724,9 +751,10 @@ export function PositionEdge({
                                                               snapped,
                                                               neighbors
                                                           ),
-                                                          halo: HALO_EXTENT[
-                                                              point.kind
-                                                          ],
+                                                          halo:
+                                                              HALO_EXTENT[
+                                                                  point.kind
+                                                              ] * scale,
                                                       }
                                             )
                                             if (point.kind === 'branchpoint') {
@@ -841,12 +869,12 @@ export function PositionEdge({
                     </svg>
                 </ViewportPortal>
             )}
-            {data?.directlySelected &&
+            {tooltipLineId === id &&
                 line &&
                 !angleGuides &&
                 !line.points.some(({ id }) => selectedPointIds?.has(id)) &&
                 renderLineTooltip?.(id, midpointAnchor(vertices))}
-            {data?.directlySelected &&
+            {tooltipLineId === id &&
                 line &&
                 tooltipPoint &&
                 !angleGuides &&
