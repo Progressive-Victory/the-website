@@ -10,27 +10,6 @@ import { z } from 'zod'
 
 export const zHandleSide = z.enum(['top', 'right', 'bottom', 'left'])
 
-export const zPosition = z.strictObject({
-    id: z.number().int().positive(),
-    name: z.string(),
-    coordinates: z
-        .strictObject({ x: z.number().finite(), y: z.number().finite() })
-        .optional(),
-    type: z.nativeEnum(PositionTypes),
-    seats: z.number().int().nonnegative().nullable(),
-    userIds: z.array(z.number().int()),
-    permissions: z.array(zPermission).default([]),
-    parentGroupId: z.number().int().positive().optional(),
-    groupBounds: z
-        .strictObject({
-            x: z.number().finite().max(0),
-            y: z.number().finite().max(0),
-            width: z.number().finite().positive(),
-            height: z.number().finite().positive(),
-        })
-        .optional(),
-})
-
 export const zAnchorPoint = z.strictObject({
     id: z.string(),
     kind: z.literal('anchorpoint'),
@@ -71,6 +50,35 @@ const zLine = z.strictObject({
             zBranchPointReference,
         ])
     ),
+})
+
+export const zPosition = z.strictObject({
+    id: z.number().int().positive(),
+    name: z.string(),
+    coordinates: z
+        .strictObject({ x: z.number().finite(), y: z.number().finite() })
+        .optional(),
+    type: z.enum(PositionTypes),
+    seats: z.number().int().nonnegative().nullable(),
+    userIds: z.array(z.number().int()),
+    permissions: z.array(zPermission).default([]),
+    parentGroupId: z.number().int().positive().optional(),
+    groupBounds: z
+        .strictObject({
+            x: z.number().finite().max(0),
+            y: z.number().finite().max(0),
+            width: z.number().finite().positive(),
+            height: z.number().finite().positive(),
+        })
+        .optional(),
+    groupLinePoints: z.array(
+        z.discriminatedUnion('kind', [
+            zAnchorPoint,
+            zWaypoint,
+            zBranchPointReference,
+        ])
+    ),
+    hidden: z.boolean(),
 })
 
 export const zChartDocument = z
@@ -233,7 +241,7 @@ export const zChartDocument = z
                     path: ['positions', index, 'parentGroupId'],
                     message: `Unknown parent group ${position.parentGroupId}`,
                 })
-            else if (parent.type !== PositionTypes.GROUP)
+            else if (parent.type !== PositionTypes.POSITION_GROUP)
                 context.addIssue({
                     code: 'custom',
                     path: ['positions', index, 'parentGroupId'],
