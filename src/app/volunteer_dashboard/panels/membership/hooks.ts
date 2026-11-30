@@ -479,11 +479,12 @@ function useTableOptions() {
 
                 const stored = parsed as Record<string, unknown>
                 const updatedTableOptions = { ...defaultTableOptions }
-                for (const key of Object.keys(
+                let value, key // declaration not allowed in loop
+                for (key of Object.keys(
                     defaultTableOptions
                 ) as (keyof MembershipTableOptions)[])
-                    if (typeof stored[key] === 'boolean')
-                        updatedTableOptions[key] = stored[key]
+                    value = stored[key]
+                if (typeof value === 'boolean') updatedTableOptions[key] = value
                 return updatedTableOptions
             } else {
                 return defaultTableOptions
