@@ -13,7 +13,7 @@ import { useFetch } from '@/util/hooks'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { User } from 'pv-contracts/data'
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react'
 import { IoClose } from 'react-icons/io5'
 
 interface AccountDetailsSectionProps {
@@ -39,7 +39,6 @@ export function AccountDetailsSection({
     onDonorLinkSubmit,
 }: AccountDetailsSectionProps) {
     const { ready, onGet } = useFetch()
-    const [updatedUser, setUpdatedUser] = useState(userData)
     const discordUserId = userData.discordUsers?.[0]?.id ?? null
 
     const isInServerResult = useQuery({
@@ -54,10 +53,6 @@ export function AccountDetailsSection({
                       )
                 : skipToken,
     })
-
-    useEffect(() => {
-        setUpdatedUser(userData)
-    }, [userData])
 
     const normalizeEmail = (value?: string | null) =>
         (value ?? '').trim().toLowerCase()
@@ -120,26 +115,20 @@ export function AccountDetailsSection({
     })
     const userHasDonor = !!userData.donors?.length
 
-    useEffect(() => {
-        if (!pendingLinkEmail) return
-
-        const matchedDonor = userData.donors?.find(
-            (donor) => normalizeEmail(donor.email) === pendingLinkEmail
-        )
-        if (!matchedDonor) return
-
-        setAddressDraft({
-            ...userData.address,
-            addressLine1: matchedDonor.addr1 ?? userData.address.addressLine1,
-            city: matchedDonor.city ?? userData.address.city,
-            state: matchedDonor.state ?? userData.address.state,
-            zip: matchedDonor.zip ?? userData.address.zip,
-        })
-        setMatchedDonorEmail(matchedDonor.email)
-        setShowDonorLinkForm(false)
-        setShowAddressConfirmModal(true)
-        setPendingLinkEmail(null)
-    }, [pendingLinkEmail, userData.address, userData.donors])
+    /**
+     * The pendingLinkEmail will be set for one render during which the
+     * matchedDonor field can be populated from the donors list.
+     * Once populated, the address relevant state will update and the
+     * pendingLinkEmail will be cleared, thus clearing the matched donor.
+     * This will open the address modal.
+     * */
+    const matchedDonor = useMemo(
+        () =>
+            userData.donors?.find(
+                (donor) => normalizeEmail(donor.email) === pendingLinkEmail
+            ),
+        [pendingLinkEmail, userData.donors]
+    )
 
     const handleChangeDonorEmail = (e: ChangeEvent<HTMLInputElement>) => {
         setDonorLinkForm({
@@ -153,6 +142,23 @@ export function AccountDetailsSection({
             ...donorLinkForm,
             orderId: e.target.value,
         })
+    }
+
+    const matchedDonorUpdate = () => {
+        if (matchedDonor) {
+            setAddressDraft({
+                ...userData.address,
+                addressLine1:
+                    matchedDonor.addr1 ?? userData.address.addressLine1,
+                city: matchedDonor.city ?? userData.address.city,
+                state: matchedDonor.state ?? userData.address.state,
+                zip: matchedDonor.zip ?? userData.address.zip,
+            })
+            setMatchedDonorEmail(matchedDonor.email)
+            setShowDonorLinkForm(false)
+            setShowAddressConfirmModal(true)
+            setPendingLinkEmail(null)
+        }
     }
 
     const submitLinkForm = (e: FormEvent) => {
@@ -392,12 +398,11 @@ export function AccountDetailsSection({
     }
 
     const renderAccountInfoForm = () => {
-        const discord = updatedUser.discordUsers?.[0]
+        const discord = userData.discordUsers?.[0]
         return (
             <AccountInfoForm
-                user={updatedUser}
+                user={userData}
                 onSave={onSave}
-                onUpdateUser={setUpdatedUser}
                 hasMatchedDonor={userHasDonor}
                 subtitle={
                     discord?.username ? `@${discord.username}` : undefined
@@ -410,7 +415,7 @@ export function AccountDetailsSection({
                     />
                 }
                 title={
-                    `${updatedUser.firstName ?? ''} ${updatedUser.lastName ?? ''}`.trim() ||
+                    `${userData.firstName ?? ''} ${userData.lastName ?? ''}`.trim() ||
                     'Account'
                 }
             />
@@ -477,6 +482,8 @@ export function AccountDetailsSection({
         setShowAddressConfirmModal(false)
         setMatchedDonorEmail(null)
     }
+
+    matchedDonorUpdate()
 
     return (
         <section className={styles.content}>

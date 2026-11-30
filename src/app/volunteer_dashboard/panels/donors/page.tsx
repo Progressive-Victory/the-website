@@ -18,7 +18,7 @@ import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { ActBlueDonor, zActBlueDonor } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IoEllipsisVertical } from 'react-icons/io5'
 import { useMediaQuery } from 'usehooks-ts'
 
@@ -65,10 +65,6 @@ export default function Page() {
                 : skipToken,
         placeholderData: keepPreviousData,
     })
-
-    useEffect(() => {
-        setSelectedEmail(navEmail)
-    }, [navEmail])
 
     const handleSelectItem = (value: ActBlueDonor) => {
         if (value?.email === selectedEmail) return

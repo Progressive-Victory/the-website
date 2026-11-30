@@ -167,6 +167,17 @@ export function FilterButtonRow({
         }
     }
 
+    const updateMobileState = () => {
+        if (
+            !isMobile &&
+            (mobileSearchWidth || singleColumnLayout || showSearchLabel)
+        ) {
+            setMobileSearchWidth(null)
+            setSingleColumnLayout(false)
+            setShowSearchLabel(false)
+        }
+    }
+
     useEffect(() => {
         if (!isSearchOpen || isMobile) return
 
@@ -205,11 +216,10 @@ export function FilterButtonRow({
         }
     }, [])
 
+    updateMobileState()
+
     useLayoutEffect(() => {
         if (!isMobile) {
-            setMobileSearchWidth(null)
-            setSingleColumnLayout(false)
-            setShowSearchLabel(false)
             return
         }
 

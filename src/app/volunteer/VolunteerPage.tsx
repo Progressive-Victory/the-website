@@ -27,7 +27,7 @@ import {
     UserOnboardingVerifyRequest,
 } from 'pv-contracts/requests'
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export default function VolunteerPage() {
     const queryClient = useQueryClient()
@@ -188,7 +188,7 @@ export default function VolunteerPage() {
 
     const currentStage = overrideStage ?? user.data?.onboardingStage
 
-    useEffect(() => {
+    const checkResetStage = () => {
         if (
             currentStage === OnboardingStage.JOINED &&
             (!user.data?.firstName ||
@@ -199,7 +199,9 @@ export default function VolunteerPage() {
         ) {
             setOverrideStage(OnboardingStage.NOT_STARTED)
         }
-    }, [user.data, currentStage])
+    }
+
+    checkResetStage()
 
     if (isSessionLoading) return null
 

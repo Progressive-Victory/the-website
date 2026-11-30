@@ -2,14 +2,13 @@
 
 import styles from './JurisdictionField.module.css'
 import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
-import { useListEditing } from '@/components/common/list/ListContext'
 import type { ListRowIndicator } from '@/components/common/list/ListRow'
 import { DropdownRow } from '@/components/common/list/rows/DropdownRow'
 import {
     useListField,
     type ListRowFieldProps,
 } from '@/components/common/list/useListField'
-import { KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { KeyboardEvent, useCallback, useRef, useState } from 'react'
 
 const officeOptions = [
     'President',
@@ -63,13 +62,11 @@ export function OfficeField({
         }
     )
     const office = value ?? ''
-    const editing = useListEditing(editingOverride)
     const [otherSelected, setOtherSelected] = useState(isCustomOffice(office))
     const [otherValue, setOtherValue] = useState(
         isCustomOffice(office) ? office : ''
     )
     const otherInputRef = useRef<HTMLInputElement>(null)
-    const previousEditing = useRef(editing)
 
     const draftOffice = otherValue.trim()
     const hasChange = otherSelected && !!draftOffice && draftOffice !== office
@@ -78,13 +75,6 @@ export function OfficeField({
         setOtherSelected(isCustomOffice(office))
         setOtherValue(isCustomOffice(office) ? office : '')
     }, [office])
-
-    useEffect(syncToOffice, [syncToOffice])
-    useEffect(() => {
-        if (previousEditing.current === editing) return
-        previousEditing.current = editing
-        syncToOffice()
-    }, [editing, syncToOffice])
 
     const confirm = (closeDropdown: () => void) => {
         if (!hasChange) return

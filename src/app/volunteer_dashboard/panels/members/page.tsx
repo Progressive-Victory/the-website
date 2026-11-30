@@ -59,7 +59,6 @@ import {
 import { PaginatedResponse } from 'pv-contracts/responses'
 import {
     useCallback,
-    useEffect,
     useMemo,
     useState,
     type Key,
@@ -203,9 +202,7 @@ function FilterSubmenu<T>({
 export default function Page() {
     const queryClient = useQueryClient()
     const { ready, onGet, onPatch } = useFetch()
-    const navParams = useSearchParams()
-    const navUserId = navParams.get('userId')
-
+    const navUserId = useSearchParams().get('userId')
     const initialUserId = navUserId ? Number(navUserId) : null
     const [selectedId, setSelectedId] = useState<number | null>(
         Number.isFinite(initialUserId) ? initialUserId : null
@@ -854,14 +851,6 @@ export default function Page() {
           )
         : (searchQuery.data?.data ?? [])
     const users = listUsers.filter((user) => user.id !== loggedInUser.data?.id)
-
-    useEffect(() => {
-        if (navUserId == null) return
-
-        const nextSelectedId = Number(navUserId)
-
-        setSelectedId(Number.isFinite(nextSelectedId) ? nextSelectedId : null)
-    }, [navUserId])
 
     const renderPage = () => {
         if (!selectedId) return null

@@ -29,7 +29,7 @@ import {
     zActBlueDonationPacket,
 } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IoEllipsisVertical } from 'react-icons/io5'
 import { useMediaQuery } from 'usehooks-ts'
 
@@ -167,19 +167,16 @@ export default function Page() {
         placeholderData: keepPreviousData,
     })
 
-    useEffect(() => {
-        if (navVal == null) {
-            return
+    const formatDate = (value: Date) => {
+        if (!dateService.isValid(value)) {
+            return 'Invalid date'
         }
 
-        const nextSelectedLineitemId = Number(navVal)
-
-        setSelectedLineitemId(
-            Number.isFinite(nextSelectedLineitemId)
-                ? nextSelectedLineitemId
-                : null
-        )
-    }, [navVal])
+        return Intl.DateTimeFormat('en-US', {
+            dateStyle: 'long',
+            timeStyle: 'medium',
+        }).format(value)
+    }
 
     const makeTitle = (donation: ActBlueDonationPacket) => {
         return `${donation.firstName} ${donation.lastName}`
