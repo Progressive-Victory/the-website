@@ -1,5 +1,6 @@
 'use client'
 
+import { PositionTypes } from '../api/domain/chart.types'
 import styles from '../page.module.css'
 import { DragPill, useDragAttributes } from './DragPill'
 import { LineEditingContext } from './LineEditingContext'
@@ -41,6 +42,8 @@ type PositionNode = Node<{
     label: string
     seats: Seat[]
     headerHeight?: number
+    type?: PositionTypes
+    roleLinked?: boolean
 }>
 
 const GROUP_MIN_WIDTH = 240
@@ -114,10 +117,12 @@ function NodeTitle({
     id,
     label,
     group = false,
+    roleLinked = false,
 }: {
     id: string
     label: string
     group?: boolean
+    roleLinked?: boolean
 }) {
     const ref = useRef<HTMLDivElement>(null)
     const reportHeight = useContext(TitleHeightContext)
@@ -136,6 +141,14 @@ function NodeTitle({
             className={group ? styles.groupTitle : styles.positionTitle}
         >
             {label.trim() ? label : group ? 'New Group' : 'New Position'}
+            {roleLinked && (
+                <span
+                    className={styles.roleMark}
+                    title="Linked to a role group"
+                >
+                    *
+                </span>
+            )}
         </div>
     )
 }
@@ -193,12 +206,21 @@ function PositionGroup({
         ),
         bottom: Math.max(GROUP_MIN_HEIGHT, bottom + GROUP_BODY_INSET),
     }
+    const outlined =
+        data.type === PositionTypes.PERMISSION_GROUP ||
+        data.type === PositionTypes.DISPLAY_GROUP
     return (
         <div
             className={styles.group}
             data-selected={selected}
+            data-outlined={outlined}
             {...useDragAttributes(id, dragging)}
         >
+            {outlined && (
+                <svg className={styles.groupOutline} aria-hidden="true">
+                    <rect x={1} y={1} rx={11} />
+                </svg>
+            )}
             <DragPill id={id} />
             {editing &&
                 selected &&
@@ -236,7 +258,12 @@ function PositionGroup({
             <PositionHandle side="top" />
             <PositionHandle side="left" />
             <PositionHandle side="right" />
-            <NodeTitle id={id} label={data.label} group />
+            <NodeTitle
+                id={id}
+                label={data.label}
+                group
+                roleLinked={data.roleLinked}
+            />
             <SeatRows seats={data.seats} />
             <PositionHandle side="bottom" />
         </div>
@@ -259,7 +286,11 @@ function PositionSeats({
             <PositionHandle side="top" />
             <PositionHandle side="left" />
             <PositionHandle side="right" />
-            <NodeTitle id={id} label={data.label} />
+            <NodeTitle
+                id={id}
+                label={data.label}
+                roleLinked={data.roleLinked}
+            />
             <SeatRows seats={data.seats} />
             <PositionHandle side="bottom" />
         </div>

@@ -113,7 +113,7 @@ export default function Page() {
 
     const groupedChildIds = new Set(
         allPositions
-            .filter((p) => p.type === PositionTypes.GROUP)
+            .filter((p) => p.type !== PositionTypes.POSITION)
             .flatMap((p) => p.childRelationships.map((rel) => rel.id))
     )
 
@@ -300,12 +300,12 @@ export default function Page() {
                             label: position.name,
                             subtitle: positionTypeLabels[position.type],
                             tagCount:
-                                position.type === PositionTypes.GROUP
+                                position.type !== PositionTypes.POSITION
                                     ? undefined
                                     : (position.seats ??
                                       position.userIds.length),
                             buttonType:
-                                position.type === PositionTypes.GROUP
+                                position.type !== PositionTypes.POSITION
                                     ? 'group'
                                     : 'default',
                             children: position.childRelationships

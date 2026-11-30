@@ -1,4 +1,8 @@
-import { PositionTypes, type ChartDocument } from '../domain/chart.types'
+import {
+    PositionTypes,
+    isContainerType,
+    type ChartDocument,
+} from '../domain/chart.types'
 import {
     lineError,
     hasLineCycle,
@@ -233,7 +237,7 @@ export const zChartDocument = z
                     path: ['positions', index, 'parentGroupId'],
                     message: `Unknown parent group ${position.parentGroupId}`,
                 })
-            else if (parent.type !== PositionTypes.GROUP)
+            else if (!isContainerType(parent.type))
                 context.addIssue({
                     code: 'custom',
                     path: ['positions', index, 'parentGroupId'],

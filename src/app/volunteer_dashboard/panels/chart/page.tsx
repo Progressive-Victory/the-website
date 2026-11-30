@@ -5,6 +5,7 @@ import {
     Position,
     PositionTypes,
     UserProfile,
+    isGroupType,
     type Line,
     type BranchPoint,
 } from './api/domain/chart.types'
@@ -51,6 +52,7 @@ import { PositionLinesField } from './sidebar/PositionLinesField'
 import { SidebarFilterTags } from './sidebar/SidebarFilterTags'
 import { SubordinatesField } from './sidebar/SubordinatesField'
 import {
+    groupTypeOptions,
     positionTypeLabels,
     getPositionListChildren,
     positionListItem,
@@ -105,13 +107,6 @@ const directionLabels: Record<DirectionChevronMode, string> = {
 
 const directionModes: DirectionChevronMode[] = ['all', 'merges', 'none']
 
-const groupTypeOptions = [
-    { value: 'position', label: 'Position Group' },
-    { value: 'display', label: 'Display Group' },
-    { value: 'permission', label: 'Permission Group' },
-    { value: 'role', label: 'Role Group' },
-]
-
 const blankPosition: Position = {
     id: -1,
     name: '',
@@ -122,7 +117,10 @@ const blankPosition: Position = {
     permissions: [],
 }
 
-const blankGroup: Position = { ...blankPosition, type: PositionTypes.GROUP }
+const blankGroup: Position = {
+    ...blankPosition,
+    type: PositionTypes.POSITION_GROUP,
+}
 
 export default function Page() {
     const chartControls = useRef<ChartCanvasHandle>(null)
@@ -183,6 +181,7 @@ export default function Page() {
         editRevision,
         deletedPositionIds,
         chartPositions,
+        roleMemberIds,
         chartLines,
         linesDirty,
         linesValid,
@@ -295,7 +294,7 @@ export default function Page() {
         : undefined
     const groupedChildIds = new Set(
         chartPositions
-            .filter((p) => p.type === PositionTypes.GROUP)
+            .filter((p) => isGroupType(p.type))
             .flatMap((p) =>
                 getPositionListChildren(p, positionById).map(({ id }) => id)
             )
@@ -370,8 +369,10 @@ export default function Page() {
     }
 
     const seats = (formState?.form ?? selectedPosition)?.seats
-    const isGroup =
-        (formState?.form.type ?? selectedPosition?.type) === PositionTypes.GROUP
+    const isGroup = isGroupType(formState?.form.type ?? selectedPosition?.type)
+    const isRoleGroup =
+        (formState?.form.type ?? selectedPosition?.type) ===
+        PositionTypes.ROLE_GROUP
 
     const deletePosition = (id: number) => {
         if (saveDrafts.isPending) return
@@ -419,7 +420,7 @@ export default function Page() {
                 onClick: editAction(duplicate),
             },
         ]
-        if (position.type !== PositionTypes.GROUP)
+        if (!isGroupType(position.type))
             actions.push({
                 key: 'assign',
                 label: 'Assign Person',
@@ -432,10 +433,7 @@ export default function Page() {
             icon: <FaPencil size={20} />,
             onClick: editAction(() => openDetails(id)),
         })
-        if (
-            position.type !== PositionTypes.GROUP &&
-            typeof position.seats === 'number'
-        )
+        if (!isGroupType(position.type) && typeof position.seats === 'number')
             actions.push(
                 {
                     key: 'add-seat',
@@ -630,9 +628,7 @@ export default function Page() {
                 if (selectedPosition) openDetails(selectedPosition.id)
             }),
             disabled:
-                busy ||
-                !selectedPosition ||
-                selectedPosition.type === PositionTypes.GROUP,
+                busy || !selectedPosition || isGroupType(selectedPosition.type),
         },
         {
             key: 'delete',
@@ -955,9 +951,7 @@ export default function Page() {
                                         {isGroup && (
                                             <DropdownRow
                                                 label="Type"
-                                                indicator="unsupported"
-                                                value="position"
-                                                onValueChange={() => {}}
+                                                field="type"
                                                 options={groupTypeOptions}
                                             />
                                         )}
@@ -986,6 +980,42 @@ export default function Page() {
                                             <GroupMembershipField
                                                 positions={chartPositions}
                                                 position={detailPosition}
+                                            />
+                                        )}
+                                        {!isRoleGroup && (
+                                            <DropdownRow
+                                                label="Role"
+                                                getter={(form: Position) =>
+                                                    form.roleGroupId ?? ''
+                                                }
+                                                setter={(
+                                                    form: Position,
+                                                    value
+                                                ) => ({
+                                                    ...form,
+                                                    roleGroupId:
+                                                        value === ''
+                                                            ? undefined
+                                                            : Number(value),
+                                                })}
+                                                options={[
+                                                    {
+                                                        value: '',
+                                                        label: 'None',
+                                                    },
+                                                    ...chartPositions
+                                                        .filter(
+                                                            ({ type }) =>
+                                                                type ===
+                                                                PositionTypes.ROLE_GROUP
+                                                        )
+                                                        .map(
+                                                            ({ id, name }) => ({
+                                                                value: id,
+                                                                label: name,
+                                                            })
+                                                        ),
+                                                ]}
                                             />
                                         )}
                                     </List>
@@ -1028,8 +1058,9 @@ export default function Page() {
                                                     )
                                                         return
                                                     if (
-                                                        detailPosition.type ===
-                                                        PositionTypes.GROUP
+                                                        isGroupType(
+                                                            detailPosition.type
+                                                        )
                                                     ) {
                                                         const member =
                                                             positionById.get(id)
@@ -1065,8 +1096,9 @@ export default function Page() {
                                                     )
                                                         return
                                                     if (
-                                                        detailPosition.type ===
-                                                        PositionTypes.GROUP
+                                                        isGroupType(
+                                                            detailPosition.type
+                                                        )
                                                     ) {
                                                         const member =
                                                             positionById.get(id)
@@ -1393,6 +1425,7 @@ export default function Page() {
                         renderTooltip={positionTooltip}
                         renderLineTooltip={lineTooltip}
                         deletingLineIds={deletingLineIds}
+                        roleMemberIds={roleMemberIds}
                         renderPointTooltip={pointTooltip}
                         drawingBranchPointId={drawingBranchPointId}
                         onBranchDrawn={(completed) => {

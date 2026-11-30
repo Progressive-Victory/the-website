@@ -1,5 +1,5 @@
 import {
-    PositionTypes,
+    isContainerType,
     type BranchPoint,
     type Line,
     type LinePointData,
@@ -76,7 +76,7 @@ export function PointInfo({
         ...positions
             .filter(
                 ({ id, type }) =>
-                    type === PositionTypes.GROUP &&
+                    isContainerType(type) &&
                     (overlapping.has(id) || id === groupId)
             )
             .map(({ id, name }) => ({ value: id, label: name })),

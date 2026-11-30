@@ -1,5 +1,6 @@
 import {
     PositionTypes,
+    isContainerType,
     type Line,
     type Position,
     type GroupBounds,
@@ -31,17 +32,21 @@ export interface Seat {
 }
 
 export function positionsToGraph(
-    positions: Position[],
+    allPositions: Position[],
     users: UserProfile[] = [],
     titleHeights: Readonly<Record<string, number>> = {},
     lines: Line[] = [],
-    branchPoints: BranchPoint[] = []
+    branchPoints: BranchPoint[] = [],
+    roleMemberIds: ReadonlySet<number> = new Set()
 ): {
     nodes: Node[]
     edges: Edge[]
     coordinateOffsets: Map<string, { x: number; y: number }>
     groupBounds: Map<number, GroupBounds>
 } {
+    const positions = allPositions.filter(
+        ({ type }) => type !== PositionTypes.ROLE_GROUP
+    )
     const byId = new Map(positions.map((position) => [position.id, position]))
     const linesById = new Map(lines.map((line) => [line.id, line]))
     const usersById = new Map(users.map((user) => [user.id, user]))
@@ -50,7 +55,8 @@ export function positionsToGraph(
         const parent = byId.get(position.parentGroupId!)
         if (
             position.parentGroupId === undefined ||
-            parent?.type !== PositionTypes.GROUP
+            !parent ||
+            !isContainerType(parent.type)
         )
             continue
         let ancestor: number | undefined = parent.id
@@ -79,7 +85,7 @@ export function positionsToGraph(
         const existing = nodesById.get(position.id)
         if (existing) return existing
         const parentId = parents.get(position.id)
-        const isGroup = position.type === PositionTypes.GROUP
+        const isGroup = isContainerType(position.type)
         const seats: Seat[] = isGroup
             ? []
             : [
@@ -183,6 +189,8 @@ export function positionsToGraph(
                 label: position.name,
                 seats,
                 headerHeight,
+                type: position.type,
+                roleLinked: roleMemberIds.has(position.id),
             },
             ariaLabel: `${position.name}, ${positionTypeLabels[position.type]}`,
         }

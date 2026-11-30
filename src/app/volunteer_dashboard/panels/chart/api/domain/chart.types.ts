@@ -2,6 +2,13 @@ import { PositionTypes, type Permission } from 'pv-contracts/data'
 
 export { PositionTypes }
 
+export const isGroupType = (type: PositionTypes | undefined) =>
+    type !== undefined && type !== PositionTypes.POSITION
+
+// Role groups are assigned like roles, so they never contain nodes on the chart.
+export const isContainerType = (type: PositionTypes | undefined) =>
+    isGroupType(type) && type !== PositionTypes.ROLE_GROUP
+
 export interface Position {
     id: number
     name: string
@@ -12,6 +19,7 @@ export interface Position {
     permissions: Permission[]
     parentGroupId?: number
     groupBounds?: GroupBounds
+    roleGroupId?: number
 }
 
 export interface GroupBounds {

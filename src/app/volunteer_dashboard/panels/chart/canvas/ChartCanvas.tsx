@@ -1,6 +1,7 @@
 'use client'
 
 import {
+    PositionTypes,
     type Position,
     type Line,
     type HandleSide,
@@ -156,6 +157,7 @@ interface ChartCanvasProps extends ChartControlsProps {
     ) => ReactNode
     renderLineTooltip?: (lineId: string, at: FlowAnchor) => ReactNode
     deletingLineIds?: ReadonlySet<string>
+    roleMemberIds?: ReadonlySet<number>
     renderPointTooltip?: (
         lineId: string,
         pointId: string,
@@ -201,6 +203,7 @@ export function ChartCanvas({
     renderTooltip,
     renderLineTooltip,
     deletingLineIds,
+    roleMemberIds,
     renderPointTooltip,
     placingPointLineId,
     onPointPlaced,
@@ -336,9 +339,10 @@ export function ChartCanvas({
                 users,
                 titleHeights,
                 lines,
-                branchPoints
+                branchPoints,
+                roleMemberIds
             ),
-        [positions, users, titleHeights, lines, branchPoints]
+        [positions, users, titleHeights, lines, branchPoints, roleMemberIds]
     )
     const layoutKey = useMemo(
         () =>
@@ -376,6 +380,8 @@ export function ChartCanvas({
         clearNodeSelection,
         clearSelectedEdges,
         selectEdge,
+        selectEdges,
+        toggleNode,
         recordNodeSelection,
         isNodeSelected,
     } = useChartSelection(selectedPositionId)
@@ -394,6 +400,7 @@ export function ChartCanvas({
     const pointsDraggable = Boolean(
         editControls?.isEditing && !editControls?.disabled && onMoveLinePoints
     )
+    const isEditing = Boolean(editControls?.isEditing)
     const nodes = useMemo<Node[]>(
         () =>
             selectableNodes.map((node) => {
@@ -413,13 +420,17 @@ export function ChartCanvas({
                     current.style?.width === node.style?.width &&
                     current.style?.height === node.style?.height
                 const selected = isNodeSelected(node.id)
+                const hidden =
+                    !isEditing &&
+                    node.data.type === PositionTypes.PERMISSION_GROUP
                 if (
                     !isPoint &&
                     deepEqual(current.data, node.data) &&
                     current.ariaLabel === node.ariaLabel &&
                     sameSize &&
                     current.parentId === node.parentId &&
-                    Boolean(current.selected) === selected
+                    Boolean(current.selected) === selected &&
+                    Boolean(current.hidden) === hidden
                 )
                     return current
                 return {
@@ -440,9 +451,17 @@ export function ChartCanvas({
                         height: undefined,
                     }),
                     selected,
+                    hidden,
                 }
             }),
-        [selectableNodes, nodeState, layoutKey, isNodeSelected, pointsDraggable]
+        [
+            selectableNodes,
+            nodeState,
+            layoutKey,
+            isNodeSelected,
+            pointsDraggable,
+            isEditing,
+        ]
     )
     const { canCopy, canEdit, canPaste, clipboardAction, onKeyDown } =
         useChartClipboard({
@@ -728,6 +747,13 @@ export function ChartCanvas({
                             onPointPlaced,
                             drawingBranchPointId,
                             onBranchDrawn,
+                            onTogglePoint: (pointId) =>
+                                toggleNode(
+                                    `linepoint:${pointId}`,
+                                    selectedPointId
+                                        ? [`linepoint:${selectedPointId}`]
+                                        : []
+                                ),
                         }}
                     >
                         <TitleHeightContext.Provider value={reportTitleHeight}>
@@ -755,7 +781,19 @@ export function ChartCanvas({
                                         onEdgeMouseLeave={(_, edge) =>
                                             onMouseLeave(edge.id)
                                         }
-                                        onEdgeClick={(_, edge) => {
+                                        onEdgeClick={(event, edge) => {
+                                            if (event.shiftKey) {
+                                                const next = new Set(
+                                                    directLineIds
+                                                )
+                                                if (next.has(edge.id))
+                                                    next.delete(edge.id)
+                                                else next.add(edge.id)
+                                                setExpandedLineId(null)
+                                                selectEdges(next)
+                                                onSelectLine?.(null)
+                                                return
+                                            }
                                             setExpandedLineId(
                                                 directLineIds.length === 1 &&
                                                     directLineIds[0] === edge.id

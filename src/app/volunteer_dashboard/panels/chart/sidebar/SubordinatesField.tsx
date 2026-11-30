@@ -1,6 +1,6 @@
 import { ChartModalPortal } from '../ChartModalPortal'
 import {
-    PositionTypes,
+    isGroupType,
     type Line,
     type Position,
 } from '../api/domain/chart.types'
@@ -35,7 +35,7 @@ export function SubordinatesField({
 }) {
     const [pickerOpen, setPickerOpen] = useState(false)
     const [search, setSearch] = useState('')
-    const group = position.type === PositionTypes.GROUP
+    const group = isGroupType(position.type)
     const title = group ? 'Members' : 'Subordinates'
     const targetIds = new Set(
         lines.flatMap((line) => {

@@ -2,6 +2,7 @@ import { validateChartDocument } from '../storage/chart.validation'
 import {
     ORG_CHART_VERSION,
     PositionTypes,
+    isContainerType,
     type ChartDocument,
     type Line,
     type Position,
@@ -36,10 +37,7 @@ export function removeDeletedPositionsAndUngroup(
             if (parentId === undefined) return position
 
             const parent = positionsById.get(parentId)
-            if (
-                parent?.type === PositionTypes.GROUP &&
-                !deletedIds.has(parentId)
-            )
+            if (isContainerType(parent?.type) && !deletedIds.has(parentId))
                 return position
 
             let coordinates = position.coordinates
@@ -50,7 +48,7 @@ export function removeDeletedPositionsAndUngroup(
                 const ancestor = positionsById.get(ancestorId)
                 if (!ancestor) break
                 if (
-                    ancestor.type === PositionTypes.GROUP &&
+                    isContainerType(ancestor.type) &&
                     !deletedIds.has(ancestorId)
                 )
                     break
@@ -111,7 +109,7 @@ export function apiParentGroupIds(
         return false
     }
     for (const group of positions) {
-        if (group.type !== PositionTypes.GROUP) continue
+        if (!isContainerType(group.type)) continue
         for (const { id } of group.childRelationships) {
             if (parents.has(id) || createsCycle(id, group.id)) continue
             parents.set(id, group.id)
@@ -126,6 +124,13 @@ export function mergeChartWithPositions(
 ): ChartDocument {
     const layouts = new Map(
         chart.positions.map((layout) => [layout.id, layout])
+    )
+    const roleOf = new Map(
+        positions
+            .filter(({ type }) => type === PositionTypes.ROLE_GROUP)
+            .flatMap((role) =>
+                role.childRelationships.map(({ id }) => [id, role.id] as const)
+            )
     )
     let withLayout: Position[] = positions.map(
         ({ id, name, type, seats, userIds, permissions }) => {
@@ -142,6 +147,7 @@ export function mergeChartWithPositions(
                     parentGroupId: layout.parentGroupId,
                 }),
                 ...(layout?.groupBounds && { groupBounds: layout.groupBounds }),
+                ...(roleOf.has(id) && { roleGroupId: roleOf.get(id) }),
             }
         }
     )
@@ -155,9 +161,7 @@ export function mergeChartWithPositions(
     }
     const merged = removeDeletedPositionsAndUngroup(withLayout, new Set())
     const groupIds = new Set(
-        merged
-            .filter(({ type }) => type === PositionTypes.GROUP)
-            .map(({ id }) => id)
+        merged.filter(({ type }) => isContainerType(type)).map(({ id }) => id)
     )
     const onCanvas = shiftPointPlanes(
         chart.lines,
@@ -184,6 +188,13 @@ export function mergeChartWithPositions(
     }
 }
 
+// Roles are stored as role group relationships in the API, not in the chart document.
+const withoutRole = (position: Position): Position => {
+    const layout = { ...position }
+    delete layout.roleGroupId
+    return layout
+}
+
 export function applyChartDrafts(
     document: ChartDocument,
     drafts: Position[],
@@ -192,9 +203,12 @@ export function applyChartDrafts(
     lines: Line[],
     branchPoints: BranchPoint[]
 ): ChartDocument {
-    const current = validateChartDocument(document)
+    const current = validateChartDocument({
+        ...document,
+        positions: document.positions.map(withoutRole),
+    })
     const allPositions = removeDeletedPositionsAndUngroup(
-        [...current.positions, ...drafts],
+        [...current.positions, ...drafts.map(withoutRole)],
         deletedIds
     )
     const savedPositions = allPositions.map((position) => ({
@@ -252,7 +266,7 @@ type GroupOrigin = (groupId: number) => { x: number; y: number } | undefined
 export function groupOriginOf(positions: Position[]): GroupOrigin {
     const byId = new Map(positions.map((position) => [position.id, position]))
     return (groupId) => {
-        if (byId.get(groupId)?.type !== PositionTypes.GROUP) return undefined
+        if (!isContainerType(byId.get(groupId)?.type)) return undefined
         let x = 0
         let y = 0
         const visited = new Set<number>()
@@ -274,7 +288,7 @@ export function groupsAt(
 ): Position[] {
     const originOf = groupOriginOf(positions)
     return positions.filter((group) => {
-        if (group.type !== PositionTypes.GROUP) return false
+        if (!isContainerType(group.type)) return false
         const origin = originOf(group.id)
         const bounds = group.groupBounds
         if (!origin || !bounds) return true

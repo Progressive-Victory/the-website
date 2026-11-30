@@ -140,6 +140,7 @@ export function PositionEdge({
         placingPointLineId,
         onPointPlaced,
         deletingLineIds,
+        onTogglePoint,
     } = useContext(LineEditingContext)
     const { screenToFlowPosition, getZoom, getInternalNode } = useReactFlow()
     const anchorCoordinates = (positionId: number, handleId: string) => {
@@ -480,7 +481,9 @@ export function PositionEdge({
                                         style={{ cursor: 'pointer' }}
                                         onClick={(event) => {
                                             event.stopPropagation()
-                                            onSelectPoint(id, point.id)
+                                            if (event.shiftKey && onTogglePoint)
+                                                onTogglePoint(point.id)
+                                            else onSelectPoint(id, point.id)
                                         }}
                                         onKeyDown={(event) => {
                                             if (
@@ -810,7 +813,16 @@ export function PositionEdge({
                                             pointDragged.current = false
                                             if (!start) return
                                             if (!dragged) {
-                                                onSelectPoint?.(id, point.id)
+                                                if (
+                                                    event.shiftKey &&
+                                                    onTogglePoint
+                                                )
+                                                    onTogglePoint(point.id)
+                                                else
+                                                    onSelectPoint?.(
+                                                        id,
+                                                        point.id
+                                                    )
                                                 return
                                             }
                                             const dropped =

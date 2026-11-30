@@ -1,4 +1,4 @@
-import { PositionTypes, type Position } from '../api/domain/chart.types'
+import { isContainerType, type Position } from '../api/domain/chart.types'
 
 export { createLine } from '../api/domain/lineOperations'
 
@@ -25,7 +25,7 @@ export function canSetParentGroup(
     if (!positionById.has(positionId)) return false
     if (parentGroupId === undefined) return true
     const parent = positionById.get(parentGroupId)
-    if (parent?.type !== PositionTypes.GROUP || parentGroupId === positionId)
+    if (!isContainerType(parent?.type) || parentGroupId === positionId)
         return false
 
     const visited = new Set<number>()

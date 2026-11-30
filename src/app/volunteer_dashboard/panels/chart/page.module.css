@@ -450,6 +450,48 @@
     &[data-popped='true'] {
         animation: popOut 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+
+    &[data-outlined='true'] {
+        --group-outline: #94a3b8;
+
+        background: none;
+
+        &,
+        &[data-selected='true'],
+        &[data-releasing='true'],
+        &[data-drop-target='true'] {
+            border-color: transparent;
+        }
+
+        &[data-selected='true'] {
+            --group-outline: #2986cc;
+        }
+
+        &[data-releasing='true'],
+        &[data-drop-target='true'] {
+            --group-outline: #0a84ff;
+        }
+    }
+}
+
+.groupOutline {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    overflow: visible;
+    pointer-events: none;
+
+    rect {
+        width: calc(100% - 2px);
+        height: calc(100% - 2px);
+        fill: none;
+        stroke: var(--group-outline);
+        stroke-width: 2px;
+        stroke-dasharray: 5 7;
+        stroke-linecap: round;
+        transition: stroke 160ms ease;
+    }
 }
 
 .resizeLine.resizeLine.resizeLine {
@@ -616,6 +658,11 @@
     font-weight: 600;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+.roleMark {
+    margin-left: 0.125rem;
+    color: #ce3728;
 }
 
 .seatRow {

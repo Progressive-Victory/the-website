@@ -63,6 +63,29 @@ export function useChartSelection(selectedPositionId?: number) {
         []
     )
 
+    const selectEdges = useCallback(
+        (ids: Iterable<string>) => setSelectedEdges(new Set(ids)),
+        []
+    )
+
+    const toggleNode = useCallback(
+        (id: string, seed: Iterable<string> = []) =>
+            setNodeSelection((previous) => {
+                const ids = new Set(
+                    previous.anchor === selectedPositionId
+                        ? previous.ids
+                        : selectedPositionId === undefined
+                          ? []
+                          : [String(selectedPositionId)]
+                )
+                for (const item of seed) ids.add(item)
+                if (ids.has(id)) ids.delete(id)
+                else ids.add(id)
+                return { anchor: selectedPositionId, ids }
+            }),
+        [selectedPositionId]
+    )
+
     const recordNodeSelection = useCallback(
         (nodes: Node[]) => {
             setNodeSelection({
@@ -91,6 +114,8 @@ export function useChartSelection(selectedPositionId?: number) {
         clearNodeSelection,
         clearSelectedEdges,
         selectEdge,
+        selectEdges,
+        toggleNode,
         recordNodeSelection,
         isNodeSelected,
     }

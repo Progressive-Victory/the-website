@@ -35,6 +35,7 @@ export const LineEditingContext = createContext<{
     onPointPlaced?: () => void
     drawingBranchPointId?: string | null
     onBranchDrawn?: (completed: boolean) => void
+    onTogglePoint?: (pointId: string) => void
     onBranch?: (
         lineId: string,
         pointId: string,

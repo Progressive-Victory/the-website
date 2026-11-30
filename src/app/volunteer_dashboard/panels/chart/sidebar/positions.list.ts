@@ -1,16 +1,31 @@
-import { PositionTypes, Position, UserProfile } from '../api/domain/chart.types'
+import {
+    PositionTypes,
+    Position,
+    UserProfile,
+    isGroupType,
+} from '../api/domain/chart.types'
 import type { SidebarBodyItemConfig } from '@/components/common/panel/sidebar_list/SidebarBody'
 
 export const positionTypeLabels: Record<PositionTypes, string> = {
     [PositionTypes.POSITION]: 'Position',
-    [PositionTypes.GROUP]: 'Group',
+    [PositionTypes.POSITION_GROUP]: 'Position Group',
+    [PositionTypes.DISPLAY_GROUP]: 'Display Group',
+    [PositionTypes.PERMISSION_GROUP]: 'Permission Group',
+    [PositionTypes.ROLE_GROUP]: 'Role Group',
 }
+
+export const groupTypeOptions = [
+    PositionTypes.POSITION_GROUP,
+    PositionTypes.DISPLAY_GROUP,
+    PositionTypes.PERMISSION_GROUP,
+    PositionTypes.ROLE_GROUP,
+].map((value) => ({ value, label: positionTypeLabels[value] }))
 
 export function getPositionListChildren(
     position: Position,
     positionById: ReadonlyMap<number, Position>
 ): Position[] {
-    if (position.type !== PositionTypes.GROUP) return []
+    if (!isGroupType(position.type)) return []
     return [...positionById.values()]
         .filter(({ parentGroupId }) => parentGroupId === position.id)
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -25,15 +40,12 @@ export function positionListItem(
         key: position.id,
         label:
             position.name ||
-            (position.type === PositionTypes.GROUP
-                ? 'New Group'
-                : 'New Position'),
+            (isGroupType(position.type) ? 'New Group' : 'New Position'),
         subtitle: positionTypeLabels[position.type],
-        tagCount:
-            position.type === PositionTypes.GROUP
-                ? undefined
-                : (position.seats ?? position.userIds.length),
-        buttonType: position.type === PositionTypes.GROUP ? 'group' : 'default',
+        tagCount: isGroupType(position.type)
+            ? undefined
+            : (position.seats ?? position.userIds.length),
+        buttonType: isGroupType(position.type) ? 'group' : 'default',
         children: getPositionListChildren(position, positionById),
         href: `/volunteer_dashboard/panels/chart?positionId=${position.id}`,
         onClick,

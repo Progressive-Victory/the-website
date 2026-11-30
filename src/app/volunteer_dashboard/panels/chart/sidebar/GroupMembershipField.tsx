@@ -1,4 +1,4 @@
-import { PositionTypes, type Position } from '../api/domain/chart.types'
+import { isContainerType, type Position } from '../api/domain/chart.types'
 import {
     absoluteCoordinates,
     groupsAt,
@@ -37,7 +37,7 @@ export function GroupMembershipField({
                 ...positions
                     .filter(
                         (item) =>
-                            item.type === PositionTypes.GROUP &&
+                            isContainerType(item.type) &&
                             (overlapping.has(item.id) ||
                                 item.id === position.parentGroupId) &&
                             canSetParentGroup(positions, position.id, item.id)

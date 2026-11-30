@@ -7,6 +7,8 @@ import {
 import {
     EMPTY_CHART,
     PositionTypes,
+    isContainerType,
+    isGroupType,
     type ChartDocument,
     type Position,
     type Line,
@@ -96,8 +98,9 @@ function groupRelationships(
     const changed = new Map<number, Relationship[]>()
     for (const position of positions) {
         const current = remote.get(position.id)
-        const isGroup = position.type === PositionTypes.GROUP
-        if (!isGroup && current?.type !== PositionTypes.GROUP) continue
+        if (position.type === PositionTypes.ROLE_GROUP) continue
+        const isGroup = isContainerType(position.type)
+        if (!isGroup && !isContainerType(current?.type)) continue
         const existing = current?.childRelationships ?? []
         const next = isGroup
             ? positions
@@ -113,6 +116,29 @@ function groupRelationships(
                   )
             : []
         if (!sameRelationships(next, existing)) changed.set(position.id, next)
+    }
+    return changed
+}
+
+// Role membership lives in the API as the role group's childRelationships.
+function roleRelationships(
+    positions: Position[],
+    remote: ReadonlyMap<number, ApiPosition>
+): Map<number, Relationship[]> {
+    const changed = new Map<number, Relationship[]>()
+    for (const role of positions) {
+        if (role.type !== PositionTypes.ROLE_GROUP) continue
+        const existing = remote.get(role.id)?.childRelationships ?? []
+        const next = positions
+            .filter(({ roleGroupId }) => roleGroupId === role.id)
+            .map(
+                ({ id }) =>
+                    existing.find((relationship) => relationship.id === id) ?? {
+                        id,
+                        type: RelationshipTypes.GROUP,
+                    }
+            )
+        if (!sameRelationships(next, existing)) changed.set(role.id, next)
     }
     return changed
 }
@@ -250,6 +276,21 @@ export function useChartEditor({
         [allPositions, drafts, deletedPositionIds]
     )
 
+    const roleMemberIds = useMemo(() => {
+        const roleIds = new Set(
+            chartPositions.flatMap(({ id, type }) =>
+                type === PositionTypes.ROLE_GROUP ? [id] : []
+            )
+        )
+        return new Set(
+            chartPositions.flatMap(({ id, roleGroupId }) =>
+                roleGroupId !== undefined && roleIds.has(roleGroupId)
+                    ? [id]
+                    : []
+            )
+        )
+    }, [chartPositions])
+
     const chartLines = useMemo(
         () =>
             simplifyLines(
@@ -346,6 +387,20 @@ export function useChartEditor({
                 document.positions,
                 remote
             )
+            const roles = roleRelationships(
+                chartPositions.map((position) => ({
+                    ...position,
+                    id: createdIds.get(position.id) ?? position.id,
+                    roleGroupId:
+                        position.roleGroupId === undefined
+                            ? undefined
+                            : (createdIds.get(position.roleGroupId) ??
+                              position.roleGroupId),
+                })),
+                remote
+            )
+            for (const [id, relationships] of roles)
+                childRelationships.set(id, relationships)
             await Promise.all(
                 document.positions
                     .filter(
@@ -395,7 +450,15 @@ export function useChartEditor({
                     return [clearAndDeletePosition(position)]
                 })
             )
-            await saveOrgChart(document)
+            // TODO: drop once the contracts' org chart schema accepts every PositionTypes value.
+            await saveOrgChart({
+                ...document,
+                positions: document.positions.map((position) =>
+                    isGroupType(position.type)
+                        ? { ...position, type: PositionTypes.POSITION_GROUP }
+                        : position
+                ),
+            })
             return { document, createdIds, childRelationships }
         },
         onSuccess: (result) => {
@@ -494,6 +557,7 @@ export function useChartEditor({
         editRevision,
         deletedPositionIds,
         chartPositions,
+        roleMemberIds,
         chartLines,
         linesDirty,
         linesValid,
