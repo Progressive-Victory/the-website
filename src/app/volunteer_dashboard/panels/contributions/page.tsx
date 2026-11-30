@@ -167,20 +167,6 @@ export default function Page() {
         placeholderData: keepPreviousData,
     })
 
-    useEffect(() => {
-        if (navVal == null) {
-            return
-        }
-
-        const nextSelectedLineitemId = Number(navVal)
-
-        setSelectedLineitemId(
-            Number.isFinite(nextSelectedLineitemId)
-                ? nextSelectedLineitemId
-                : null
-        )
-    }, [navVal])
-
     const formatDate = (value: Date) => {
         if (!dateService.isValid(value)) {
             return 'Invalid date'

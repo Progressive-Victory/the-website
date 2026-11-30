@@ -2,7 +2,6 @@
 
 import styles from './JurisdictionField.module.css'
 import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
-import { useListEditing } from '@/components/common/list/ListContext'
 import { DropdownRow } from '@/components/common/list/rows/DropdownRow'
 import {
     useListField,
@@ -96,7 +95,6 @@ export function JurisdictionField({
         }
     )
     const jurisdiction = value ?? ''
-    const editing = useListEditing(editingOverride)
     const initialSelection = getJurisdictionSelection(jurisdiction)
     const [selectedType, setSelectedType] = useState<JurisdictionType | null>(
         initialSelection.type
@@ -105,7 +103,6 @@ export function JurisdictionField({
         initialSelection.districtValue
     )
     const otherInputRef = useRef<HTMLInputElement>(null)
-    const previousEditing = useRef(editing)
 
     const normalizedDistrictValue = districtValue.trim()
     const draftJurisdiction = !selectedType
@@ -125,13 +122,6 @@ export function JurisdictionField({
         setSelectedType(selection.type)
         setDistrictValue(selection.districtValue)
     }, [jurisdiction])
-
-    useEffect(syncToJurisdiction, [syncToJurisdiction])
-    useEffect(() => {
-        if (previousEditing.current === editing) return
-        previousEditing.current = editing
-        syncToJurisdiction()
-    }, [editing, syncToJurisdiction])
 
     const confirm = (closeDropdown: () => void) => {
         if (!draftJurisdiction || !hasChange) return
