@@ -14,6 +14,7 @@ import {
     resolveLinePoints,
 } from '../api/domain/lineGraph'
 import styles from '../page.module.css'
+import type { ChartSelection } from '../sidebar/MultiSelectionDetails'
 import {
     connectionRadius,
     GroupResizeContext,
@@ -86,6 +87,7 @@ export interface ChartCanvasHandle {
     getNewLinePointCoordinates: (lineId: string) => { x: number; y: number }
     groupAt: (coordinates: { x: number; y: number }) => number | undefined
     duplicateSelection: () => void
+    clearSelection: () => void
 }
 
 const groupIdAt = (nodes: Node[], coordinates: { x: number; y: number }) => {
@@ -158,6 +160,7 @@ interface ChartCanvasProps extends ChartControlsProps {
     renderLineTooltip?: (lineId: string, at: FlowAnchor) => ReactNode
     deletingLineIds?: ReadonlySet<string>
     roleMemberIds?: ReadonlySet<number>
+    onSelectionChange?: (selection: ChartSelection) => void
     renderPointTooltip?: (
         lineId: string,
         pointId: string,
@@ -204,6 +207,7 @@ export function ChartCanvas({
     renderLineTooltip,
     deletingLineIds,
     roleMemberIds,
+    onSelectionChange,
     renderPointTooltip,
     placingPointLineId,
     onPointPlaced,
@@ -241,90 +245,6 @@ export function ChartCanvas({
         fittedAfterLoad.current = true
         void flowRef.current?.fitView(fitViewOptions)
     }, [isLoading, flowReady])
-    useImperativeHandle(controlsRef, () => ({
-        getNewLinePointCoordinates: (lineId) => {
-            const line = lines.find(({ id }) => id === lineId)
-            const flow = flowRef.current
-            if (!line || !flow)
-                throw new Error('The line is not ready to add a point.')
-            const { source, target } = lineEndpoints(line)
-            const endpointCoordinates = (endpoint: typeof source) => {
-                if (endpoint.kind === 'branchpoint') {
-                    const point = branchPoints.find(
-                        ({ id }) => id === endpoint.id
-                    )
-                    if (!point) throw new Error('The branchpoint is missing.')
-                    return point.coordinates
-                }
-                const internal = flow.getInternalNode(
-                    String(endpoint.positionId)
-                )
-                if (!internal)
-                    throw new Error('The line endpoint is not measured yet.')
-                const handles = internal.internals.handleBounds
-                const handle = [
-                    ...(handles?.source ?? []),
-                    ...(handles?.target ?? []),
-                ].find(({ id }) => id === endpoint.handle)
-                if (!handle)
-                    throw new Error('The line handle is not measured yet.')
-                return {
-                    x:
-                        internal.internals.positionAbsolute.x +
-                        handle.x +
-                        handle.width / 2,
-                    y:
-                        internal.internals.positionAbsolute.y +
-                        handle.y +
-                        handle.height / 2,
-                }
-            }
-            const last = resolveLinePoints(line, branchPoints).points.at(-2)
-            const before =
-                last && isMovablePoint(last)
-                    ? last.coordinates
-                    : endpointCoordinates(source)
-            const after = endpointCoordinates(target)
-            return { x: (before.x + after.x) / 2, y: (before.y + after.y) / 2 }
-        },
-        getNewPositionCoordinates: () => {
-            const flow = flowRef.current
-            const bounds = containerRef.current?.getBoundingClientRect()
-            if (!flow || !bounds)
-                throw new Error('The chart is not ready to create a position.')
-            const center = flow.screenToFlowPosition(
-                {
-                    x: bounds.left + bounds.width / 2,
-                    y: bounds.top + bounds.height / 2,
-                },
-                { snapToGrid: false }
-            )
-            return findNewPosition(
-                center,
-                flow
-                    .getNodes()
-                    .filter((node) => node.type !== linePointNodeType)
-                    .map((node) => {
-                        const internal = flow.getInternalNode(node.id)
-                        return {
-                            ...(internal?.internals.positionAbsolute ??
-                                node.position),
-                            width:
-                                node.measured?.width ??
-                                node.width ??
-                                Number(node.style?.width ?? 240),
-                            height:
-                                node.measured?.height ??
-                                node.height ??
-                                Number(node.style?.height ?? 88),
-                        }
-                    })
-            )
-        },
-        groupAt: (coordinates) =>
-            groupIdAt(flowRef.current?.getNodes() ?? [], coordinates),
-        duplicateSelection: () => clipboardAction('duplicate'),
-    }))
     const [titleHeights, setTitleHeights] = useState<Record<string, number>>({})
     const reportTitleHeight = useCallback((id: string, height: number) => {
         if (height <= 0) return
@@ -485,6 +405,95 @@ export function ChartCanvas({
             onSelectLine,
             onStartEditing: editControls?.onEdit,
         })
+    useImperativeHandle(controlsRef, () => ({
+        getNewLinePointCoordinates: (lineId) => {
+            const line = lines.find(({ id }) => id === lineId)
+            const flow = flowRef.current
+            if (!line || !flow)
+                throw new Error('The line is not ready to add a point.')
+            const { source, target } = lineEndpoints(line)
+            const endpointCoordinates = (endpoint: typeof source) => {
+                if (endpoint.kind === 'branchpoint') {
+                    const point = branchPoints.find(
+                        ({ id }) => id === endpoint.id
+                    )
+                    if (!point) throw new Error('The branchpoint is missing.')
+                    return point.coordinates
+                }
+                const internal = flow.getInternalNode(
+                    String(endpoint.positionId)
+                )
+                if (!internal)
+                    throw new Error('The line endpoint is not measured yet.')
+                const handles = internal.internals.handleBounds
+                const handle = [
+                    ...(handles?.source ?? []),
+                    ...(handles?.target ?? []),
+                ].find(({ id }) => id === endpoint.handle)
+                if (!handle)
+                    throw new Error('The line handle is not measured yet.')
+                return {
+                    x:
+                        internal.internals.positionAbsolute.x +
+                        handle.x +
+                        handle.width / 2,
+                    y:
+                        internal.internals.positionAbsolute.y +
+                        handle.y +
+                        handle.height / 2,
+                }
+            }
+            const last = resolveLinePoints(line, branchPoints).points.at(-2)
+            const before =
+                last && isMovablePoint(last)
+                    ? last.coordinates
+                    : endpointCoordinates(source)
+            const after = endpointCoordinates(target)
+            return { x: (before.x + after.x) / 2, y: (before.y + after.y) / 2 }
+        },
+        getNewPositionCoordinates: () => {
+            const flow = flowRef.current
+            const bounds = containerRef.current?.getBoundingClientRect()
+            if (!flow || !bounds)
+                throw new Error('The chart is not ready to create a position.')
+            const center = flow.screenToFlowPosition(
+                {
+                    x: bounds.left + bounds.width / 2,
+                    y: bounds.top + bounds.height / 2,
+                },
+                { snapToGrid: false }
+            )
+            return findNewPosition(
+                center,
+                flow
+                    .getNodes()
+                    .filter((node) => node.type !== linePointNodeType)
+                    .map((node) => {
+                        const internal = flow.getInternalNode(node.id)
+                        return {
+                            ...(internal?.internals.positionAbsolute ??
+                                node.position),
+                            width:
+                                node.measured?.width ??
+                                node.width ??
+                                Number(node.style?.width ?? 240),
+                            height:
+                                node.measured?.height ??
+                                node.height ??
+                                Number(node.style?.height ?? 88),
+                        }
+                    })
+            )
+        },
+        groupAt: (coordinates) =>
+            groupIdAt(flowRef.current?.getNodes() ?? [], coordinates),
+        duplicateSelection: () => clipboardAction('duplicate'),
+        clearSelection: () => {
+            clearNodeSelection()
+            clearSelectedEdges()
+            setExpandedLineId(null)
+        },
+    }))
     const selectedNodes = nodes.filter(
         (node) => node.selected && node.type !== linePointNodeType
     )
@@ -496,6 +505,33 @@ export function ChartCanvas({
             ? directLineIds[0]
             : directLineIds.find((id) => id === expandedLineId)
     const tooltipLineId = selectedNodes.length === 0 ? lineOwnerId : undefined
+    const selectionKey = JSON.stringify({
+        positionIds: selectedNodes.map(({ id }) => Number(id)),
+        lineIds: directLineIds.includes(expandedLineId ?? '')
+            ? [expandedLineId]
+            : directLineIds.filter(
+                  (id) => !(selectedPointId && id === selectedLineId)
+              ),
+        pointIds: [
+            ...new Set([
+                ...(selectedPointId ? [selectedPointId] : []),
+                ...nodes.flatMap((node) =>
+                    node.selected &&
+                    node.type === linePointNodeType &&
+                    typeof node.data.pointId === 'string'
+                        ? [node.data.pointId]
+                        : []
+                ),
+            ]),
+        ],
+    })
+    const reportSelection = useRef(onSelectionChange)
+    useLayoutEffect(() => {
+        reportSelection.current = onSelectionChange
+    })
+    useEffect(() => {
+        reportSelection.current?.(JSON.parse(selectionKey) as ChartSelection)
+    }, [selectionKey])
     const tooltipNode =
         editControls &&
         !editControls.disabled &&

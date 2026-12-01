@@ -46,6 +46,10 @@ import {
 import styles from './page.module.css'
 import { GroupMembershipField } from './sidebar/GroupMembershipField'
 import { LineDetails } from './sidebar/LineDetails'
+import {
+    MultiSelectionDetails,
+    type ChartSelection,
+} from './sidebar/MultiSelectionDetails'
 import { OccupantsField } from './sidebar/OccupantsField'
 import { PermissionsField } from './sidebar/PermissionsField'
 import { PositionLinesField } from './sidebar/PositionLinesField'
@@ -86,7 +90,7 @@ import { SortDirection } from 'pv-contracts/requests'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FaInfinity, FaUserEdit } from 'react-icons/fa'
 import {
-    FaAnglesRight,
+    FaGear,
     FaCodeMerge,
     FaFolderPlus,
     FaMinus,
@@ -97,7 +101,6 @@ import {
     FaRegTrashCan,
 } from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
-import { LuSquareDashed } from 'react-icons/lu'
 
 const directionLabels: Record<DirectionChevronMode, string> = {
     merges: 'Merges only',
@@ -585,6 +588,31 @@ export default function Page() {
         setSelectedLineId(null)
     }
 
+    const [canvasSelection, setCanvasSelection] = useState<ChartSelection>({
+        positionIds: [],
+        lineIds: [],
+        pointIds: [],
+    })
+    const multiSelected =
+        canvasSelection.positionIds.length +
+            canvasSelection.lineIds.length +
+            canvasSelection.pointIds.length >
+        1
+    const clearMultiSelection = () => {
+        chartControls.current?.clearSelection()
+        handleSelectItem(null)
+        setSelectedLinePoint(null)
+        closeDetails()
+    }
+    const replaceSelectedPositions = (positions: Position[]) => {
+        if (!isEditing || saveDrafts.isPending) return
+        for (const position of positions) {
+            replacePosition(position)
+            if (selectedPosition?.id === position.id)
+                formControls.current?.update(position)
+        }
+    }
+
     const busy = saveDrafts.isPending || isLoading || !!loadError
     const toolbarActions: ChartToolbarAction[] = [
         {
@@ -642,39 +670,53 @@ export default function Page() {
             dividerAfter: true,
         },
         {
-            key: 'hitboxes',
-            label: showHitboxes ? 'Hide hitboxes' : 'Show hitboxes',
-            icon: <LuSquareDashed size={20} />,
-            selected: showHitboxes,
-            onClick: () => setShowHitboxes((visible) => !visible),
-        },
-        {
-            key: 'direction-lines',
-            label: `Direction lines: ${directionLabels[directionChevrons]}`,
-            icon: <FaAnglesRight size={20} />,
-            menu: ({ close }) =>
-                directionModes.map((mode) => (
+            key: 'settings',
+            label: 'Chart settings',
+            icon: <FaGear size={20} />,
+            menu: (
+                <div className={styles.filterMenu}>
                     <DropdownOverlayButton
-                        key={mode}
-                        checked={mode === directionChevrons}
-                        onClick={() => {
-                            setDirectionChevrons(mode)
-                            close()
-                        }}
+                        icon={<FaGear />}
+                        checked={showHitboxes}
+                        onCheckedChange={setShowHitboxes}
                     >
-                        {directionLabels[mode]}
+                        Hitboxes
                     </DropdownOverlayButton>
-                )),
+                    <DropdownOverlayButton
+                        icon={<FaGear />}
+                        menu={({ closeMenu }) => (
+                            <div className={styles.filterMenu}>
+                                {directionModes.map((mode) => (
+                                    <DropdownOverlayButton
+                                        key={mode}
+                                        checked={mode === directionChevrons}
+                                        onCheckedChange={() => {
+                                            setDirectionChevrons(mode)
+                                            closeMenu()
+                                        }}
+                                    >
+                                        {directionLabels[mode]}
+                                    </DropdownOverlayButton>
+                                ))}
+                            </div>
+                        )}
+                    >
+                        Direction lines
+                    </DropdownOverlayButton>
+                </div>
+            ),
         },
     ]
 
-    const sidebarLevel = selectedLine
-        ? selectedLinePoint?.lineId === selectedLine.id
-            ? 2
-            : 1
-        : showPositionDetails
-          ? 1
-          : 0
+    const sidebarLevel = multiSelected
+        ? 1
+        : selectedLine
+          ? selectedLinePoint?.lineId === selectedLine.id
+              ? 2
+              : 1
+          : showPositionDetails
+            ? 1
+            : 0
     const [sidebarNav, setSidebarNav] = useState<{
         level: number
         direction?: 'forward' | 'back'
@@ -701,13 +743,21 @@ export default function Page() {
                 <Panel
                     includeHeader
                     includeSidebar
-                    largeTitle={!showPositionDetails && !selectedLine}
+                    largeTitle={
+                        !showPositionDetails && !selectedLine && !multiSelected
+                    }
                     hideSidebarHeaderLabel={
-                        showPositionDetails || !!selectedLine
+                        showPositionDetails || !!selectedLine || multiSelected
                     }
                     prominentHeaderLeft={
-                        selectedLine &&
-                        selectedLinePoint?.lineId === selectedLine.id ? (
+                        multiSelected ? (
+                            <BackButton
+                                label="Back To Positions"
+                                className={styles.headerBackButton}
+                                onClick={clearMultiSelection}
+                            />
+                        ) : selectedLine &&
+                          selectedLinePoint?.lineId === selectedLine.id ? (
                             <BackButton
                                 label="Back to line"
                                 className={styles.headerBackButton}
@@ -734,7 +784,7 @@ export default function Page() {
                     }
                     showScrollbar={false}
                     sidebarList={
-                        showPositionDetails || selectedLine
+                        showPositionDetails || selectedLine || multiSelected
                             ? undefined
                             : {
                                   search: { search, onSearch },
@@ -781,7 +831,11 @@ export default function Page() {
                             <div
                                 className={styles.sidebarView}
                                 data-nav-direction={sidebarNav.direction}
-                                hidden={showPositionDetails || !!selectedLine}
+                                hidden={
+                                    showPositionDetails ||
+                                    !!selectedLine ||
+                                    multiSelected
+                                }
                             >
                                 <div className={styles.filterTagsWrapper}>
                                     <SidebarFilterTags
@@ -809,7 +863,29 @@ export default function Page() {
                                     }
                                 />
                             </div>
-                            {selectedLine && (
+                            {multiSelected && (
+                                <div
+                                    className={cn(
+                                        styles.sidebarDetail,
+                                        styles.sidebarView
+                                    )}
+                                    data-nav-direction={sidebarNav.direction}
+                                >
+                                    <MultiSelectionDetails
+                                        selection={canvasSelection}
+                                        positions={chartPositions}
+                                        lines={chartLines}
+                                        branchPoints={chartBranchPoints}
+                                        editing={isEditing}
+                                        disabled={saveDrafts.isPending}
+                                        onReplacePositions={
+                                            replaceSelectedPositions
+                                        }
+                                        onChangePointGroups={changePointGroups}
+                                    />
+                                </div>
+                            )}
+                            {selectedLine && !multiSelected && (
                                 <div
                                     key={`${selectedLine.id}:${sidebarLevel}`}
                                     className={styles.sidebarView}
@@ -890,7 +966,7 @@ export default function Page() {
                                     styles.sidebarView
                                 )}
                                 data-nav-direction={sidebarNav.direction}
-                                hidden={!showPositionDetails}
+                                hidden={!showPositionDetails || multiSelected}
                             >
                                 <Form<Position>
                                     controlsRef={formControls}
@@ -1426,6 +1502,7 @@ export default function Page() {
                         renderLineTooltip={lineTooltip}
                         deletingLineIds={deletingLineIds}
                         roleMemberIds={roleMemberIds}
+                        onSelectionChange={setCanvasSelection}
                         renderPointTooltip={pointTooltip}
                         drawingBranchPointId={drawingBranchPointId}
                         onBranchDrawn={(completed) => {

@@ -74,7 +74,8 @@ export function useChartClipboard({
     const snapshotSelection = () => {
         const snapshot = positions.map((position) => {
             const node = nodes.find(({ id }) => id === String(position.id))
-            if (!node) throw new Error('The selected node is not available.')
+            // Positions without nodes (e.g. role groups) keep their stored coordinates.
+            if (!node) return position
             const offset = coordinateOffsets.get(node.id)
             return {
                 ...position,

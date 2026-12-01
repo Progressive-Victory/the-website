@@ -25,6 +25,11 @@
         background: rgba(15, 23, 42, 0.05);
     }
 
+    &[aria-expanded='true'] {
+        color: rgba(2, 132, 199, 1);
+        background: rgba(14, 165, 233, 0.14);
+    }
+
     &:disabled {
         color: rgba(15, 23, 42, 0.28);
         cursor: not-allowed;

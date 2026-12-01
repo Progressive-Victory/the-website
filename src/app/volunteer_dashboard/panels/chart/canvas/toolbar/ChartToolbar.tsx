@@ -1,6 +1,7 @@
 'use client'
 
 import styles from './chartToolbar.module.css'
+import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
 import {
     SidebarHeaderButton,
     type SidebarHeaderButtonMenu,
@@ -35,17 +36,43 @@ export function ChartToolbar({
         >
             {actions.map((action) => (
                 <Fragment key={action.key}>
-                    <SidebarHeaderButton
-                        icon={action.icon}
-                        label={action.label}
-                        className={cn(
-                            styles.button,
-                            action.selected && styles.buttonSelected
-                        )}
-                        onClick={action.onClick}
-                        menu={action.menu}
-                        disabled={action.disabled}
-                    />
+                    {action.menu ? (
+                        <DropdownButton
+                            buttonVariant="icon"
+                            className={cn(
+                                styles.button,
+                                action.selected && styles.buttonSelected
+                            )}
+                            aria-label={action.label}
+                            title={action.label}
+                            disabled={action.disabled}
+                            menu={({ closeDropdown }) => (
+                                <DropdownOverlay
+                                    body={
+                                        typeof action.menu === 'function'
+                                            ? action.menu({
+                                                  close: closeDropdown,
+                                              })
+                                            : action.menu
+                                    }
+                                    onClose={closeDropdown}
+                                />
+                            )}
+                        >
+                            {action.icon}
+                        </DropdownButton>
+                    ) : (
+                        <SidebarHeaderButton
+                            icon={action.icon}
+                            label={action.label}
+                            className={cn(
+                                styles.button,
+                                action.selected && styles.buttonSelected
+                            )}
+                            onClick={action.onClick}
+                            disabled={action.disabled}
+                        />
+                    )}
                     {action.dividerAfter && (
                         <span className={styles.divider} aria-hidden="true" />
                     )}

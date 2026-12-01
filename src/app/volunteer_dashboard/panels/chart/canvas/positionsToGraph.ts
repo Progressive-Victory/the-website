@@ -191,6 +191,9 @@ export function positionsToGraph(
                 headerHeight,
                 type: position.type,
                 roleLinked: roleMemberIds.has(position.id),
+                roleName: allPositions.find(
+                    ({ id }) => id === position.roleGroupId
+                )?.name,
             },
             ariaLabel: `${position.name}, ${positionTypeLabels[position.type]}`,
         }

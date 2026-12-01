@@ -44,6 +44,7 @@ type PositionNode = Node<{
     headerHeight?: number
     type?: PositionTypes
     roleLinked?: boolean
+    roleName?: string
 }>
 
 const GROUP_MIN_WIDTH = 240
@@ -117,12 +118,12 @@ function NodeTitle({
     id,
     label,
     group = false,
-    roleLinked = false,
+    roleName,
 }: {
     id: string
     label: string
     group?: boolean
-    roleLinked?: boolean
+    roleName?: string
 }) {
     const ref = useRef<HTMLDivElement>(null)
     const reportHeight = useContext(TitleHeightContext)
@@ -141,10 +142,11 @@ function NodeTitle({
             className={group ? styles.groupTitle : styles.positionTitle}
         >
             {label.trim() ? label : group ? 'New Group' : 'New Position'}
-            {roleLinked && (
+            {roleName && (
                 <span
                     className={styles.roleMark}
-                    title="Linked to a role group"
+                    data-role-color={roleColors[roleName]}
+                    title={`Role: ${roleName}`}
                 >
                     *
                 </span>
@@ -262,12 +264,20 @@ function PositionGroup({
                 id={id}
                 label={data.label}
                 group
-                roleLinked={data.roleLinked}
+                roleName={data.roleName}
             />
             <SeatRows seats={data.seats} />
             <PositionHandle side="bottom" />
         </div>
     )
+}
+
+// TODO: replace with the role group's color once groups have one
+const roleColors: Record<string, string> = {
+    'Senior Leadership': 'red',
+    'Junior Leadership': 'blue',
+    'Associate Leadership': 'green',
+    'Emerging Leadership': 'yellow',
 }
 
 function PositionSeats({
@@ -280,18 +290,24 @@ function PositionSeats({
         <div
             className={styles.positionNode}
             data-selected={selected}
+            data-role-linked={data.roleLinked}
+            data-role-color={data.roleName && roleColors[data.roleName]}
             {...useDragAttributes(id, dragging)}
         >
             <DragPill id={id} />
             <PositionHandle side="top" />
             <PositionHandle side="left" />
             <PositionHandle side="right" />
-            <NodeTitle
-                id={id}
-                label={data.label}
-                roleLinked={data.roleLinked}
-            />
-            <SeatRows seats={data.seats} />
+            {data.roleLinked && (
+                <div
+                    className={styles.positionIndicator}
+                    title={data.roleName && `Role: ${data.roleName}`}
+                />
+            )}
+            <div className={styles.positionContent}>
+                <NodeTitle id={id} label={data.label} />
+                <SeatRows seats={data.seats} />
+            </div>
             <PositionHandle side="bottom" />
         </div>
     )

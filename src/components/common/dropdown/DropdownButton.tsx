@@ -182,11 +182,16 @@ export const DropdownButton = forwardRef<
             }
         }
 
-        document.addEventListener('mousedown', onDocumentMouseDown)
+        // Pointerdown in capture phase: canvases that cancel pointerdown never fire mousedown.
+        document.addEventListener('pointerdown', onDocumentMouseDown, true)
         document.addEventListener('keydown', onDocumentKeyDown)
 
         return () => {
-            document.removeEventListener('mousedown', onDocumentMouseDown)
+            document.removeEventListener(
+                'pointerdown',
+                onDocumentMouseDown,
+                true
+            )
             document.removeEventListener('keydown', onDocumentKeyDown)
         }
     }, [isOpen])

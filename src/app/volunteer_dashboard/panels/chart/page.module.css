@@ -529,6 +529,7 @@
 
 .positionNode {
     position: relative;
+    display: flex;
     width: 100%;
     height: 100%;
     border: 1px solid #94a3b8;
@@ -540,7 +541,17 @@
         box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
         transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
+    &[data-role-linked='true'] {
+        background: linear-gradient(
+            to right,
+            var(--role-color, #94a3b8) 0.375rem,
+            var(--indicator-divider, #94a3b8) 0.375rem calc(0.375rem + 1px),
+            white calc(0.375rem + 1px)
+        );
+    }
+
     &[data-selected='true'] {
+        --indicator-divider: #2986cc;
         border-color: #2986cc;
         box-shadow: 0 0 0 1px #2986cc;
     }
@@ -651,6 +662,40 @@
     }
 }
 
+.positionNode,
+.roleMark {
+    &[data-role-color='red'] {
+        --role-color: rgb(255, 95, 75);
+    }
+
+    &[data-role-color='blue'] {
+        --role-color: rgb(42, 155, 225);
+    }
+
+    &[data-role-color='green'] {
+        --role-color: rgb(112, 195, 32);
+    }
+
+    &[data-role-color='yellow'] {
+        --role-color: rgb(255, 168, 0);
+    }
+}
+
+.roleMark {
+    margin-left: 0.125rem;
+    color: var(--role-color, #94a3b8);
+}
+
+.positionIndicator {
+    flex: none;
+    width: calc(0.375rem + 1px);
+}
+
+.positionContent {
+    flex: 1;
+    min-width: 0;
+}
+
 .positionTitle {
     box-sizing: border-box;
     min-height: 50px;
@@ -658,11 +703,6 @@
     font-weight: 600;
     white-space: normal;
     overflow-wrap: anywhere;
-}
-
-.roleMark {
-    margin-left: 0.125rem;
-    color: #ce3728;
 }
 
 .seatRow {
