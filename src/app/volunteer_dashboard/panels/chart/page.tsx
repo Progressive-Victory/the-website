@@ -72,6 +72,7 @@ import {
     ListRow,
     LongTextRow,
     StepperRow,
+    ToggleRow,
 } from '@/components/common/list'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
@@ -999,6 +1000,7 @@ export default function Page() {
                         ? Math.round(detailPosition.coordinates.y)
                         : '0 (canvas origin)',
                     Seats: detailPosition.seats ?? 'null',
+                    Hidden: String(detailPosition.hidden ?? false),
                     'User IDs': detailPosition.userIds.join(', ') || 'None',
                     Permissions:
                         detailPosition.permissions
@@ -1114,6 +1116,14 @@ export default function Page() {
                             ]}
                         />
                     )}
+                    <ToggleRow
+                        label="Hidden"
+                        getter={(form: Position) => form.hidden ?? false}
+                        setter={(form: Position, hidden) => ({
+                            ...form,
+                            hidden,
+                        })}
+                    />
                 </List>
                 {renderOccupants()}
                 {detailPosition && (

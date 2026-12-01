@@ -147,6 +147,7 @@ export function mergeChartWithPositions(
                     parentGroupId: layout.parentGroupId,
                 }),
                 ...(layout?.groupBounds && { groupBounds: layout.groupBounds }),
+                ...(layout?.hidden !== undefined && { hidden: layout.hidden }),
                 ...(roleOf.has(id) && { roleGroupId: roleOf.get(id) }),
             }
         }

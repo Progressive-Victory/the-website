@@ -40,7 +40,7 @@ import {
 } from './linePointNodes'
 import { canConnectPositions } from './positions.connections'
 import { findNewPosition, snapNodeCenters } from './positions.placement'
-import { positionsToGraph } from './positionsToGraph'
+import { positionsToGraph, hiddenNodeIds } from './positionsToGraph'
 import type { FlowAnchor } from './tooltip/ChartTooltip'
 import { useChartAlignment } from './useChartAlignment'
 import { useChartClipboard } from './useChartClipboard'
@@ -184,7 +184,8 @@ const unlessDragging = <T,>(
     renderer: T | undefined,
     editControls: EditControls,
     dragging: boolean
-): T | undefined => (!editControls?.disabled && !dragging ? renderer : undefined)
+): T | undefined =>
+    !editControls?.disabled && !dragging ? renderer : undefined
 
 const selectedLinePointIds = (
     nodes: Node[],
@@ -290,7 +291,12 @@ const sameRenderedNode = (
 function reconcileNode(
     node: Node,
     cached: Node | undefined,
-    options: { selected: boolean; isEditing: boolean; pointsDraggable: boolean }
+    options: {
+        selected: boolean
+        isEditing: boolean
+        pointsDraggable: boolean
+        userHidden: boolean
+    }
 ): Node {
     const isPoint = node.type === linePointNodeType
     const current = isPoint
@@ -300,7 +306,9 @@ function reconcileNode(
         current.style?.width === node.style?.width &&
         current.style?.height === node.style?.height
     const hidden =
-        !options.isEditing && node.data.type === PositionTypes.PERMISSION_GROUP
+        !options.isEditing &&
+        (node.data.type === PositionTypes.PERMISSION_GROUP ||
+            options.userHidden)
     if (
         !isPoint &&
         sameRenderedNode(current, node, sameSize, options.selected, hidden)
@@ -475,6 +483,10 @@ export function ChartCanvas({
         editingEnabled(editControls) && onMoveLinePoints
     )
     const isEditing = Boolean(editControls?.isEditing)
+    const hiddenPositionIds = useMemo(
+        () => hiddenNodeIds(graph.nodes),
+        [graph.nodes]
+    )
     const nodes = useMemo<Node[]>(
         () =>
             selectableNodes.map((node) =>
@@ -487,6 +499,7 @@ export function ChartCanvas({
                         selected: isNodeSelected(node.id),
                         isEditing,
                         pointsDraggable,
+                        userHidden: hiddenPositionIds.has(node.id),
                     }
                 )
             ),
@@ -497,6 +510,7 @@ export function ChartCanvas({
             isNodeSelected,
             pointsDraggable,
             isEditing,
+            hiddenPositionIds,
         ]
     )
     const { canCopy, canEdit, canPaste, clipboardAction, onKeyDown } =

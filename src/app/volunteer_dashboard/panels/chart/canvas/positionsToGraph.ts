@@ -23,6 +23,31 @@ export const lineZIndex = 1000
 export const positionNodeZIndex = 2000
 export const highlightedLineZIndex = 10000
 
+// Nodes flagged hidden plus everything nested inside them.
+export function hiddenNodeIds(nodes: Node[]): Set<string> {
+    const flagged = new Set(
+        nodes.flatMap((node) => (node.data.hidden === true ? [node.id] : []))
+    )
+    if (!flagged.size) return flagged
+    const parents = new Map(nodes.map(({ id, parentId }) => [id, parentId]))
+    const hidden = new Set<string>()
+    for (const { id } of nodes) {
+        const visited = new Set<string>()
+        for (
+            let current: string | undefined = id;
+            current !== undefined && !visited.has(current);
+            current = parents.get(current)
+        ) {
+            if (flagged.has(current)) {
+                hidden.add(id)
+                break
+            }
+            visited.add(current)
+        }
+    }
+    return hidden
+}
+
 export interface Seat {
     userId: number | null
     username?: string
@@ -217,6 +242,7 @@ export function positionsToGraph(
                 seats,
                 headerHeight,
                 type: position.type,
+                hidden: position.hidden ?? false,
                 roleLinked: roleMemberIds.has(position.id),
                 roleName: allPositions.find(
                     ({ id }) => id === position.roleGroupId
