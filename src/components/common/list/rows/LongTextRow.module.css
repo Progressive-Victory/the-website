@@ -9,7 +9,7 @@
 
 .textarea {
     box-sizing: border-box;
-    min-height: calc(3 * 1.35em + 0.5rem + 2px);
+    min-height: calc(var(--long-text-rows, 3) * 1.35em + 0.5rem + 2px);
     padding-block: 0.25rem;
     overflow-y: hidden;
     font: inherit;

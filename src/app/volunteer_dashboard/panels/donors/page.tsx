@@ -20,7 +20,6 @@ import { ActBlueDonor, zActBlueDonor } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
 import { useEffect, useState } from 'react'
 import { IoEllipsisVertical } from 'react-icons/io5'
-import { useMediaQuery } from 'usehooks-ts'
 
 const DONOR_FIELD_OPTIONS = [
     { value: 'firstname', label: 'First Name' },
@@ -43,7 +42,6 @@ export default function Page() {
         null
     )
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
 
     const {
         query: searchQuery,
@@ -108,7 +106,7 @@ export default function Page() {
                 largeTitle
                 sidebarWidth="24rem"
                 sidebarClassName={styles.sidebarBg}
-                sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                sidebarMobileVisible={sidebarMobileVisible}
                 label="Donors"
                 showScrollbar={false}
                 sidebarList={{
@@ -140,9 +138,7 @@ export default function Page() {
                             onClick: (event) => {
                                 event.preventDefault()
                                 handleSelectItem(donor)
-                                if (!isDesktop) {
-                                    setSidebarMobileVisible(false)
-                                }
+                                setSidebarMobileVisible(false)
                             },
                         })}
                     />
@@ -151,7 +147,7 @@ export default function Page() {
                 <div className={styles.detailPane}>
                     <MobileSidebarBackButton
                         label="Donors"
-                        sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                        sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                     />
                     {selectedEmail == null && (

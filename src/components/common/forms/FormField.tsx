@@ -2,6 +2,7 @@ import styles from './FormField.module.css'
 import { cn } from '@/util'
 import {
     ReactElement,
+    ReactNode,
     useCallback,
     useEffect,
     useMemo,
@@ -41,6 +42,9 @@ export interface FormFieldProps<FormType, FieldType = unknown> {
 
     /** A label which will be displayed to the left of the field. */
     label: string
+
+    /** Optional content rendered after the label, e.g. a status marker. */
+    labelIcon?: ReactNode
 
     labelAlign?: 'top' | 'center' | 'bottom'
 
@@ -263,6 +267,7 @@ export function useConfigure<FormType, FieldType>(
 export function FormField<FormType, FieldType>({
     id,
     label,
+    labelIcon,
     labelAlign = 'center',
     readonly,
     required,
@@ -278,6 +283,7 @@ export function FormField<FormType, FieldType>({
                 className={cn(styles.fieldLabel, labelAlignClasses[labelAlign])}
             >
                 {label}
+                {labelIcon}
                 {required && (
                     <span className={styles.required} title="Required Field">
                         *
