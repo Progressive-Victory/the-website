@@ -116,10 +116,7 @@ function applyPositionChanged(
 ): ChartEditorState {
     if (formState.mode === 'read') return state
     const draft = state.drafts[formState.form.id]
-    if (
-        draft?.form === formState.form &&
-        draft?.invalid === formState.invalid
-    )
+    if (draft?.form === formState.form && draft?.invalid === formState.invalid)
         return state
     const coordinates =
         draft && draft.form.parentGroupId === formState.form.parentGroupId

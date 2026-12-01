@@ -274,8 +274,7 @@ function validateGroupMembership(
     const visit = (positionId: number, path: Set<number>): boolean => {
         if (path.has(positionId)) return true
         const parentId = positionsById.get(positionId)?.parentGroupId
-        if (parentId === undefined || !positionsById.has(parentId))
-            return false
+        if (parentId === undefined || !positionsById.has(parentId)) return false
         path.add(positionId)
         const cycle = visit(parentId, path)
         path.delete(positionId)

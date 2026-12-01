@@ -219,15 +219,21 @@ export function PositionEdge({
     const selectedMarkerId = useId()
     const deleting = deletingLineIds?.has(id)
     const pointColor = strokeColor(deleting, selected, style)
-    const { line, resolved, vertices, sourcePointId, targetPointId, ...geometry } =
-        edgeGeometry({
-            id,
-            lines,
-            dataLine: data?.line,
-            branchPoints,
-            source,
-            target,
-        })
+    const {
+        line,
+        resolved,
+        vertices,
+        sourcePointId,
+        targetPointId,
+        ...geometry
+    } = edgeGeometry({
+        id,
+        lines,
+        dataLine: data?.line,
+        branchPoints,
+        source,
+        target,
+    })
     const tooltipPoint = geometry.tooltipPoint(tooltipPointId)
     useEffect(() => {
         if (!selected || !sourcePointId || !targetPointId) return
