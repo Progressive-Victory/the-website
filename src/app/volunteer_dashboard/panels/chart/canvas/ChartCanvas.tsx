@@ -30,6 +30,7 @@ import {
     type DirectionChevronMode,
     type LinePointCoordinates,
 } from './LineEditingContext'
+import { NodeDragAngleGuides } from './NodeDragAngleGuides'
 import { PositionEdge } from './PositionEdge'
 import type { ChartClipboard } from './chartClipboard'
 import {
@@ -172,6 +173,159 @@ interface ChartCanvasProps extends ChartControlsProps {
     onBranchDrawn?: (completed: boolean) => void
     isLoading: boolean
     error: string | null
+}
+
+type EditControls = ChartCanvasProps['editControls']
+
+const editingEnabled = (editControls: EditControls) =>
+    Boolean(editControls?.isEditing && !editControls.disabled)
+
+const unlessDragging = <T,>(
+    renderer: T | undefined,
+    editControls: EditControls,
+    dragging: boolean
+): T | undefined => (!editControls?.disabled && !dragging ? renderer : undefined)
+
+const selectedLinePointIds = (
+    nodes: Node[],
+    selectedPointId?: string
+): Set<string> =>
+    new Set([
+        ...(selectedPointId ? [selectedPointId] : []),
+        ...nodes.flatMap((node) =>
+            node.selected &&
+            node.type === linePointNodeType &&
+            typeof node.data.pointId === 'string'
+                ? [node.data.pointId]
+                : []
+        ),
+    ])
+
+const tooltipLineIdOf = (
+    selectedNodes: Node[],
+    directLineIds: string[],
+    expandedLineId: string | null
+) => {
+    const lineOwnerId =
+        directLineIds.length === 1
+            ? directLineIds[0]
+            : directLineIds.find((id) => id === expandedLineId)
+    return selectedNodes.length === 0 ? lineOwnerId : undefined
+}
+
+const chartSelectionKey = (options: {
+    selectedNodes: Node[]
+    directLineIds: string[]
+    expandedLineId: string | null
+    selectedPointId?: string
+    selectedLineId?: string
+    pointIds: Set<string>
+}) =>
+    JSON.stringify({
+        positionIds: options.selectedNodes.map(({ id }) => Number(id)),
+        lineIds: options.directLineIds.includes(options.expandedLineId ?? '')
+            ? [options.expandedLineId]
+            : options.directLineIds.filter(
+                  (id) =>
+                      !(
+                          options.selectedPointId &&
+                          id === options.selectedLineId
+                      )
+              ),
+        pointIds: [...options.pointIds],
+    })
+
+const tooltipNodeOf = (options: {
+    editControls: EditControls
+    selectedNodes: Node[]
+    directLineIds: string[]
+    dragging: boolean
+    groupDragActive: boolean
+}) =>
+    options.editControls &&
+    !options.editControls.disabled &&
+    options.selectedNodes.length === 1 &&
+    options.directLineIds.length === 0 &&
+    !options.dragging &&
+    !options.groupDragActive
+        ? options.selectedNodes[0]
+        : undefined
+
+const clipboardControlsOf = (
+    editControls: EditControls,
+    clipboard: {
+        canCopy: boolean
+        canEdit: boolean
+        canPaste: boolean
+        run: (action: 'copy' | 'cut' | 'paste') => void
+    }
+) =>
+    editControls
+        ? {
+              visible: !(!editControls.isEditing && !clipboard.canCopy),
+              canCopy: clipboard.canCopy,
+              canEdit: clipboard.canEdit,
+              canPaste: clipboard.canPaste,
+              copy: () => clipboard.run('copy'),
+              cut: () => clipboard.run('cut'),
+              paste: () => clipboard.run('paste'),
+          }
+        : undefined
+
+const sameRenderedNode = (
+    current: Node,
+    node: Node,
+    sameSize: boolean,
+    selected: boolean,
+    hidden: boolean
+) =>
+    deepEqual(current.data, node.data) &&
+    current.ariaLabel === node.ariaLabel &&
+    sameSize &&
+    current.parentId === node.parentId &&
+    Boolean(current.selected) === selected &&
+    Boolean(current.hidden) === hidden
+
+// Reuses the cached (possibly dragged) node while refreshing rendered fields.
+function reconcileNode(
+    node: Node,
+    cached: Node | undefined,
+    options: { selected: boolean; isEditing: boolean; pointsDraggable: boolean }
+): Node {
+    const isPoint = node.type === linePointNodeType
+    const current = isPoint
+        ? { ...node, measured: cached?.measured, dragging: cached?.dragging }
+        : (cached ?? node)
+    const sameSize =
+        current.style?.width === node.style?.width &&
+        current.style?.height === node.style?.height
+    const hidden =
+        !options.isEditing && node.data.type === PositionTypes.PERMISSION_GROUP
+    if (
+        !isPoint &&
+        sameRenderedNode(current, node, sameSize, options.selected, hidden)
+    )
+        return current
+    return {
+        ...current,
+        style: node.style,
+        ...(isPoint && {
+            draggable: options.pointsDraggable,
+            style: {
+                ...node.style,
+                pointerEvents: options.selected ? 'all' : 'none',
+            },
+        }),
+        data: node.data,
+        ariaLabel: node.ariaLabel,
+        ...(!sameSize && {
+            measured: undefined,
+            width: undefined,
+            height: undefined,
+        }),
+        selected: options.selected,
+        hidden,
+    }
 }
 
 export function ChartCanvas({
@@ -318,62 +472,24 @@ export function ChartCanvas({
         [graph.nodes, lines, branchPoints]
     )
     const pointsDraggable = Boolean(
-        editControls?.isEditing && !editControls?.disabled && onMoveLinePoints
+        editingEnabled(editControls) && onMoveLinePoints
     )
     const isEditing = Boolean(editControls?.isEditing)
     const nodes = useMemo<Node[]>(
         () =>
-            selectableNodes.map((node) => {
-                const cached =
+            selectableNodes.map((node) =>
+                reconcileNode(
+                    node,
                     nodeState.layoutKey === layoutKey
-                        ? nodeState.nodes[node.id]
-                        : undefined
-                const isPoint = node.type === linePointNodeType
-                const current = isPoint
-                    ? {
-                          ...node,
-                          measured: cached?.node.measured,
-                          dragging: cached?.node.dragging,
-                      }
-                    : (cached?.node ?? node)
-                const sameSize =
-                    current.style?.width === node.style?.width &&
-                    current.style?.height === node.style?.height
-                const selected = isNodeSelected(node.id)
-                const hidden =
-                    !isEditing &&
-                    node.data.type === PositionTypes.PERMISSION_GROUP
-                if (
-                    !isPoint &&
-                    deepEqual(current.data, node.data) &&
-                    current.ariaLabel === node.ariaLabel &&
-                    sameSize &&
-                    current.parentId === node.parentId &&
-                    Boolean(current.selected) === selected &&
-                    Boolean(current.hidden) === hidden
+                        ? nodeState.nodes[node.id]?.node
+                        : undefined,
+                    {
+                        selected: isNodeSelected(node.id),
+                        isEditing,
+                        pointsDraggable,
+                    }
                 )
-                    return current
-                return {
-                    ...current,
-                    style: node.style,
-                    ...(isPoint && {
-                        draggable: pointsDraggable,
-                        style: {
-                            ...node.style,
-                            pointerEvents: selected ? 'all' : 'none',
-                        },
-                    }),
-                    data: node.data,
-                    ariaLabel: node.ariaLabel,
-                    ...(!sameSize && {
-                        measured: undefined,
-                        width: undefined,
-                        height: undefined,
-                    }),
-                    selected,
-                    hidden,
-                }
-            }),
+            ),
         [
             selectableNodes,
             nodeState,
@@ -500,30 +616,20 @@ export function ChartCanvas({
     const directLineIds = edges.flatMap((edge) =>
         edge.data?.directlySelected ? [edge.id] : []
     )
-    const lineOwnerId =
-        directLineIds.length === 1
-            ? directLineIds[0]
-            : directLineIds.find((id) => id === expandedLineId)
-    const tooltipLineId = selectedNodes.length === 0 ? lineOwnerId : undefined
-    const selectionKey = JSON.stringify({
-        positionIds: selectedNodes.map(({ id }) => Number(id)),
-        lineIds: directLineIds.includes(expandedLineId ?? '')
-            ? [expandedLineId]
-            : directLineIds.filter(
-                  (id) => !(selectedPointId && id === selectedLineId)
-              ),
-        pointIds: [
-            ...new Set([
-                ...(selectedPointId ? [selectedPointId] : []),
-                ...nodes.flatMap((node) =>
-                    node.selected &&
-                    node.type === linePointNodeType &&
-                    typeof node.data.pointId === 'string'
-                        ? [node.data.pointId]
-                        : []
-                ),
-            ]),
-        ],
+    const dragging = nodes.some((node) => node.dragging)
+    const selectedPointIds = selectedLinePointIds(nodes, selectedPointId)
+    const tooltipLineId = tooltipLineIdOf(
+        selectedNodes,
+        directLineIds,
+        expandedLineId
+    )
+    const selectionKey = chartSelectionKey({
+        selectedNodes,
+        directLineIds,
+        expandedLineId,
+        selectedPointId,
+        selectedLineId,
+        pointIds: selectedPointIds,
     })
     const reportSelection = useRef(onSelectionChange)
     useLayoutEffect(() => {
@@ -532,15 +638,13 @@ export function ChartCanvas({
     useEffect(() => {
         reportSelection.current?.(JSON.parse(selectionKey) as ChartSelection)
     }, [selectionKey])
-    const tooltipNode =
-        editControls &&
-        !editControls.disabled &&
-        selectedNodes.length === 1 &&
-        directLineIds.length === 0 &&
-        !nodes.some((node) => node.dragging) &&
-        !groupDrag.feedback
-            ? selectedNodes[0]
-            : undefined
+    const tooltipNode = tooltipNodeOf({
+        editControls,
+        selectedNodes,
+        directLineIds,
+        dragging,
+        groupDragActive: Boolean(groupDrag.feedback),
+    })
     const onNodesChange: OnNodesChange = (changes) => {
         const resizingIds = new Set(
             changes.flatMap((change) =>
@@ -742,10 +846,7 @@ export function ChartCanvas({
                             directionChevrons,
                             onSelectPoint,
                             onRemovePoint,
-                            editing: Boolean(
-                                editControls?.isEditing &&
-                                !editControls.disabled
-                            ),
+                            editing: editingEnabled(editControls),
                             onChange: onChangeLine,
                             branchPoints,
                             lines,
@@ -756,29 +857,20 @@ export function ChartCanvas({
                             onMergeBranch,
                             groupAt: (coordinates) =>
                                 groupIdAt(nodes, coordinates),
-                            selectedPointIds: new Set([
-                                ...(selectedPointId ? [selectedPointId] : []),
-                                ...nodes.flatMap((node) =>
-                                    node.selected &&
-                                    node.type === linePointNodeType &&
-                                    typeof node.data.pointId === 'string'
-                                        ? [node.data.pointId]
-                                        : []
-                                ),
-                            ]),
-                            renderLineTooltip:
-                                !editControls?.disabled &&
-                                !nodes.some((node) => node.dragging)
-                                    ? renderLineTooltip
-                                    : undefined,
+                            selectedPointIds,
+                            renderLineTooltip: unlessDragging(
+                                renderLineTooltip,
+                                editControls,
+                                dragging
+                            ),
                             tooltipPointId: selectedPointId,
                             tooltipLineId,
                             deletingLineIds,
-                            renderPointTooltip:
-                                !editControls?.disabled &&
-                                !nodes.some((node) => node.dragging)
-                                    ? renderPointTooltip
-                                    : undefined,
+                            renderPointTooltip: unlessDragging(
+                                renderPointTooltip,
+                                editControls,
+                                dragging
+                            ),
                             placingPointLineId,
                             onPointPlaced,
                             drawingBranchPointId,
@@ -865,8 +957,7 @@ export function ChartCanvas({
                                             onSelectLine?.(null)
                                         }}
                                         nodesConnectable={Boolean(
-                                            editControls?.isEditing &&
-                                            !editControls.disabled &&
+                                            editingEnabled(editControls) &&
                                             onConnectPositions
                                         )}
                                         connectionMode={ConnectionMode.Loose}
@@ -971,6 +1062,11 @@ export function ChartCanvas({
                                         <HelperLinesOverlay
                                             {...alignmentGuides}
                                         />
+                                        <NodeDragAngleGuides
+                                            nodes={nodes}
+                                            lines={lines}
+                                            branchPoints={branchPoints}
+                                        />
                                         {tooltipNode &&
                                             renderTooltip?.(
                                                 Number(tooltipNode.id),
@@ -983,31 +1079,15 @@ export function ChartCanvas({
                                             )}
                                         <ChartControls
                                             editControls={editControls}
-                                            clipboard={
-                                                editControls
-                                                    ? {
-                                                          visible: !(
-                                                              !editControls.isEditing &&
-                                                              !canCopy
-                                                          ),
-                                                          canCopy,
-                                                          canEdit,
-                                                          canPaste,
-                                                          copy: () =>
-                                                              clipboardAction(
-                                                                  'copy'
-                                                              ),
-                                                          cut: () =>
-                                                              clipboardAction(
-                                                                  'cut'
-                                                              ),
-                                                          paste: () =>
-                                                              clipboardAction(
-                                                                  'paste'
-                                                              ),
-                                                      }
-                                                    : undefined
-                                            }
+                                            clipboard={clipboardControlsOf(
+                                                editControls,
+                                                {
+                                                    canCopy,
+                                                    canEdit,
+                                                    canPaste,
+                                                    run: clipboardAction,
+                                                }
+                                            )}
                                         />
                                     </ReactFlow>
                                 </GroupDragContext.Provider>

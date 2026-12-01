@@ -191,6 +191,24 @@ export function lineEndpoints(line: Line): {
     return { source, target }
 }
 
+const linePointError = (
+    point: LinePointData,
+    index: number,
+    isEndpoint: boolean
+): string | null => {
+    if (isEndpoint && point.kind === 'waypoint')
+        return 'Line endpoints must be anchorpoints'
+    if (!isEndpoint && point.kind === 'anchorpoint')
+        return 'Only waypoints or branchpoints may be interior points'
+    if (
+        isMovablePoint(point) &&
+        (!Number.isFinite(point.coordinates.x) ||
+            !Number.isFinite(point.coordinates.y))
+    )
+        return `Point ${index} must have finite coordinates`
+    return null
+}
+
 export function lineError(line: Line): string | null {
     if (typeof line.id !== 'string' || line.id.length === 0)
         return 'A line must have a nonempty id'
@@ -200,28 +218,12 @@ export function lineError(line: Line): string | null {
         if (!point.id) return `Point ${index} must have a nonempty id`
         if (pointIds.has(point.id)) return `Duplicate point id ${point.id}`
         pointIds.add(point.id)
-        const isEndpoint = index === 0 || index === line.points.length - 1
-        if (
-            isEndpoint &&
-            point.kind !== 'anchorpoint' &&
-            !(
-                index === line.points.length - 1 && point.kind === 'branchpoint'
-            ) &&
-            !(index === 0 && point.kind === 'branchpoint')
+        const error = linePointError(
+            point,
+            index,
+            index === 0 || index === line.points.length - 1
         )
-            return 'Line endpoints must be anchorpoints'
-        if (
-            !isEndpoint &&
-            point.kind !== 'waypoint' &&
-            point.kind !== 'branchpoint'
-        )
-            return 'Only waypoints or branchpoints may be interior points'
-        if (
-            isMovablePoint(point) &&
-            (!Number.isFinite(point.coordinates.x) ||
-                !Number.isFinite(point.coordinates.y))
-        )
-            return `Point ${index} must have finite coordinates`
+        if (error) return error
     }
     const { source, target } = lineEndpoints(line)
     if (

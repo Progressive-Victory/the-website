@@ -31,25 +31,11 @@ export interface Seat {
     name?: string
 }
 
-export function positionsToGraph(
-    allPositions: Position[],
-    users: UserProfile[] = [],
-    titleHeights: Readonly<Record<string, number>> = {},
-    lines: Line[] = [],
-    branchPoints: BranchPoint[] = [],
-    roleMemberIds: ReadonlySet<number> = new Set()
-): {
-    nodes: Node[]
-    edges: Edge[]
-    coordinateOffsets: Map<string, { x: number; y: number }>
-    groupBounds: Map<number, GroupBounds>
-} {
-    const positions = allPositions.filter(
-        ({ type }) => type !== PositionTypes.ROLE_GROUP
-    )
-    const byId = new Map(positions.map((position) => [position.id, position]))
-    const linesById = new Map(lines.map((line) => [line.id, line]))
-    const usersById = new Map(users.map((user) => [user.id, user]))
+// Group membership map, skipping memberships that would create a cycle.
+function groupParents(
+    positions: Position[],
+    byId: ReadonlyMap<number, Position>
+): Map<number, number> {
     const parents = new Map<number, number>()
     for (const position of positions) {
         const parent = byId.get(position.parentGroupId!)
@@ -78,6 +64,107 @@ export function positionsToGraph(
         }
         parents.set(position.id, parent.id)
     }
+    return parents
+}
+
+function seatsOf(
+    position: Position,
+    usersById: ReadonlyMap<number, UserProfile>
+): Seat[] {
+    const seatFor = (userId: number): Seat => {
+        const user = usersById.get(userId)
+        const discord = user?.discordUsers?.[0]
+        return {
+            userId,
+            username: discord?.username,
+            discordId: discord?.id,
+            image: discord?.image,
+            name: user
+                ? [user.firstName?.trim(), user.lastName?.trim()]
+                      .filter(Boolean)
+                      .join(' ') ||
+                  (discord?.username
+                      ? `@${discord.username}`
+                      : getUserDisplayName(user))
+                : `Unknown user #${userId}`,
+        }
+    }
+    return [
+        ...position.userIds.map(seatFor),
+        ...Array.from(
+            {
+                length: Math.max(
+                    0,
+                    (position.seats ?? 0) - position.userIds.length
+                ),
+            },
+            () => ({ userId: null })
+        ),
+    ]
+}
+
+// The group's rendered box: offset of its body relative to its origin plus its size.
+function groupGeometry(
+    savedBounds: GroupBounds | undefined,
+    children: Node[],
+    bodyTop: number
+): { boundsOffset: { x: number; y: number }; width: number; height: number } {
+    const boundsOffset = {
+        x: Math.min(
+            savedBounds?.x ?? 0,
+            ...children.map((child) => child.position.x - GROUP_BODY_INSET)
+        ),
+        y: Math.min(
+            savedBounds?.y ?? 0,
+            ...children.map((child) => child.position.y - bodyTop)
+        ),
+    }
+    const width =
+        Math.max(
+            240,
+            (savedBounds?.x ?? 0) + (savedBounds?.width ?? 0),
+            ...children.map(
+                (child) =>
+                    child.position.x +
+                    Number(child.style?.width ?? 240) +
+                    GROUP_BODY_INSET
+            )
+        ) - boundsOffset.x
+    const height =
+        Math.max(
+            140,
+            (savedBounds?.y ?? 0) + (savedBounds?.height ?? 0),
+            bodyTop + GROUP_BODY_INSET,
+            ...children.map(
+                (child) =>
+                    child.position.y +
+                    Number(child.style?.height ?? 88) +
+                    GROUP_BODY_INSET
+            )
+        ) - boundsOffset.y
+    return { boundsOffset, width, height }
+}
+
+export function positionsToGraph(
+    allPositions: Position[],
+    users: UserProfile[] = [],
+    titleHeights: Readonly<Record<string, number>> = {},
+    lines: Line[] = [],
+    branchPoints: BranchPoint[] = [],
+    roleMemberIds: ReadonlySet<number> = new Set()
+): {
+    nodes: Node[]
+    edges: Edge[]
+    coordinateOffsets: Map<string, { x: number; y: number }>
+    groupBounds: Map<number, GroupBounds>
+} {
+    const positions = allPositions.filter(
+        ({ type }) => type !== PositionTypes.ROLE_GROUP
+    )
+    const byId = new Map(positions.map((position) => [position.id, position]))
+    const linesById = new Map(lines.map((line) => [line.id, line]))
+    const usersById = new Map(users.map((user) => [user.id, user]))
+    const parents = groupParents(positions, byId)
     const nodesById = new Map<number, Node>()
     const boundsOffsets = new Map<string, { x: number; y: number }>()
     const groupBounds = new Map<number, GroupBounds>()
@@ -86,37 +173,7 @@ export function positionsToGraph(
         if (existing) return existing
         const parentId = parents.get(position.id)
         const isGroup = isContainerType(position.type)
-        const seats: Seat[] = isGroup
-            ? []
-            : [
-                  ...position.userIds.map((userId) => {
-                      const user = usersById.get(userId)
-                      const discord = user?.discordUsers?.[0]
-                      return {
-                          userId,
-                          username: discord?.username,
-                          discordId: discord?.id,
-                          image: discord?.image,
-                          name: user
-                              ? [user.firstName?.trim(), user.lastName?.trim()]
-                                    .filter(Boolean)
-                                    .join(' ') ||
-                                (discord?.username
-                                    ? `@${discord.username}`
-                                    : getUserDisplayName(user))
-                              : `Unknown user #${userId}`,
-                      }
-                  }),
-                  ...Array.from(
-                      {
-                          length: Math.max(
-                              0,
-                              (position.seats ?? 0) - position.userIds.length
-                          ),
-                      },
-                      () => ({ userId: null })
-                  ),
-              ]
+        const seats: Seat[] = isGroup ? [] : seatsOf(position, usersById)
         const titleHeight = Math.max(
             isGroup ? 44 : 50,
             titleHeights[String(position.id)] ?? 0
@@ -131,41 +188,11 @@ export function positionsToGraph(
             : []
         const savedBounds = isGroup ? position.groupBounds : undefined
         const bodyTop = headerHeight + GROUP_BODY_TOP_GAP
-        const boundsOffset = {
-            x: Math.min(
-                savedBounds?.x ?? 0,
-                ...children.map((child) => child.position.x - GROUP_BODY_INSET)
-            ),
-            y: Math.min(
-                savedBounds?.y ?? 0,
-                ...children.map((child) => child.position.y - bodyTop)
-            ),
-        }
+        const geometry = groupGeometry(savedBounds, children, bodyTop)
+        const boundsOffset = geometry.boundsOffset
         boundsOffsets.set(String(position.id), boundsOffset)
-        const nodeWidth =
-            Math.max(
-                240,
-                (savedBounds?.x ?? 0) + (savedBounds?.width ?? 0),
-                ...children.map(
-                    (child) =>
-                        child.position.x +
-                        Number(child.style?.width ?? 240) +
-                        GROUP_BODY_INSET
-                )
-            ) - boundsOffset.x
-        const nodeHeight = isGroup
-            ? Math.max(
-                  140,
-                  (savedBounds?.y ?? 0) + (savedBounds?.height ?? 0),
-                  bodyTop + GROUP_BODY_INSET,
-                  ...children.map(
-                      (child) =>
-                          child.position.y +
-                          Number(child.style?.height ?? 88) +
-                          GROUP_BODY_INSET
-                  )
-              ) - boundsOffset.y
-            : headerHeight + 2
+        const nodeWidth = geometry.width
+        const nodeHeight = isGroup ? geometry.height : headerHeight + 2
         if (isGroup)
             groupBounds.set(position.id, {
                 ...boundsOffset,

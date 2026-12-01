@@ -163,6 +163,28 @@ function FormTitle({
     )
 }
 
+// The base form snapshot when restoring an editing session.
+const initialBaseForm = <T,>(
+    initialSession: FormProps<T>['initialSession'],
+    initialForm: T | null | undefined
+) => (initialSession ? (initialForm ?? initialSession.form) : null)
+
+// Populates before-header elements with the form's dynamic props.
+const hydrateBeforeHeader = <T,>(
+    beforeHeader: React.ReactNode,
+    dynamic: DynamicFormFieldProps<T>
+) =>
+    beforeHeader && React.isValidElement(beforeHeader)
+        ? {
+              ...beforeHeader,
+              props: {
+                  id: 'before-header',
+                  ...(beforeHeader.props as object),
+                  dynamic,
+              },
+          }
+        : beforeHeader
+
 /**
  * Generalized component for creating forms. Supports custom fields, generic
  * data, and validation. You can also create and delete forms with it.
@@ -210,7 +232,7 @@ export function Form<T>({
 }: FormProps<T>) {
     // Stores the initial state of the form while editing.
     const [baseForm, setBaseForm] = useState<T | null>(
-        initialSession ? (initialForm ?? initialSession.form) : null
+        initialBaseForm(initialSession, initialForm)
     )
 
     // Stores the current state of the form while editing.
@@ -413,11 +435,12 @@ export function Form<T>({
                 return [child]
             // If the node is a React fragment (<></>), recurse on its children.
             else if (child.type === React.Fragment) {
-                const fragmentChildren = ((child.props as React.FragmentProps)
-                    .children ?? []) as React.ReactNode[]
-                return fragmentChildren.flatMap(
-                    hydrateChild(`${i.toString()}-`)
-                )
+                const fragmentChildren = (child.props as React.FragmentProps)
+                    .children
+                const nodes = Array.isArray(fragmentChildren)
+                    ? fragmentChildren
+                    : [fragmentChildren]
+                return nodes.flatMap(hydrateChild(`${i.toString()}-`))
             }
 
             // Otherwise, default `id` if it's undefined, and override `dynamic`.
@@ -441,17 +464,84 @@ export function Form<T>({
         hydrateChild()
     )!.flat()
 
-    const hydratedBeforeHeader =
-        beforeHeader && React.isValidElement(beforeHeader)
-            ? {
-                  ...beforeHeader,
-                  props: {
-                      id: 'before-header',
-                      ...(beforeHeader.props as object),
-                      dynamic,
-                  },
-              }
-            : beforeHeader
+    const hydratedBeforeHeader = hydrateBeforeHeader(beforeHeader, dynamic)
+
+    const renderEditButtons = () => (
+        <>
+            {!hideSaveDiscard && (
+                <>
+                    <button
+                        onClick={handleSave}
+                        disabled={!dirty || invalid}
+                        className={styles.button}
+                    >
+                        <FaSave /> Save Changes
+                    </button>
+                    <button
+                        onClick={handleCancel}
+                        className={cn(styles.button, styles.discardButton)}
+                    >
+                        <FaTrashAlt /> Discard Changes
+                    </button>
+                </>
+            )}
+            {onDelete && deleteInEditMode && mode === 'edit' && (
+                <button
+                    onClick={handleDelete}
+                    disabled={saving || !!deleteDisabledReason}
+                    title={deleteDisabledReason}
+                    className={cn(
+                        styles.button,
+                        styles.discardButton,
+                        deleteDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaTrashAlt /> Delete
+                </button>
+            )}
+        </>
+    )
+
+    const renderReadButtons = () => (
+        <>
+            {renderCreateButton(styles.button)}
+            {!hideEditButton && (
+                <button
+                    onClick={handleEdit}
+                    disabled={!!editDisabledReason}
+                    title={editDisabledReason}
+                    className={cn(
+                        styles.button,
+                        editDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaEdit /> Edit
+                </button>
+            )}
+            {onDelete && !deleteInEditMode && (
+                <button
+                    onClick={handleDelete}
+                    disabled={!!deleteDisabledReason}
+                    title={deleteDisabledReason}
+                    className={cn(
+                        styles.button,
+                        styles.discardButton,
+                        deleteDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaTrashAlt /> Delete
+                </button>
+            )}
+        </>
+    )
+
+    const renderButtonRow = () =>
+        !readonly &&
+        !(editing && hideEditActions && mode === 'edit') && (
+            <div className={styles.buttonRow}>
+                {editing ? renderEditButtons() : renderReadButtons()}
+            </div>
+        )
 
     return (
         <>
@@ -472,91 +562,7 @@ export function Form<T>({
                         />
                     </div>
 
-                    {!readonly &&
-                        !(editing && hideEditActions && mode === 'edit') && (
-                            <div className={styles.buttonRow}>
-                                {editing ? (
-                                    <>
-                                        {!hideSaveDiscard && (
-                                            <>
-                                                <button
-                                                    onClick={handleSave}
-                                                    disabled={!dirty || invalid}
-                                                    className={styles.button}
-                                                >
-                                                    <FaSave /> Save Changes
-                                                </button>
-                                                <button
-                                                    onClick={handleCancel}
-                                                    className={cn(
-                                                        styles.button,
-                                                        styles.discardButton
-                                                    )}
-                                                >
-                                                    <FaTrashAlt /> Discard
-                                                    Changes
-                                                </button>
-                                            </>
-                                        )}
-                                        {onDelete &&
-                                            deleteInEditMode &&
-                                            mode === 'edit' && (
-                                                <button
-                                                    onClick={handleDelete}
-                                                    disabled={
-                                                        saving ||
-                                                        !!deleteDisabledReason
-                                                    }
-                                                    title={deleteDisabledReason}
-                                                    className={cn(
-                                                        styles.button,
-                                                        styles.discardButton,
-                                                        deleteDisabledReason &&
-                                                            styles.unavailable
-                                                    )}
-                                                >
-                                                    <FaTrashAlt /> Delete
-                                                </button>
-                                            )}
-                                    </>
-                                ) : (
-                                    <>
-                                        {renderCreateButton(styles.button)}
-                                        {!hideEditButton && (
-                                            <button
-                                                onClick={handleEdit}
-                                                disabled={!!editDisabledReason}
-                                                title={editDisabledReason}
-                                                className={cn(
-                                                    styles.button,
-                                                    editDisabledReason &&
-                                                        styles.unavailable
-                                                )}
-                                            >
-                                                <FaEdit /> Edit
-                                            </button>
-                                        )}
-                                        {onDelete && !deleteInEditMode && (
-                                            <button
-                                                onClick={handleDelete}
-                                                disabled={
-                                                    !!deleteDisabledReason
-                                                }
-                                                title={deleteDisabledReason}
-                                                className={cn(
-                                                    styles.button,
-                                                    styles.discardButton,
-                                                    deleteDisabledReason &&
-                                                        styles.unavailable
-                                                )}
-                                            >
-                                                <FaTrashAlt /> Delete
-                                            </button>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-                        )}
+                    {renderButtonRow()}
                 </header>
 
                 {hydratedChildren}

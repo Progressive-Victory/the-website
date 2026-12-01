@@ -17,6 +17,7 @@ import {
     type AngleGuideSet,
 } from './angleSnap'
 import {
+    anchorHandleCoordinates,
     closestSegment,
     insertLinePoint,
     lineHitboxOutline,
@@ -93,6 +94,50 @@ const midpointAnchor = (vertices: { x: number; y: number }[]): FlowAnchor => {
     }
 }
 
+const strokeColor = (
+    deleting: boolean | undefined,
+    selected: boolean | undefined,
+    style: CSSProperties | undefined
+) =>
+    deleting
+        ? '#ce3728'
+        : selected
+          ? 'var(--xy-edge-stroke-selected, var(--xy-edge-stroke-selected-default))'
+          : (style?.stroke ??
+            'var(--xy-edge-stroke, var(--xy-edge-stroke-default))')
+
+function edgeGeometry(options: {
+    id: string
+    lines?: Line[]
+    dataLine?: Line
+    branchPoints: Parameters<typeof resolveLinePoints>[1]
+    source: { x: number; y: number }
+    target: { x: number; y: number }
+}) {
+    const line = options.lines
+        ? options.lines.find((line) => line.id === options.id)
+        : options.dataLine
+    const resolved = line
+        ? resolveLinePoints(line, options.branchPoints)
+        : undefined
+    const vertices = resolved
+        ? lineVertices(resolved, options.source, options.target)
+        : [options.source, options.target]
+    const tooltipPoint = (pointId?: string) =>
+        resolved?.points
+            .slice(1)
+            .filter(isMovablePoint)
+            .find((point) => point.id === pointId)
+    return {
+        line,
+        resolved,
+        vertices,
+        tooltipPoint,
+        sourcePointId: line?.points[0]?.id,
+        targetPointId: line?.points.at(-1)?.id,
+    }
+}
+
 export function PositionEdge({
     id,
     sourceX: nodeSourceX,
@@ -115,10 +160,8 @@ export function PositionEdge({
         hitboxHovered?: boolean
     }>
 >) {
-    const sourceX = data?.branchSource?.x ?? nodeSourceX
-    const sourceY = data?.branchSource?.y ?? nodeSourceY
-    const targetX = data?.branchTarget?.x ?? nodeTargetX
-    const targetY = data?.branchTarget?.y ?? nodeTargetY
+    const source = data?.branchSource ?? { x: nodeSourceX, y: nodeSourceY }
+    const target = data?.branchTarget ?? { x: nodeTargetX, y: nodeTargetY }
     const {
         editing,
         showHitboxes = true,
@@ -143,34 +186,8 @@ export function PositionEdge({
         onTogglePoint,
     } = useContext(LineEditingContext)
     const { screenToFlowPosition, getZoom, getInternalNode } = useReactFlow()
-    const anchorCoordinates = (positionId: number, handleId: string) => {
-        const internal = getInternalNode(String(positionId))
-        const bounds = internal?.internals.handleBounds
-        const handle = [
-            ...(bounds?.source ?? []),
-            ...(bounds?.target ?? []),
-        ].find(({ id }) => id === handleId)
-        if (!internal || !handle) return undefined
-        const { x, y } = internal.internals.positionAbsolute
-        return {
-            x:
-                x +
-                handle.x +
-                (handleId === 'left'
-                    ? 0
-                    : handleId === 'right'
-                      ? handle.width
-                      : handle.width / 2),
-            y:
-                y +
-                handle.y +
-                (handleId === 'top'
-                    ? 0
-                    : handleId === 'bottom'
-                      ? handle.height
-                      : handle.height / 2),
-        }
-    }
+    const anchorCoordinates = (positionId: number, handleId: string) =>
+        anchorHandleCoordinates(getInternalNode(String(positionId)), handleId)
     const coordinatesOf = (point: LinePointData) =>
         point.kind === 'waypoint'
             ? point.coordinates
@@ -201,46 +218,33 @@ export function PositionEdge({
     }
     const selectedMarkerId = useId()
     const deleting = deletingLineIds?.has(id)
-    const pointColor = deleting
-        ? '#ce3728'
-        : selected
-          ? 'var(--xy-edge-stroke-selected, var(--xy-edge-stroke-selected-default))'
-          : (style?.stroke ??
-            'var(--xy-edge-stroke, var(--xy-edge-stroke-default))')
-    const line = lines ? lines.find((line) => line.id === id) : data?.line
-    const resolved = line ? resolveLinePoints(line, branchPoints) : undefined
-    const tooltipPoint = resolved?.points
-        .slice(1)
-        .filter(isMovablePoint)
-        .find((point) => point.id === tooltipPointId)
-    const sourcePointId = line?.points[0]?.id
-    const targetPointId = line?.points.at(-1)?.id
+    const pointColor = strokeColor(deleting, selected, style)
+    const { line, resolved, vertices, sourcePointId, targetPointId, ...geometry } =
+        edgeGeometry({
+            id,
+            lines,
+            dataLine: data?.line,
+            branchPoints,
+            source,
+            target,
+        })
+    const tooltipPoint = geometry.tooltipPoint(tooltipPointId)
     useEffect(() => {
         if (!selected || !sourcePointId || !targetPointId) return
         onPointCoordinates?.({
-            [sourcePointId]: { x: sourceX, y: sourceY },
-            [targetPointId]: { x: targetX, y: targetY },
+            [sourcePointId]: { x: source.x, y: source.y },
+            [targetPointId]: { x: target.x, y: target.y },
         })
     }, [
         selected,
         sourcePointId,
         targetPointId,
-        sourceX,
-        sourceY,
-        targetX,
-        targetY,
+        source.x,
+        source.y,
+        target.x,
+        target.y,
         onPointCoordinates,
     ])
-    const vertices = resolved
-        ? lineVertices(
-              resolved,
-              { x: sourceX, y: sourceY },
-              { x: targetX, y: targetY }
-          )
-        : [
-              { x: sourceX, y: sourceY },
-              { x: targetX, y: targetY },
-          ]
     const path = vertices
         .map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x},${y}`)
         .join(' ')
@@ -253,7 +257,7 @@ export function PositionEdge({
         width: 4 * scale,
         height: 4 * scale,
     })
-    return (
+    const renderLine = () => (
         <>
             {selected && markerEnd && (
                 <defs>
@@ -374,6 +378,10 @@ export function PositionEdge({
                     />
                 )}
             </g>
+        </>
+    )
+    const renderOverlays = () => (
+        <>
             {directionChevrons !== 'none' && (
                 <g pointerEvents="none" aria-hidden="true">
                     {vertices.slice(1).map((end, index) => {
@@ -881,6 +889,10 @@ export function PositionEdge({
                     </svg>
                 </ViewportPortal>
             )}
+        </>
+    )
+    const renderTooltips = () => (
+        <>
             {tooltipLineId === id &&
                 line &&
                 !angleGuides &&
@@ -899,6 +911,13 @@ export function PositionEdge({
                         coordinatesOf
                     ).map((neighbor) => [neighbor, tooltipPoint.coordinates]),
                 })}
+        </>
+    )
+    return (
+        <>
+            {renderLine()}
+            {renderOverlays()}
+            {renderTooltips()}
         </>
     )
 }

@@ -1,8 +1,8 @@
 import type { Position } from '../api/domain/chart.types'
 import { PositionTypes } from '../api/domain/chart.types'
 import { useChartClipboard } from './useChartClipboard'
-import type { Node } from '@xyflow/react'
 import { act, renderHook } from '@testing-library/react'
+import type { Node } from '@xyflow/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 

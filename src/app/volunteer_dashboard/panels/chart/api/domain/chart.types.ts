@@ -20,6 +20,7 @@ export interface Position {
     parentGroupId?: number
     groupBounds?: GroupBounds
     roleGroupId?: number
+    hidden?: boolean
 }
 
 export interface GroupBounds {

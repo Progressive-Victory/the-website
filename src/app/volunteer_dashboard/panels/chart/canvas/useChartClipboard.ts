@@ -13,6 +13,26 @@ import { useState, type KeyboardEvent, type RefObject } from 'react'
 
 const duplicateOffset = 40
 
+const ignoredClipboardKeyEvent = (event: KeyboardEvent<HTMLDivElement>) =>
+    event.defaultPrevented ||
+    event.repeat ||
+    event.altKey ||
+    (!event.metaKey && !event.ctrlKey) ||
+    (event.target instanceof Element &&
+        event.target.closest(
+            'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+        ) !== null) ||
+    Boolean(window.getSelection()?.toString())
+
+const clipboardKeyAction = (key: string) =>
+    key === 'c'
+        ? ('copy' as const)
+        : key === 'x'
+          ? ('cut' as const)
+          : key === 'v'
+            ? ('paste' as const)
+            : undefined
+
 interface ChartClipboardOptions {
     positions: Position[]
     lines: Line[]
@@ -172,35 +192,14 @@ export function useChartClipboard({
     }
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (
-            event.defaultPrevented ||
-            event.repeat ||
-            event.altKey ||
-            (!event.metaKey && !event.ctrlKey) ||
-            (event.target instanceof Element &&
-                event.target.closest(
-                    'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
-                )) ||
-            window.getSelection()?.toString()
-        )
-            return
-        const key = event.key.toLowerCase()
-        const action =
-            key === 'c'
-                ? 'copy'
-                : key === 'x'
-                  ? 'cut'
-                  : key === 'v'
-                    ? 'paste'
-                    : undefined
-        if (
-            !action ||
-            (action === 'copy' && !canCopy) ||
-            (action === 'cut' && (!canEdit || !canCopy || !onCutSelection)) ||
-            (action === 'paste' &&
-                (!canEdit || !clipboard || !onPasteSelection))
-        )
-            return
+        if (ignoredClipboardKeyEvent(event)) return
+        const action = clipboardKeyAction(event.key.toLowerCase())
+        const allowed = {
+            copy: canCopy,
+            cut: canEdit && canCopy && !!onCutSelection,
+            paste: canEdit && !!clipboard && !!onPasteSelection,
+        }
+        if (!action || !allowed[action]) return
         event.preventDefault()
         event.stopPropagation()
         clipboardAction(action)

@@ -110,6 +110,127 @@ function applyPointGroups(
     }
 }
 
+function applyPositionChanged(
+    state: ChartEditorState,
+    formState: FormState<Position>
+): ChartEditorState {
+    if (formState.mode === 'read') return state
+    const draft = state.drafts[formState.form.id]
+    if (
+        draft?.form === formState.form &&
+        draft?.invalid === formState.invalid
+    )
+        return state
+    const coordinates =
+        draft && draft.form.parentGroupId === formState.form.parentGroupId
+            ? (draft.form.coordinates ?? formState.form.coordinates)
+            : formState.form.coordinates
+    return {
+        ...state,
+        drafts: {
+            ...state.drafts,
+            [formState.form.id]: {
+                ...formState,
+                form: {
+                    ...formState.form,
+                    coordinates,
+                    groupBounds:
+                        draft?.form.groupBounds ?? formState.form.groupBounds,
+                },
+            },
+        },
+    }
+}
+
+function applyPositionReplaced(
+    state: ChartEditorState,
+    position: Position
+): ChartEditorState {
+    return {
+        ...state,
+        drafts: {
+            ...state.drafts,
+            [position.id]: {
+                ...state.drafts[position.id],
+                form: position,
+                mode: position.id < 0 ? 'create' : 'edit',
+                invalid: state.drafts[position.id]?.invalid ?? false,
+            },
+        },
+    }
+}
+
+function applyPositionMoved(
+    state: ChartEditorState,
+    position: Position,
+    coordinates: NonNullable<Position['coordinates']>
+): ChartEditorState {
+    return {
+        ...state,
+        drafts: {
+            ...state.drafts,
+            [position.id]: {
+                ...state.drafts[position.id],
+                form: {
+                    ...(state.drafts[position.id]?.form ?? position),
+                    coordinates,
+                },
+                mode: position.id < 0 ? 'create' : 'edit',
+                dirty: true,
+                invalid: state.drafts[position.id]?.invalid ?? false,
+            },
+        },
+    }
+}
+
+function applyGroupsResized(
+    state: ChartEditorState,
+    groups: { position: Position; bounds: GroupBounds }[]
+): ChartEditorState {
+    const drafts = { ...state.drafts }
+    for (const { position, bounds } of groups) {
+        const current = drafts[position.id]
+        drafts[position.id] = {
+            ...current,
+            form: {
+                ...(current?.form ?? position),
+                groupBounds: bounds,
+            },
+            mode: position.id < 0 ? 'create' : 'edit',
+            dirty: true,
+            invalid: current?.invalid ?? false,
+        }
+    }
+    return { ...state, drafts }
+}
+
+function applyLinePointsMoved(
+    state: ChartEditorState,
+    {
+        coordinates,
+        savedLines,
+        savedBranchPoints,
+    }: Extract<ChartEditorAction, { type: 'linePointsMoved' }>
+): ChartEditorState {
+    return {
+        ...state,
+        lineDrafts: (state.lineDrafts ?? savedLines).map((line) => ({
+            ...line,
+            points: line.points.map((point) =>
+                point.kind === 'waypoint' && coordinates[point.id]
+                    ? { ...point, coordinates: coordinates[point.id] }
+                    : point
+            ),
+        })),
+        branchPointDrafts: (state.branchPointDrafts ?? savedBranchPoints).map(
+            (point) =>
+                coordinates[point.id]
+                    ? { ...point, coordinates: coordinates[point.id] }
+                    : point
+        ),
+    }
+}
+
 export function chartEditorReducer(
     state: ChartEditorState,
     action: ChartEditorAction
@@ -117,37 +238,8 @@ export function chartEditorReducer(
     switch (action.type) {
         case 'editingChanged':
             return { ...state, isEditing: action.editing }
-        case 'positionChanged': {
-            const formState = action.form
-            if (formState.mode === 'read') return state
-            const draft = state.drafts[formState.form.id]
-            if (
-                draft?.form === formState.form &&
-                draft?.invalid === formState.invalid
-            )
-                return state
-            const coordinates =
-                draft &&
-                draft.form.parentGroupId === formState.form.parentGroupId
-                    ? (draft.form.coordinates ?? formState.form.coordinates)
-                    : formState.form.coordinates
-            return {
-                ...state,
-                drafts: {
-                    ...state.drafts,
-                    [formState.form.id]: {
-                        ...formState,
-                        form: {
-                            ...formState.form,
-                            coordinates,
-                            groupBounds:
-                                draft?.form.groupBounds ??
-                                formState.form.groupBounds,
-                        },
-                    },
-                },
-            }
-        }
+        case 'positionChanged':
+            return applyPositionChanged(state, action.form)
         case 'positionCreated':
             return {
                 ...state,
@@ -162,57 +254,16 @@ export function chartEditorReducer(
                     },
                 },
             }
-        case 'positionReplaced': {
-            const { position } = action
-            return {
-                ...state,
-                drafts: {
-                    ...state.drafts,
-                    [position.id]: {
-                        ...state.drafts[position.id],
-                        form: position,
-                        mode: position.id < 0 ? 'create' : 'edit',
-                        invalid: state.drafts[position.id]?.invalid ?? false,
-                    },
-                },
-            }
-        }
-        case 'positionMoved': {
-            const { position, coordinates } = action
-            return {
-                ...state,
-                drafts: {
-                    ...state.drafts,
-                    [position.id]: {
-                        ...state.drafts[position.id],
-                        form: {
-                            ...(state.drafts[position.id]?.form ?? position),
-                            coordinates,
-                        },
-                        mode: position.id < 0 ? 'create' : 'edit',
-                        dirty: true,
-                        invalid: state.drafts[position.id]?.invalid ?? false,
-                    },
-                },
-            }
-        }
-        case 'groupsResized': {
-            const drafts = { ...state.drafts }
-            for (const { position, bounds } of action.groups) {
-                const current = drafts[position.id]
-                drafts[position.id] = {
-                    ...current,
-                    form: {
-                        ...(current?.form ?? position),
-                        groupBounds: bounds,
-                    },
-                    mode: position.id < 0 ? 'create' : 'edit',
-                    dirty: true,
-                    invalid: current?.invalid ?? false,
-                }
-            }
-            return { ...state, drafts }
-        }
+        case 'positionReplaced':
+            return applyPositionReplaced(state, action.position)
+        case 'positionMoved':
+            return applyPositionMoved(
+                state,
+                action.position,
+                action.coordinates
+            )
+        case 'groupsResized':
+            return applyGroupsResized(state, action.groups)
         case 'positionsDeleted':
             return {
                 ...state,
@@ -265,33 +316,7 @@ export function chartEditorReducer(
         case 'pointGroupsChanged':
             return applyPointGroups(state, action)
         case 'linePointsMoved':
-            return {
-                ...state,
-                lineDrafts: (state.lineDrafts ?? action.savedLines).map(
-                    (line) => ({
-                        ...line,
-                        points: line.points.map((point) =>
-                            point.kind === 'waypoint' &&
-                            action.coordinates[point.id]
-                                ? {
-                                      ...point,
-                                      coordinates: action.coordinates[point.id],
-                                  }
-                                : point
-                        ),
-                    })
-                ),
-                branchPointDrafts: (
-                    state.branchPointDrafts ?? action.savedBranchPoints
-                ).map((point) =>
-                    action.coordinates[point.id]
-                        ? {
-                              ...point,
-                              coordinates: action.coordinates[point.id],
-                          }
-                        : point
-                ),
-            }
+            return applyLinePointsMoved(state, action)
         case 'lineGraphChanged':
             return {
                 ...state,

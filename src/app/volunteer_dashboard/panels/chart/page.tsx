@@ -125,6 +125,90 @@ const blankGroup: Position = {
     type: PositionTypes.POSITION_GROUP,
 }
 
+const sidebarLevelOf = (
+    multiSelected: boolean,
+    selectedLine: Line | undefined,
+    selectedPointLineId: string | undefined,
+    showPositionDetails: boolean
+) =>
+    multiSelected
+        ? 1
+        : selectedLine
+          ? selectedPointLineId === selectedLine.id
+              ? 2
+              : 1
+          : showPositionDetails
+            ? 1
+            : 0
+
+// Lines that would disappear if the line pending deletion were removed.
+const deletingLineIdsOf = (
+    deletingLineId: string | null,
+    chartLines: Line[],
+    positionIds: Set<number>
+): Set<string> | undefined => {
+    if (!deletingLineId) return undefined
+    const remaining = new Set(
+        pruneDetachedLines(
+            chartLines.filter(({ id }) => id !== deletingLineId),
+            positionIds
+        ).map(({ id }) => id)
+    )
+    return new Set(
+        chartLines.flatMap(({ id }) => (remaining.has(id) ? [] : [id]))
+    )
+}
+
+// Disabled states for the chart toolbar actions.
+const toolbarDisabledOf = (
+    busy: boolean,
+    selectedPosition: Position | null,
+    selectedLine: Line | undefined
+) => ({
+    create: busy,
+    position: busy || !selectedPosition,
+    assign: busy || !selectedPosition || isGroupType(selectedPosition.type),
+    remove: busy || (!selectedPosition && !selectedLine),
+})
+
+const formSessionOf = (
+    isEditing: boolean,
+    selectedPosition: Position | null,
+    getPositionDraft: (id: number) => Position | undefined
+) =>
+    isEditing && selectedPosition
+        ? {
+              form: getPositionDraft(selectedPosition.id) ?? selectedPosition,
+              mode:
+                  selectedPosition.id < 0
+                      ? ('create' as const)
+                      : ('edit' as const),
+          }
+        : undefined
+
+const formTitleOf = (
+    formState: FormState<Position> | null,
+    isGroup: boolean,
+    selectedPosition: Position | null
+) =>
+    formState?.mode == 'create'
+        ? isGroup
+            ? 'New Group'
+            : 'New Position'
+        : (selectedPosition?.name ?? 'Position')
+
+const formMetaOf = (
+    formState: FormState<Position> | null,
+    selectedPosition: Position | null
+) => {
+    const type = formState?.form.type ?? selectedPosition?.type
+    return {
+        seats: (formState?.form ?? selectedPosition)?.seats,
+        isGroup: isGroupType(type),
+        isRoleGroup: type === PositionTypes.ROLE_GROUP,
+    }
+}
+
 export default function Page() {
     const chartControls = useRef<ChartCanvasHandle>(null)
     const formControls = useRef<FormControls<Position>>(null)
@@ -234,12 +318,14 @@ export default function Page() {
             }
         },
     })
+    // Stable identity matters: Form re-notifies via an effect that depends on
+    // onUpdate, so an unstable callback would loop setFormState forever.
     const onFormUpdate = useCallback(
         (state: FormState<Position>) => {
             setFormState(state)
             updatePositionDraft(state)
         },
-        [updatePositionDraft]
+        [setFormState, updatePositionDraft]
     )
     const {
         query: userSearchQuery,
@@ -371,11 +457,10 @@ export default function Page() {
         setShowPositionDetails(true)
     }
 
-    const seats = (formState?.form ?? selectedPosition)?.seats
-    const isGroup = isGroupType(formState?.form.type ?? selectedPosition?.type)
-    const isRoleGroup =
-        (formState?.form.type ?? selectedPosition?.type) ===
-        PositionTypes.ROLE_GROUP
+    const { seats, isGroup, isRoleGroup } = formMetaOf(
+        formState,
+        selectedPosition
+    )
 
     const deletePosition = (id: number) => {
         if (saveDrafts.isPending) return
@@ -407,6 +492,24 @@ export default function Page() {
         if (saveDrafts.isPending) return
         if (!isEditing) startEditing()
         action()
+    }
+
+    // Handlers that call ref-reading helpers live in the component body so the
+    // React Compiler can verify they only run from events.
+    const createPositionAction = () => handleCreate(blankPosition)
+    const createGroupAction = () => handleCreate(blankGroup)
+    const duplicateSelectionAction = () => {
+        if (saveDrafts.isPending) return
+        if (!isEditing) startEditing()
+        chartControls.current?.duplicateSelection()
+    }
+    const addPointToSelectedLine = () => {
+        if (!isEditing || saveDrafts.isPending || !selectedLine) return
+        addLinePoint(selectedLine)
+    }
+    const deleteSelectedLine = () => {
+        if (!isEditing || saveDrafts.isPending || !selectedLine) return
+        deleteLine(selectedLine)
     }
 
     const positionTooltip = (
@@ -494,21 +597,12 @@ export default function Page() {
         setSelectedLineId(null)
     }
 
-    const remainingLineIds =
-        deletingLineId &&
-        new Set(
-            pruneDetachedLines(
-                chartLines.filter(({ id }) => id !== deletingLineId),
-                new Set(chartPositions.map(({ id }) => id))
-            ).map(({ id }) => id)
-        )
-    const deletingLineIds = remainingLineIds
-        ? new Set(
-              chartLines.flatMap(({ id }) =>
-                  remainingLineIds.has(id) ? [] : [id]
-              )
-          )
-        : undefined
+    const remainingPositionIds = new Set(chartPositions.map(({ id }) => id))
+    const deletingLineIds = deletingLineIdsOf(
+        deletingLineId,
+        chartLines,
+        remainingPositionIds
+    )
 
     const lineTooltip = (lineId: string, at: FlowAnchor) => {
         const line = chartLines.find(({ id }) => id === lineId)
@@ -614,30 +708,35 @@ export default function Page() {
     }
 
     const busy = saveDrafts.isPending || isLoading || !!loadError
+    const detailsOpen = showPositionDetails || !!selectedLine || multiSelected
+    const toolbarDisabled = toolbarDisabledOf(
+        busy,
+        selectedPosition,
+        selectedLine
+    )
     const toolbarActions: ChartToolbarAction[] = [
         {
             key: 'create-position',
             label: 'Create Position',
             icon: <FaRegPenToSquare size={20} />,
-            onClick: () => handleCreate(blankPosition),
-            disabled: busy,
+            onClick: createPositionAction,
+            disabled: toolbarDisabled.create,
         },
         {
             key: 'create-group',
             label: 'Create Group',
             icon: <FaFolderPlus size={20} />,
-            onClick: () => handleCreate(blankGroup),
-            disabled: busy,
+            onClick: createGroupAction,
+            disabled: toolbarDisabled.create,
             dividerAfter: true,
         },
         {
             key: 'duplicate',
             label: 'Duplicate',
             icon: <ClonePlusIcon size={20} />,
-            onClick: editAction(() =>
-                chartControls.current?.duplicateSelection()
-            ),
-            disabled: busy || !selectedPosition,
+            // Reads the controls ref inside the event handler to satisfy the React Compiler.
+            onClick: duplicateSelectionAction,
+            disabled: toolbarDisabled.position,
         },
         {
             key: 'edit-title',
@@ -646,7 +745,7 @@ export default function Page() {
             onClick: editAction(() => {
                 if (selectedPosition) openDetails(selectedPosition.id)
             }),
-            disabled: busy || !selectedPosition,
+            disabled: toolbarDisabled.position,
         },
         {
             key: 'assign-person',
@@ -655,8 +754,7 @@ export default function Page() {
             onClick: editAction(() => {
                 if (selectedPosition) openDetails(selectedPosition.id)
             }),
-            disabled:
-                busy || !selectedPosition || isGroupType(selectedPosition.type),
+            disabled: toolbarDisabled.assign,
         },
         {
             key: 'delete',
@@ -666,7 +764,7 @@ export default function Page() {
                 if (selectedLine) deleteLine(selectedLine)
                 else handleDelete()
             }),
-            disabled: busy || (!selectedPosition && !selectedLine),
+            disabled: toolbarDisabled.remove,
             dividerAfter: true,
         },
         {
@@ -708,15 +806,12 @@ export default function Page() {
         },
     ]
 
-    const sidebarLevel = multiSelected
-        ? 1
-        : selectedLine
-          ? selectedLinePoint?.lineId === selectedLine.id
-              ? 2
-              : 1
-          : showPositionDetails
-            ? 1
-            : 0
+    const sidebarLevel = sidebarLevelOf(
+        multiSelected,
+        selectedLine,
+        selectedLinePoint?.lineId,
+        showPositionDetails
+    )
     const [sidebarNav, setSidebarNav] = useState<{
         level: number
         direction?: 'forward' | 'back'
@@ -734,6 +829,595 @@ export default function Page() {
         showLimit: false,
     }
 
+    const renderHeaderBack = () =>
+        multiSelected ? (
+            <BackButton
+                label="Back To Positions"
+                className={styles.headerBackButton}
+                onClick={clearMultiSelection}
+            />
+        ) : selectedLine && selectedLinePoint?.lineId === selectedLine.id ? (
+            <BackButton
+                label="Back to line"
+                className={styles.headerBackButton}
+                onClick={() => setSelectedLinePoint(null)}
+            />
+        ) : showPositionDetails || selectedLine ? (
+            <BackButton
+                label="Back To Positions"
+                className={styles.headerBackButton}
+                onClick={closeDetails}
+            />
+        ) : undefined
+
+    const renderSidebarBody = () => (
+        <>
+            {invalidLine && invalidLine.id !== selectedLineId && (
+                <p role="alert">
+                    Line {invalidLine.id}: {lineError(invalidLine)}
+                </p>
+            )}
+            <div
+                className={styles.sidebarView}
+                data-nav-direction={sidebarNav.direction}
+                hidden={showPositionDetails || !!selectedLine || multiSelected}
+            >
+                <div className={styles.filterTagsWrapper}>
+                    <SidebarFilterTags positions={chartPositions} />
+                </div>
+                <SidebarBody<Position>
+                    items={positions}
+                    isLoading={isLoading}
+                    error={loadError}
+                    selectedKey={selectedPosition?.id}
+                    renderItem={(position) =>
+                        positionListItem(position, positionById, (event) => {
+                            event.preventDefault()
+                            const selected = handleSelectItem(position)
+                            if (selected) {
+                                setShowPositionDetails(true)
+                            }
+                        })
+                    }
+                />
+            </div>
+            {multiSelected && (
+                <div
+                    className={cn(styles.sidebarDetail, styles.sidebarView)}
+                    data-nav-direction={sidebarNav.direction}
+                >
+                    <MultiSelectionDetails
+                        selection={canvasSelection}
+                        positions={chartPositions}
+                        lines={chartLines}
+                        branchPoints={chartBranchPoints}
+                        editing={isEditing}
+                        disabled={saveDrafts.isPending}
+                        onReplacePositions={replaceSelectedPositions}
+                        onChangePointGroups={changePointGroups}
+                    />
+                </div>
+            )}
+            {renderLineDetails()}
+            {renderPositionDetails()}
+        </>
+    )
+
+    const renderLineDetails = () => (
+        <>
+            {selectedLine && !multiSelected && (
+                <div
+                    key={`${selectedLine.id}:${sidebarLevel}`}
+                    className={styles.sidebarView}
+                    data-nav-direction={sidebarNav.direction}
+                >
+                    <LineDetails
+                        key={selectedLine.id}
+                        selectedPointId={
+                            selectedLinePoint?.lineId === selectedLine.id
+                                ? selectedLinePoint.pointId
+                                : null
+                        }
+                        onSelectPoint={(pointId) =>
+                            setSelectedLinePoint(
+                                pointId
+                                    ? {
+                                          lineId: selectedLine.id,
+                                          pointId,
+                                      }
+                                    : null
+                            )
+                        }
+                        lines={chartLines}
+                        positions={chartPositions}
+                        branchPoints={chartBranchPoints}
+                        usedBranchPoints={
+                            new Set(
+                                chartLines.flatMap((line) =>
+                                    line.points.flatMap((point) =>
+                                        point.kind === 'branchpoint' &&
+                                        point === line.points[0]
+                                            ? [point.id]
+                                            : []
+                                    )
+                                )
+                            )
+                        }
+                        pointCoordinates={linePointCoordinates}
+                        line={selectedLine}
+                        editing={isEditing}
+                        disabled={saveDrafts.isPending}
+                        onChange={changeLine}
+                        onChangePointGroup={(pointId, parentGroupId) =>
+                            changePointGroups({
+                                [pointId]: parentGroupId,
+                            })
+                        }
+                        onDeleteBranchPoint={removeBranchPoint}
+                        onAddPoint={addPointToSelectedLine}
+                        onDelete={deleteSelectedLine}
+                    />
+                </div>
+            )}
+        </>
+    )
+
+    // No fragment wrapper: the result is a direct Form child and fragments
+    // would change the generated field ids.
+    const renderOccupants = () =>
+        (formState?.mode === 'create' || selectedPosition) &&
+        !isGroup &&
+        (seats == null || seats > 0) && (
+            <OccupantsField
+                label="People"
+                field="userIds"
+                allUsers={knownUsers}
+                onAssignUser={rememberAssignedUser}
+                userSearchQuery={userSearchQuery}
+                userSearch={userSearch}
+                onUserSearch={onUserSearch}
+                editing={
+                    formState?.mode === 'edit' || formState?.mode === 'create'
+                }
+            />
+        )
+
+    const renderDataModel = () =>
+        detailPosition && (
+            <List
+                title="Data model"
+                disclaimer="Cool text that I want to display here. That I need to actually make a component."
+            >
+                {Object.entries({
+                    ID: detailPosition.id,
+                    Name: detailPosition.name,
+                    Type: `${positionTypeLabels[detailPosition.type]} (${detailPosition.type})`,
+                    X: detailPosition.coordinates
+                        ? Math.round(detailPosition.coordinates.x)
+                        : '0 (canvas origin)',
+                    Y: detailPosition.coordinates
+                        ? Math.round(detailPosition.coordinates.y)
+                        : '0 (canvas origin)',
+                    Seats: detailPosition.seats ?? 'null',
+                    'User IDs': detailPosition.userIds.join(', ') || 'None',
+                    Permissions:
+                        detailPosition.permissions
+                            .map(({ id, name }) => `${name} (${id})`)
+                            .join(', ') || 'None',
+                    'Parent group': detailPosition.parentGroupId ?? 'None',
+                    'Line IDs':
+                        chartLines
+                            .filter((line) =>
+                                line.points.some(
+                                    (point) =>
+                                        point.kind === 'anchorpoint' &&
+                                        point.positionId === detailPosition.id
+                                )
+                            )
+                            .map(({ id }) => id)
+                            .join(', ') || 'None',
+                }).map(([label, value]) => (
+                    <ListRow key={label} label={label} value={value} />
+                ))}
+            </List>
+        )
+
+    const renderPositionDetails = () => (
+        <div
+            className={cn(styles.sidebarDetail, styles.sidebarView)}
+            data-nav-direction={sidebarNav.direction}
+            hidden={!showPositionDetails || multiSelected}
+        >
+            <Form<Position>
+                controlsRef={formControls}
+                key={`${selectedPosition?.id}:${isEditing}:${editRevision}`}
+                initialSession={formSessionOf(
+                    isEditing,
+                    selectedPosition,
+                    getPositionDraft
+                )}
+                className={styles.positionForm}
+                form={selectedPosition}
+                title={formTitleOf(formState, isGroup, selectedPosition)}
+                saving={saveDrafts.isPending}
+                onUpdate={onFormUpdate}
+                onSave={() => {
+                    saveDrafts.mutate()
+                    return false
+                }}
+                onCancel={() => {
+                    discardDrafts()
+                }}
+                showCreateButton={false}
+                onDelete={handleDelete}
+                deleteInEditMode
+                hideEditButton
+                hideSaveDiscard
+            >
+                <List title={isGroup ? 'Group' : 'Position'}>
+                    <LongTextRow
+                        label="Name"
+                        field="name"
+                        indicator="required"
+                        placeholder={isGroup ? 'New Group' : 'New Position'}
+                        rows={1}
+                    />
+                    {isGroup && (
+                        <DropdownRow
+                            label="Type"
+                            field="type"
+                            options={groupTypeOptions}
+                        />
+                    )}
+                    {!isGroup && (
+                        <StepperRow
+                            label="Seats"
+                            field="seats"
+                            min={0}
+                            nullLabel="Uncapped"
+                            nullIcon={<FaInfinity aria-hidden="true" />}
+                            setter={(form: Position, value) => ({
+                                ...form,
+                                seats: value === 0 ? null : (value ?? null),
+                            })}
+                        />
+                    )}
+                    {detailPosition && (
+                        <GroupMembershipField
+                            positions={chartPositions}
+                            position={detailPosition}
+                        />
+                    )}
+                    {!isRoleGroup && (
+                        <DropdownRow
+                            label="Role"
+                            getter={(form: Position) => form.roleGroupId ?? ''}
+                            setter={(form: Position, value) => ({
+                                ...form,
+                                roleGroupId:
+                                    value === '' ? undefined : Number(value),
+                            })}
+                            options={[
+                                {
+                                    value: '',
+                                    label: 'None',
+                                },
+                                ...chartPositions
+                                    .filter(
+                                        ({ type }) =>
+                                            type === PositionTypes.ROLE_GROUP
+                                    )
+                                    .map(({ id, name }) => ({
+                                        value: id,
+                                        label: name,
+                                    })),
+                            ]}
+                        />
+                    )}
+                </List>
+                {renderOccupants()}
+                {detailPosition && (
+                    <div>
+                        <SubordinatesField
+                            key={detailPosition.id}
+                            position={detailPosition}
+                            positions={chartPositions}
+                            lines={chartLines}
+                            editing={isEditing}
+                            disabled={saveDrafts.isPending}
+                            onAdd={(id) => {
+                                if (!isEditing || saveDrafts.isPending) return
+                                if (isGroupType(detailPosition.type)) {
+                                    const member = positionById.get(id)
+                                    if (!member) return
+                                    const form = reparentPosition(
+                                        chartPositions,
+                                        member,
+                                        detailPosition.id
+                                    )
+                                    replacePosition(form)
+                                } else {
+                                    addLine(
+                                        createLine(
+                                            {
+                                                positionId: detailPosition.id,
+                                                handle: 'bottom',
+                                            },
+                                            {
+                                                positionId: id,
+                                                handle: 'top',
+                                            }
+                                        )
+                                    )
+                                }
+                            }}
+                            onRemove={(id) => {
+                                if (!isEditing || saveDrafts.isPending) return
+                                if (isGroupType(detailPosition.type)) {
+                                    const member = positionById.get(id)
+                                    if (!member) return
+                                    const form = reparentPosition(
+                                        chartPositions,
+                                        member,
+                                        undefined
+                                    )
+                                    replacePosition(form)
+                                } else {
+                                    const removed = new Set(
+                                        chartLines.flatMap((line) => {
+                                            const { target } =
+                                                lineEndpoints(line)
+                                            return target.kind ===
+                                                'anchorpoint' &&
+                                                target.positionId === id
+                                                ? exclusiveSourceLines(
+                                                      line,
+                                                      chartLines,
+                                                      detailPosition.id
+                                                  )
+                                                : []
+                                        })
+                                    )
+                                    replaceLines(
+                                        chartLines.filter(
+                                            (line) => !removed.has(line.id)
+                                        )
+                                    )
+                                }
+                            }}
+                        />
+                    </div>
+                )}
+                {(formState?.mode === 'create' || selectedPosition) &&
+                    !isGroup && <PermissionsField />}
+            </Form>
+            {detailPosition && !isGroup && (
+                <PositionLinesField
+                    position={detailPosition}
+                    positions={chartPositions}
+                    lines={chartLines}
+                    onSelectLine={(id) => {
+                        if (saveDrafts.isPending) return
+                        setSelectedLinePoint(null)
+                        setSelectedLineId(id)
+                        setSelectedPosition(null)
+                        setFormState(null)
+                        setShowPositionDetails(false)
+                    }}
+                />
+            )}
+            {renderDataModel()}
+        </div>
+    )
+
+    const renderChart = () => (
+        <ChartCanvas
+            onMoveLinePoints={moveLinePoints}
+            onPasteSelection={pasteSelection}
+            onCutSelection={(ids) => {
+                deletePositions(ids)
+                setSelectedPosition(null)
+                setSelectedLineId(null)
+                setSelectedLinePoint(null)
+                setFormState(null)
+                setShowPositionDetails(false)
+            }}
+            showHitboxes={showHitboxes}
+            directionChevrons={directionChevrons}
+            pointCoordinates={linePointCoordinates}
+            onRemovePoint={(lineId, pointId, targetPointId) => {
+                if (!isEditing || saveDrafts.isPending) return
+                const line = chartLines.find(({ id }) => id === lineId)
+                const point = line?.points.find(({ id }) => id === pointId)
+                if (!line || !point || point.kind === 'anchorpoint')
+                    throw new Error('The dragged point is not removable.')
+                if (point.kind === 'branchpoint')
+                    removeBranchPoint(pointId, targetPointId)
+                else
+                    changeLine({
+                        ...line,
+                        points: line.points.filter(({ id }) => id !== pointId),
+                    })
+            }}
+            branchPoints={chartBranchPoints}
+            onChangeBranchPoint={(point) => {
+                if (!isEditing || saveDrafts.isPending) return
+                changeBranchPoint(point)
+            }}
+            onBranch={(lineId, pointId, targetId, handle) => {
+                if (!isEditing || saveDrafts.isPending) return
+                const parent = chartLines.find(({ id }) => id === lineId)
+                if (
+                    !parent?.points.some(
+                        (point) =>
+                            point.id === pointId && point.kind === 'branchpoint'
+                    ) ||
+                    !chartPositions.some(({ id }) => id === targetId)
+                ) {
+                    console.error(
+                        'Cannot create child line: missing branchpoint or target.'
+                    )
+                    alert(
+                        'The branchpoint or target node is no longer available.'
+                    )
+                    return
+                }
+                const result = splitBranch(chartLines, lineId, pointId, {
+                    positionId: targetId,
+                    handle,
+                })
+                replaceLines(result.lines)
+                setSelectedLineId(result.child.id)
+            }}
+            onMergeBranch={(lineId, pointId, targetPointId) => {
+                if (!isEditing || saveDrafts.isPending) return
+                try {
+                    const result = mergeBranch(
+                        chartLines,
+                        lineId,
+                        pointId,
+                        targetPointId
+                    )
+                    replaceLines(result.lines)
+                    setSelectedLineId(result.child.id)
+                } catch (error) {
+                    console.error('Failed to connect branch', error)
+                    alert(
+                        `The branch could not be connected. ${parseErrorMessage(error)}`
+                    )
+                }
+            }}
+            onPointCoordinates={reportLinePointCoordinates}
+            controlsRef={chartControls}
+            editControls={{
+                isEditing,
+                isDirty:
+                    (changedDrafts.length > 0 ||
+                        [...deletedPositionIds].some((id) => id > 0) ||
+                        linesDirty) &&
+                    changedDrafts.every(({ invalid }) => !invalid) &&
+                    linesValid,
+                disabled: saveDrafts.isPending || isLoading || !!loadError,
+                onEdit: () => {
+                    if (saveDrafts.isPending || isLoading || loadError) return
+                    startEditing()
+                    if (selectedPosition) setShowPositionDetails(true)
+                },
+                onSave: () => saveDrafts.mutate(),
+                onDiscard: discardDrafts,
+            }}
+            positions={chartPositions}
+            lines={renderedLines}
+            onChangeLine={changeLine}
+            selectedLineId={selectedLineId ?? undefined}
+            selectedPointId={selectedLinePoint?.pointId}
+            onSelectLine={(id) => {
+                if (saveDrafts.isPending) return
+                setSelectedLinePoint(null)
+                setSelectedLineId(id)
+                if (id) {
+                    setSelectedPosition(null)
+                    setFormState(null)
+                    setShowPositionDetails(false)
+                }
+            }}
+            onSelectPoint={(lineId, pointId) => {
+                if (saveDrafts.isPending) return
+                setSelectedLineId(lineId)
+                setSelectedLinePoint({ lineId, pointId })
+                setSelectedPosition(null)
+                setFormState(null)
+                setShowPositionDetails(false)
+            }}
+            onConnectPositions={(sourceId, targetId, handles) => {
+                if (
+                    !isEditing ||
+                    saveDrafts.isPending ||
+                    !canConnectPositions(chartPositions, sourceId, targetId)
+                )
+                    return
+                const line = createLine(
+                    {
+                        positionId: sourceId,
+                        handle: handles?.sourceHandle ?? 'bottom',
+                    },
+                    {
+                        positionId: targetId,
+                        handle: handles?.targetHandle ?? 'top',
+                    }
+                )
+                addLine(line)
+                setSelectedLineId(line.id)
+                setSelectedPosition(null)
+                setFormState(null)
+                setShowPositionDetails(false)
+            }}
+            onGroupBoundsChange={resizeGroups}
+            onCoordinatesChange={movePosition}
+            onPointGroupsChange={changePointGroups}
+            onRegroup={(id, parentGroupId, coordinates) => {
+                if (!isEditing || saveDrafts.isPending) return
+                const position = getPositionDraft(id) ?? positionById.get(id)
+                if (!position) return
+                const next = {
+                    ...position,
+                    parentGroupId,
+                    coordinates,
+                }
+                replacePosition(next)
+                if (selectedPosition?.id === id)
+                    formControls.current?.update(next)
+            }}
+            users={knownUsers}
+            renderTooltip={positionTooltip}
+            renderLineTooltip={lineTooltip}
+            deletingLineIds={deletingLineIds}
+            roleMemberIds={roleMemberIds}
+            onSelectionChange={setCanvasSelection}
+            renderPointTooltip={pointTooltip}
+            drawingBranchPointId={drawingBranchPointId}
+            onBranchDrawn={(completed) => {
+                const line = chartLines.find(({ points }) =>
+                    points.some(
+                        ({ id, kind }) =>
+                            id === drawingBranchPointId &&
+                            kind === 'branchpoint'
+                    )
+                )
+                if (
+                    !completed &&
+                    revertOnCancel &&
+                    line &&
+                    drawingBranchPointId
+                ) {
+                    const result = convertLinePoint(
+                        line,
+                        drawingBranchPointId,
+                        'waypoint',
+                        chartBranchPoints
+                    )
+                    applyLine(result.line, result.branchPoints)
+                }
+                setDrawingBranchPointId(null)
+                setRevertOnCancel(false)
+            }}
+            placingPointLineId={placingPoint ? selectedLineId : null}
+            onPointPlaced={() => setPlacingPointLineId(null)}
+            selectedPositionId={selectedPosition?.id}
+            onSelectPosition={(position) => {
+                if (handleSelectItem(position))
+                    setShowPositionDetails(position !== null)
+            }}
+            isLoading={isLoading}
+            error={
+                loadError?.message ??
+                (assignedUsersError
+                    ? `Assigned members could not be loaded. ${parseErrorMessage(assignedUsersError)}`
+                    : null)
+            }
+        />
+    )
+
     return (
         <ProtectedPanel
             label="Chart"
@@ -743,34 +1427,9 @@ export default function Page() {
                 <Panel
                     includeHeader
                     includeSidebar
-                    largeTitle={
-                        !showPositionDetails && !selectedLine && !multiSelected
-                    }
-                    hideSidebarHeaderLabel={
-                        showPositionDetails || !!selectedLine || multiSelected
-                    }
-                    prominentHeaderLeft={
-                        multiSelected ? (
-                            <BackButton
-                                label="Back To Positions"
-                                className={styles.headerBackButton}
-                                onClick={clearMultiSelection}
-                            />
-                        ) : selectedLine &&
-                          selectedLinePoint?.lineId === selectedLine.id ? (
-                            <BackButton
-                                label="Back to line"
-                                className={styles.headerBackButton}
-                                onClick={() => setSelectedLinePoint(null)}
-                            />
-                        ) : showPositionDetails || selectedLine ? (
-                            <BackButton
-                                label="Back To Positions"
-                                className={styles.headerBackButton}
-                                onClick={closeDetails}
-                            />
-                        ) : undefined
-                    }
+                    largeTitle={!detailsOpen}
+                    hideSidebarHeaderLabel={detailsOpen}
+                    prominentHeaderLeft={renderHeaderBack()}
                     sidebarWidth="21.5rem"
                     sidebarClassName={styles.sidebarBg}
                     label="Positions"
@@ -784,7 +1443,7 @@ export default function Page() {
                     }
                     showScrollbar={false}
                     sidebarList={
-                        showPositionDetails || selectedLine || multiSelected
+                        detailsOpen
                             ? undefined
                             : {
                                   search: { search, onSearch },
@@ -819,734 +1478,9 @@ export default function Page() {
                             </>
                         ),
                     }}
-                    sidebarBody={
-                        <>
-                            {invalidLine &&
-                                invalidLine.id !== selectedLineId && (
-                                    <p role="alert">
-                                        Line {invalidLine.id}:{' '}
-                                        {lineError(invalidLine)}
-                                    </p>
-                                )}
-                            <div
-                                className={styles.sidebarView}
-                                data-nav-direction={sidebarNav.direction}
-                                hidden={
-                                    showPositionDetails ||
-                                    !!selectedLine ||
-                                    multiSelected
-                                }
-                            >
-                                <div className={styles.filterTagsWrapper}>
-                                    <SidebarFilterTags
-                                        positions={chartPositions}
-                                    />
-                                </div>
-                                <SidebarBody<Position>
-                                    items={positions}
-                                    isLoading={isLoading}
-                                    error={loadError}
-                                    selectedKey={selectedPosition?.id}
-                                    renderItem={(position) =>
-                                        positionListItem(
-                                            position,
-                                            positionById,
-                                            (event) => {
-                                                event.preventDefault()
-                                                const selected =
-                                                    handleSelectItem(position)
-                                                if (selected) {
-                                                    setShowPositionDetails(true)
-                                                }
-                                            }
-                                        )
-                                    }
-                                />
-                            </div>
-                            {multiSelected && (
-                                <div
-                                    className={cn(
-                                        styles.sidebarDetail,
-                                        styles.sidebarView
-                                    )}
-                                    data-nav-direction={sidebarNav.direction}
-                                >
-                                    <MultiSelectionDetails
-                                        selection={canvasSelection}
-                                        positions={chartPositions}
-                                        lines={chartLines}
-                                        branchPoints={chartBranchPoints}
-                                        editing={isEditing}
-                                        disabled={saveDrafts.isPending}
-                                        onReplacePositions={
-                                            replaceSelectedPositions
-                                        }
-                                        onChangePointGroups={changePointGroups}
-                                    />
-                                </div>
-                            )}
-                            {selectedLine && !multiSelected && (
-                                <div
-                                    key={`${selectedLine.id}:${sidebarLevel}`}
-                                    className={styles.sidebarView}
-                                    data-nav-direction={sidebarNav.direction}
-                                >
-                                    <LineDetails
-                                        key={selectedLine.id}
-                                        selectedPointId={
-                                            selectedLinePoint?.lineId ===
-                                            selectedLine.id
-                                                ? selectedLinePoint.pointId
-                                                : null
-                                        }
-                                        onSelectPoint={(pointId) =>
-                                            setSelectedLinePoint(
-                                                pointId
-                                                    ? {
-                                                          lineId: selectedLine.id,
-                                                          pointId,
-                                                      }
-                                                    : null
-                                            )
-                                        }
-                                        lines={chartLines}
-                                        positions={chartPositions}
-                                        branchPoints={chartBranchPoints}
-                                        usedBranchPoints={
-                                            new Set(
-                                                chartLines.flatMap((line) =>
-                                                    line.points.flatMap(
-                                                        (point) =>
-                                                            point.kind ===
-                                                                'branchpoint' &&
-                                                            point ===
-                                                                line.points[0]
-                                                                ? [point.id]
-                                                                : []
-                                                    )
-                                                )
-                                            )
-                                        }
-                                        pointCoordinates={linePointCoordinates}
-                                        line={selectedLine}
-                                        editing={isEditing}
-                                        disabled={saveDrafts.isPending}
-                                        onChange={changeLine}
-                                        onChangePointGroup={(
-                                            pointId,
-                                            parentGroupId
-                                        ) =>
-                                            changePointGroups({
-                                                [pointId]: parentGroupId,
-                                            })
-                                        }
-                                        onDeleteBranchPoint={removeBranchPoint}
-                                        onAddPoint={() => {
-                                            if (
-                                                !isEditing ||
-                                                saveDrafts.isPending
-                                            )
-                                                return
-                                            addLinePoint(selectedLine)
-                                        }}
-                                        onDelete={() => {
-                                            if (
-                                                !isEditing ||
-                                                saveDrafts.isPending
-                                            )
-                                                return
-                                            deleteLine(selectedLine)
-                                        }}
-                                    />
-                                </div>
-                            )}
-                            <div
-                                className={cn(
-                                    styles.sidebarDetail,
-                                    styles.sidebarView
-                                )}
-                                data-nav-direction={sidebarNav.direction}
-                                hidden={!showPositionDetails || multiSelected}
-                            >
-                                <Form<Position>
-                                    controlsRef={formControls}
-                                    key={`${selectedPosition?.id}:${isEditing}:${editRevision}`}
-                                    initialSession={
-                                        isEditing && selectedPosition
-                                            ? {
-                                                  form:
-                                                      getPositionDraft(
-                                                          selectedPosition.id
-                                                      ) ?? selectedPosition,
-                                                  mode:
-                                                      selectedPosition.id < 0
-                                                          ? 'create'
-                                                          : 'edit',
-                                              }
-                                            : undefined
-                                    }
-                                    className={styles.positionForm}
-                                    form={selectedPosition}
-                                    title={
-                                        formState?.mode == 'create'
-                                            ? isGroup
-                                                ? 'New Group'
-                                                : 'New Position'
-                                            : (selectedPosition?.name ??
-                                              'Position')
-                                    }
-                                    saving={saveDrafts.isPending}
-                                    onUpdate={onFormUpdate}
-                                    onSave={() => {
-                                        saveDrafts.mutate()
-                                        return false
-                                    }}
-                                    onCancel={() => {
-                                        discardDrafts()
-                                    }}
-                                    showCreateButton={false}
-                                    onDelete={handleDelete}
-                                    deleteInEditMode
-                                    hideEditButton
-                                    hideSaveDiscard
-                                >
-                                    <List
-                                        title={isGroup ? 'Group' : 'Position'}
-                                    >
-                                        <LongTextRow
-                                            label="Name"
-                                            field="name"
-                                            indicator="required"
-                                            placeholder={
-                                                isGroup
-                                                    ? 'New Group'
-                                                    : 'New Position'
-                                            }
-                                            rows={1}
-                                        />
-                                        {isGroup && (
-                                            <DropdownRow
-                                                label="Type"
-                                                field="type"
-                                                options={groupTypeOptions}
-                                            />
-                                        )}
-                                        {!isGroup && (
-                                            <StepperRow
-                                                label="Seats"
-                                                field="seats"
-                                                min={0}
-                                                nullLabel="Uncapped"
-                                                nullIcon={
-                                                    <FaInfinity aria-hidden="true" />
-                                                }
-                                                setter={(
-                                                    form: Position,
-                                                    value
-                                                ) => ({
-                                                    ...form,
-                                                    seats:
-                                                        value === 0
-                                                            ? null
-                                                            : (value ?? null),
-                                                })}
-                                            />
-                                        )}
-                                        {detailPosition && (
-                                            <GroupMembershipField
-                                                positions={chartPositions}
-                                                position={detailPosition}
-                                            />
-                                        )}
-                                        {!isRoleGroup && (
-                                            <DropdownRow
-                                                label="Role"
-                                                getter={(form: Position) =>
-                                                    form.roleGroupId ?? ''
-                                                }
-                                                setter={(
-                                                    form: Position,
-                                                    value
-                                                ) => ({
-                                                    ...form,
-                                                    roleGroupId:
-                                                        value === ''
-                                                            ? undefined
-                                                            : Number(value),
-                                                })}
-                                                options={[
-                                                    {
-                                                        value: '',
-                                                        label: 'None',
-                                                    },
-                                                    ...chartPositions
-                                                        .filter(
-                                                            ({ type }) =>
-                                                                type ===
-                                                                PositionTypes.ROLE_GROUP
-                                                        )
-                                                        .map(
-                                                            ({ id, name }) => ({
-                                                                value: id,
-                                                                label: name,
-                                                            })
-                                                        ),
-                                                ]}
-                                            />
-                                        )}
-                                    </List>
-                                    {(formState?.mode === 'create' ||
-                                        selectedPosition) &&
-                                        !isGroup &&
-                                        (seats == null || seats > 0) && (
-                                            <OccupantsField
-                                                label="People"
-                                                field="userIds"
-                                                allUsers={knownUsers}
-                                                onAssignUser={
-                                                    rememberAssignedUser
-                                                }
-                                                userSearchQuery={
-                                                    userSearchQuery
-                                                }
-                                                userSearch={userSearch}
-                                                onUserSearch={onUserSearch}
-                                                editing={
-                                                    formState?.mode ===
-                                                        'edit' ||
-                                                    formState?.mode === 'create'
-                                                }
-                                            />
-                                        )}
-                                    {detailPosition && (
-                                        <div>
-                                            <SubordinatesField
-                                                key={detailPosition.id}
-                                                position={detailPosition}
-                                                positions={chartPositions}
-                                                lines={chartLines}
-                                                editing={isEditing}
-                                                disabled={saveDrafts.isPending}
-                                                onAdd={(id) => {
-                                                    if (
-                                                        !isEditing ||
-                                                        saveDrafts.isPending
-                                                    )
-                                                        return
-                                                    if (
-                                                        isGroupType(
-                                                            detailPosition.type
-                                                        )
-                                                    ) {
-                                                        const member =
-                                                            positionById.get(id)
-                                                        if (!member) return
-                                                        const form =
-                                                            reparentPosition(
-                                                                chartPositions,
-                                                                member,
-                                                                detailPosition.id
-                                                            )
-                                                        replacePosition(form)
-                                                    } else {
-                                                        addLine(
-                                                            createLine(
-                                                                {
-                                                                    positionId:
-                                                                        detailPosition.id,
-                                                                    handle: 'bottom',
-                                                                },
-                                                                {
-                                                                    positionId:
-                                                                        id,
-                                                                    handle: 'top',
-                                                                }
-                                                            )
-                                                        )
-                                                    }
-                                                }}
-                                                onRemove={(id) => {
-                                                    if (
-                                                        !isEditing ||
-                                                        saveDrafts.isPending
-                                                    )
-                                                        return
-                                                    if (
-                                                        isGroupType(
-                                                            detailPosition.type
-                                                        )
-                                                    ) {
-                                                        const member =
-                                                            positionById.get(id)
-                                                        if (!member) return
-                                                        const form =
-                                                            reparentPosition(
-                                                                chartPositions,
-                                                                member,
-                                                                undefined
-                                                            )
-                                                        replacePosition(form)
-                                                    } else {
-                                                        const removed = new Set(
-                                                            chartLines.flatMap(
-                                                                (line) => {
-                                                                    const {
-                                                                        target,
-                                                                    } =
-                                                                        lineEndpoints(
-                                                                            line
-                                                                        )
-                                                                    return target.kind ===
-                                                                        'anchorpoint' &&
-                                                                        target.positionId ===
-                                                                            id
-                                                                        ? exclusiveSourceLines(
-                                                                              line,
-                                                                              chartLines,
-                                                                              detailPosition.id
-                                                                          )
-                                                                        : []
-                                                                }
-                                                            )
-                                                        )
-                                                        replaceLines(
-                                                            chartLines.filter(
-                                                                (line) =>
-                                                                    !removed.has(
-                                                                        line.id
-                                                                    )
-                                                            )
-                                                        )
-                                                    }
-                                                }}
-                                            />
-                                        </div>
-                                    )}
-                                    {(formState?.mode === 'create' ||
-                                        selectedPosition) &&
-                                        !isGroup && <PermissionsField />}
-                                </Form>
-                                {detailPosition && !isGroup && (
-                                    <PositionLinesField
-                                        position={detailPosition}
-                                        positions={chartPositions}
-                                        lines={chartLines}
-                                        onSelectLine={(id) => {
-                                            if (saveDrafts.isPending) return
-                                            setSelectedLinePoint(null)
-                                            setSelectedLineId(id)
-                                            setSelectedPosition(null)
-                                            setFormState(null)
-                                            setShowPositionDetails(false)
-                                        }}
-                                    />
-                                )}
-                                {detailPosition && (
-                                    <List
-                                        title="Data model"
-                                        disclaimer="Cool text that I want to display here. That I need to actually make a component."
-                                    >
-                                        {Object.entries({
-                                            ID: detailPosition.id,
-                                            Name: detailPosition.name,
-                                            Type: `${positionTypeLabels[detailPosition.type]} (${detailPosition.type})`,
-                                            X: detailPosition.coordinates
-                                                ? Math.round(
-                                                      detailPosition.coordinates
-                                                          .x
-                                                  )
-                                                : '0 (canvas origin)',
-                                            Y: detailPosition.coordinates
-                                                ? Math.round(
-                                                      detailPosition.coordinates
-                                                          .y
-                                                  )
-                                                : '0 (canvas origin)',
-                                            Seats:
-                                                detailPosition.seats ?? 'null',
-                                            'User IDs':
-                                                detailPosition.userIds.join(
-                                                    ', '
-                                                ) || 'None',
-                                            Permissions:
-                                                detailPosition.permissions
-                                                    .map(
-                                                        ({ id, name }) =>
-                                                            `${name} (${id})`
-                                                    )
-                                                    .join(', ') || 'None',
-                                            'Parent group':
-                                                detailPosition.parentGroupId ??
-                                                'None',
-                                            'Line IDs':
-                                                chartLines
-                                                    .filter((line) =>
-                                                        line.points.some(
-                                                            (point) =>
-                                                                point.kind ===
-                                                                    'anchorpoint' &&
-                                                                point.positionId ===
-                                                                    detailPosition.id
-                                                        )
-                                                    )
-                                                    .map(({ id }) => id)
-                                                    .join(', ') || 'None',
-                                        }).map(([label, value]) => (
-                                            <ListRow
-                                                key={label}
-                                                label={label}
-                                                value={value}
-                                            />
-                                        ))}
-                                    </List>
-                                )}
-                            </div>
-                        </>
-                    }
+                    sidebarBody={renderSidebarBody()}
                 >
-                    <ChartCanvas
-                        onMoveLinePoints={moveLinePoints}
-                        onPasteSelection={pasteSelection}
-                        onCutSelection={(ids) => {
-                            deletePositions(ids)
-                            setSelectedPosition(null)
-                            setSelectedLineId(null)
-                            setSelectedLinePoint(null)
-                            setFormState(null)
-                            setShowPositionDetails(false)
-                        }}
-                        showHitboxes={showHitboxes}
-                        directionChevrons={directionChevrons}
-                        pointCoordinates={linePointCoordinates}
-                        onRemovePoint={(lineId, pointId, targetPointId) => {
-                            if (!isEditing || saveDrafts.isPending) return
-                            const line = chartLines.find(
-                                ({ id }) => id === lineId
-                            )
-                            const point = line?.points.find(
-                                ({ id }) => id === pointId
-                            )
-                            if (!line || !point || point.kind === 'anchorpoint')
-                                throw new Error(
-                                    'The dragged point is not removable.'
-                                )
-                            if (point.kind === 'branchpoint')
-                                removeBranchPoint(pointId, targetPointId)
-                            else
-                                changeLine({
-                                    ...line,
-                                    points: line.points.filter(
-                                        ({ id }) => id !== pointId
-                                    ),
-                                })
-                        }}
-                        branchPoints={chartBranchPoints}
-                        onChangeBranchPoint={(point) => {
-                            if (!isEditing || saveDrafts.isPending) return
-                            changeBranchPoint(point)
-                        }}
-                        onBranch={(lineId, pointId, targetId, handle) => {
-                            if (!isEditing || saveDrafts.isPending) return
-                            const parent = chartLines.find(
-                                ({ id }) => id === lineId
-                            )
-                            if (
-                                !parent?.points.some(
-                                    (point) =>
-                                        point.id === pointId &&
-                                        point.kind === 'branchpoint'
-                                ) ||
-                                !chartPositions.some(
-                                    ({ id }) => id === targetId
-                                )
-                            ) {
-                                console.error(
-                                    'Cannot create child line: missing branchpoint or target.'
-                                )
-                                alert(
-                                    'The branchpoint or target node is no longer available.'
-                                )
-                                return
-                            }
-                            const result = splitBranch(
-                                chartLines,
-                                lineId,
-                                pointId,
-                                {
-                                    positionId: targetId,
-                                    handle,
-                                }
-                            )
-                            replaceLines(result.lines)
-                            setSelectedLineId(result.child.id)
-                        }}
-                        onMergeBranch={(lineId, pointId, targetPointId) => {
-                            if (!isEditing || saveDrafts.isPending) return
-                            try {
-                                const result = mergeBranch(
-                                    chartLines,
-                                    lineId,
-                                    pointId,
-                                    targetPointId
-                                )
-                                replaceLines(result.lines)
-                                setSelectedLineId(result.child.id)
-                            } catch (error) {
-                                console.error('Failed to connect branch', error)
-                                alert(
-                                    `The branch could not be connected. ${parseErrorMessage(error)}`
-                                )
-                            }
-                        }}
-                        onPointCoordinates={reportLinePointCoordinates}
-                        controlsRef={chartControls}
-                        editControls={{
-                            isEditing,
-                            isDirty:
-                                (changedDrafts.length > 0 ||
-                                    [...deletedPositionIds].some(
-                                        (id) => id > 0
-                                    ) ||
-                                    linesDirty) &&
-                                changedDrafts.every(
-                                    ({ invalid }) => !invalid
-                                ) &&
-                                linesValid,
-                            disabled:
-                                saveDrafts.isPending ||
-                                isLoading ||
-                                !!loadError,
-                            onEdit: () => {
-                                if (
-                                    saveDrafts.isPending ||
-                                    isLoading ||
-                                    loadError
-                                )
-                                    return
-                                startEditing()
-                                if (selectedPosition)
-                                    setShowPositionDetails(true)
-                            },
-                            onSave: () => saveDrafts.mutate(),
-                            onDiscard: discardDrafts,
-                        }}
-                        positions={chartPositions}
-                        lines={renderedLines}
-                        onChangeLine={changeLine}
-                        selectedLineId={selectedLineId ?? undefined}
-                        selectedPointId={selectedLinePoint?.pointId}
-                        onSelectLine={(id) => {
-                            if (saveDrafts.isPending) return
-                            setSelectedLinePoint(null)
-                            setSelectedLineId(id)
-                            if (id) {
-                                setSelectedPosition(null)
-                                setFormState(null)
-                                setShowPositionDetails(false)
-                            }
-                        }}
-                        onSelectPoint={(lineId, pointId) => {
-                            if (saveDrafts.isPending) return
-                            setSelectedLineId(lineId)
-                            setSelectedLinePoint({ lineId, pointId })
-                            setSelectedPosition(null)
-                            setFormState(null)
-                            setShowPositionDetails(false)
-                        }}
-                        onConnectPositions={(sourceId, targetId, handles) => {
-                            if (
-                                !isEditing ||
-                                saveDrafts.isPending ||
-                                !canConnectPositions(
-                                    chartPositions,
-                                    sourceId,
-                                    targetId
-                                )
-                            )
-                                return
-                            const line = createLine(
-                                {
-                                    positionId: sourceId,
-                                    handle: handles?.sourceHandle ?? 'bottom',
-                                },
-                                {
-                                    positionId: targetId,
-                                    handle: handles?.targetHandle ?? 'top',
-                                }
-                            )
-                            addLine(line)
-                            setSelectedLineId(line.id)
-                            setSelectedPosition(null)
-                            setFormState(null)
-                            setShowPositionDetails(false)
-                        }}
-                        onGroupBoundsChange={resizeGroups}
-                        onCoordinatesChange={movePosition}
-                        onPointGroupsChange={changePointGroups}
-                        onRegroup={(id, parentGroupId, coordinates) => {
-                            if (!isEditing || saveDrafts.isPending) return
-                            const position =
-                                getPositionDraft(id) ?? positionById.get(id)
-                            if (!position) return
-                            const next = {
-                                ...position,
-                                parentGroupId,
-                                coordinates,
-                            }
-                            replacePosition(next)
-                            if (selectedPosition?.id === id)
-                                formControls.current?.update(next)
-                        }}
-                        users={knownUsers}
-                        renderTooltip={positionTooltip}
-                        renderLineTooltip={lineTooltip}
-                        deletingLineIds={deletingLineIds}
-                        roleMemberIds={roleMemberIds}
-                        onSelectionChange={setCanvasSelection}
-                        renderPointTooltip={pointTooltip}
-                        drawingBranchPointId={drawingBranchPointId}
-                        onBranchDrawn={(completed) => {
-                            const line = chartLines.find(({ points }) =>
-                                points.some(
-                                    ({ id, kind }) =>
-                                        id === drawingBranchPointId &&
-                                        kind === 'branchpoint'
-                                )
-                            )
-                            if (
-                                !completed &&
-                                revertOnCancel &&
-                                line &&
-                                drawingBranchPointId
-                            ) {
-                                const result = convertLinePoint(
-                                    line,
-                                    drawingBranchPointId,
-                                    'waypoint',
-                                    chartBranchPoints
-                                )
-                                applyLine(result.line, result.branchPoints)
-                            }
-                            setDrawingBranchPointId(null)
-                            setRevertOnCancel(false)
-                        }}
-                        placingPointLineId={
-                            placingPoint ? selectedLineId : null
-                        }
-                        onPointPlaced={() => setPlacingPointLineId(null)}
-                        selectedPositionId={selectedPosition?.id}
-                        onSelectPosition={(position) => {
-                            if (handleSelectItem(position))
-                                setShowPositionDetails(position !== null)
-                        }}
-                        isLoading={isLoading}
-                        error={
-                            loadError?.message ??
-                            (assignedUsersError
-                                ? `Assigned members could not be loaded. ${parseErrorMessage(assignedUsersError)}`
-                                : null)
-                        }
-                    />
+                    {renderChart()}
                     <div ref={setModalHost} className={styles.modalHost} />
                 </Panel>
             </ChartModalHostContext.Provider>

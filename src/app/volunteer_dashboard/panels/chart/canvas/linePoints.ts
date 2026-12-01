@@ -6,6 +6,57 @@ export interface Point {
     y: number
 }
 
+interface HandleRect {
+    id?: string | null
+    x: number
+    y: number
+    width: number
+    height: number
+}
+
+// Structural subset of React Flow's InternalNode; keeps this module free of
+// library type imports.
+export interface AnchorHandleNode {
+    internals: {
+        positionAbsolute: Point
+        handleBounds?: {
+            source: HandleRect[] | null
+            target: HandleRect[] | null
+        } | null
+    }
+}
+
+// The flow coordinates of a position's connection handle.
+export function anchorHandleCoordinates(
+    internal: AnchorHandleNode | undefined,
+    handleId: string
+): Point | undefined {
+    const bounds = internal?.internals.handleBounds
+    const handle = [...(bounds?.source ?? []), ...(bounds?.target ?? [])].find(
+        ({ id }) => id === handleId
+    )
+    if (!internal || !handle) return undefined
+    const { x, y } = internal.internals.positionAbsolute
+    return {
+        x:
+            x +
+            handle.x +
+            (handleId === 'left'
+                ? 0
+                : handleId === 'right'
+                  ? handle.width
+                  : handle.width / 2),
+        y:
+            y +
+            handle.y +
+            (handleId === 'top'
+                ? 0
+                : handleId === 'bottom'
+                  ? handle.height
+                  : handle.height / 2),
+    }
+}
+
 export function lineVertices(
     line: Line,
     source: Point,

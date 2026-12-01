@@ -3,7 +3,8 @@ import {
     ORG_CHART_VERSION,
     type ChartDocument,
 } from '../domain/chart.types'
-import { validateChartDocument } from './chart.validation'
+import { fromApiChartDocument, toApiChartDocument } from './chart.serialization'
+import { validateStoredChartDocument } from './chart.validation'
 import { FetchError } from '@/models'
 import { useAuth, useFetch } from '@/util/hooks'
 import { z } from 'zod'
@@ -68,13 +69,19 @@ export function useOrgChartQueries() {
                 `Org chart file could not be downloaded (${res.status})`,
                 res.status
             )
-        return validateChartDocument(await res.json())
+        return fromApiChartDocument(
+            validateStoredChartDocument(await res.json())
+        )
     }
 
     return {
         ready,
         getOrgChart,
         saveOrgChart: (document: ChartDocument) =>
-            onPut('/orgChart', document, zOrgChartUploadResponse),
+            onPut(
+                '/orgChart',
+                toApiChartDocument(document),
+                zOrgChartUploadResponse
+            ),
     }
 }

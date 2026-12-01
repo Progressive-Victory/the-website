@@ -77,6 +77,36 @@ function sharedSnapDelta(
     return { x: snap(x + width / 2), y: snap(y + height / 2) }
 }
 
+function snappedNodePosition(
+    node: Node,
+    origin: { x: number; y: number },
+    parent?: Node
+): { x: number; y: number } {
+    const width = node.measured?.width ?? Number(node.style?.width ?? 0)
+    const height = node.measured?.height ?? Number(node.style?.height ?? 0)
+    const grid = gridFor(node)
+    const body = parent ? groupBody(parent) : undefined
+    const snapAxis = (
+        value: number,
+        offset: number,
+        size: number,
+        start?: number,
+        extent?: number
+    ) => {
+        const snapped =
+            Math.round((offset + value + size / 2) / grid) * grid -
+            offset -
+            size / 2
+        return start === undefined || extent === undefined
+            ? snapped
+            : clampToBody(snapped, size, start, extent)
+    }
+    return {
+        x: snapAxis(node.position.x, origin.x, width, body?.x, body?.width),
+        y: snapAxis(node.position.y, origin.y, height, body?.y, body?.height),
+    }
+}
+
 export function snapNodeCenters(
     nodes: Node[],
     movedIds: ReadonlySet<string>
@@ -121,42 +151,7 @@ export function snapNodeCenters(
         let next = node
         if (movedIds.has(node.id)) {
             const origin = parent ? absolutePosition(parent) : { x: 0, y: 0 }
-            const width = node.measured?.width ?? Number(node.style?.width ?? 0)
-            const height =
-                node.measured?.height ?? Number(node.style?.height ?? 0)
-            const grid = gridFor(node)
-            const body = parent ? groupBody(parent) : undefined
-            const snapAxis = (
-                value: number,
-                offset: number,
-                size: number,
-                start?: number,
-                extent?: number
-            ) => {
-                const snapped =
-                    Math.round((offset + value + size / 2) / grid) * grid -
-                    offset -
-                    size / 2
-                return start === undefined || extent === undefined
-                    ? snapped
-                    : clampToBody(snapped, size, start, extent)
-            }
-            const position = {
-                x: snapAxis(
-                    node.position.x,
-                    origin.x,
-                    width,
-                    body?.x,
-                    body?.width
-                ),
-                y: snapAxis(
-                    node.position.y,
-                    origin.y,
-                    height,
-                    body?.y,
-                    body?.height
-                ),
-            }
+            const position = snappedNodePosition(node, origin, parent)
             if (
                 position.x !== node.position.x ||
                 position.y !== node.position.y
