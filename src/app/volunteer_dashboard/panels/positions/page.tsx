@@ -57,7 +57,6 @@ import {
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { FaInfinity } from 'react-icons/fa'
 import { FaRegPenToSquare } from 'react-icons/fa6'
-import { useMediaQuery } from 'usehooks-ts'
 
 const blankPosition: Position = {
     id: -1,
@@ -78,7 +77,6 @@ export default function Page() {
     )
     const [formState, setFormState] = useState<FormState<Position> | null>(null)
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
 
     const positionHierarchy = useQuery({
         queryKey: ['positionHierarchy'],
@@ -115,7 +113,7 @@ export default function Page() {
 
     const groupedChildIds = new Set(
         allPositions
-            .filter((p) => p.type === PositionTypes.GROUP)
+            .filter((p) => p.type !== PositionTypes.POSITION)
             .flatMap((p) => p.childRelationships.map((rel) => rel.id))
     )
 
@@ -141,7 +139,7 @@ export default function Page() {
     )
 
     const handleSelectItem = (value: Position): boolean => {
-        if (value.id === selectedPosition?.id) return false
+        if (value.id === selectedPosition?.id) return true
 
         if (formState?.dirty) {
             const proceed = confirm(
@@ -276,7 +274,7 @@ export default function Page() {
                 largeTitle
                 sidebarWidth="24rem"
                 sidebarClassName={styles.sidebarBg}
-                sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                sidebarMobileVisible={sidebarMobileVisible}
                 label="Positions"
                 showScrollbar={false}
                 sidebarList={{
@@ -286,7 +284,10 @@ export default function Page() {
                 prominentHeaderButton={{
                     icon: <FaRegPenToSquare size={20} />,
                     label: 'Create Position',
-                    onClick: () => formControls.current?.create(),
+                    onClick: () => {
+                        formControls.current?.create()
+                        setSidebarMobileVisible(false)
+                    },
                 }}
                 sidebarBody={
                     <SidebarBody<Position>
@@ -299,12 +300,12 @@ export default function Page() {
                             label: position.name,
                             subtitle: positionTypeLabels[position.type],
                             tagCount:
-                                position.type === PositionTypes.GROUP
+                                position.type !== PositionTypes.POSITION
                                     ? undefined
                                     : (position.seats ??
                                       position.userIds.length),
                             buttonType:
-                                position.type === PositionTypes.GROUP
+                                position.type !== PositionTypes.POSITION
                                     ? 'group'
                                     : 'default',
                             children: position.childRelationships
@@ -315,7 +316,7 @@ export default function Page() {
                             onClick: (event) => {
                                 event.preventDefault()
                                 const selected = handleSelectItem(position)
-                                if (selected && !isDesktop) {
+                                if (selected) {
                                     setSidebarMobileVisible(false)
                                 }
                             },
@@ -326,11 +327,12 @@ export default function Page() {
                 <div className={styles.detailPane}>
                     <MobileSidebarBackButton
                         label="Positions"
-                        sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                        sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                     />
                     <Form<Position>
                         key={selectedPosition?.id}
+                        className={styles.positionForm}
                         form={selectedPosition}
                         title={
                             formState?.mode == 'create'
@@ -344,6 +346,7 @@ export default function Page() {
                         showCreateButton={false}
                         controlsRef={formControls}
                         onDelete={handleDelete}
+                        deleteInEditMode
                     >
                         <List title="Details">
                             <TextRow

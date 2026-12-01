@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 export interface SidebarBodyItemConfig<T> {
     key: string | number
     label: string
+    labelClassName?: string
     labelPill?: string
     ariaLabel?: string
     subtitle?: string
@@ -25,6 +26,8 @@ export interface SidebarBodyItemConfig<T> {
     buttonType?: NavigationButtonType
     children?: T[]
     onClick: (event: React.MouseEvent) => void
+    draggable?: boolean
+    onDragStart?: React.DragEventHandler<HTMLAnchorElement>
 }
 
 export interface SidebarBodyProps<T> {
@@ -94,6 +97,7 @@ export function SidebarBody<T>({
                 active={selectedKey === config.key}
                 href={config.href}
                 label={config.label}
+                classNames={{ label: config.labelClassName }}
                 labelPill={config.labelPill}
                 ariaLabel={config.ariaLabel}
                 subtitle={config.subtitle}
@@ -116,6 +120,8 @@ export function SidebarBody<T>({
                     (child) => renderItem(child).key === selectedKey
                 )}
                 onClick={config.onClick}
+                draggable={config.draggable}
+                onDragStart={config.onDragStart}
                 showIndicator={false}
                 className={cn(
                     styles.sidebarNavigationButton,
