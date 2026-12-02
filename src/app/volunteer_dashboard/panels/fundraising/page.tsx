@@ -32,6 +32,29 @@ import { useEffect, useRef, useState } from 'react'
 import { FaDollarSign, FaMoneyCheckDollar, FaMoneyBills } from 'react-icons/fa6'
 import { FiCheck } from 'react-icons/fi'
 
+function LoadError({
+    message,
+    onRetry,
+}: {
+    message: string | null
+    onRetry: () => void
+}) {
+    if (!message) return null
+
+    return (
+        <div role="alert" className={styles.loadError}>
+            <span>{message}</span>
+            <button
+                type="button"
+                className={styles.retryButton}
+                onClick={onRetry}
+            >
+                Retry
+            </button>
+        </div>
+    )
+}
+
 export default function Page() {
     const [dateRangeOverlayMaxHeight, setDateRangeOverlayMaxHeight] =
         useState<number>()
@@ -63,6 +86,10 @@ export default function Page() {
         recurringDollarsChange,
         validGranularityModes,
         chartPoints,
+        chartLoadError,
+        retryFailedChartBuckets,
+        statsLoadError,
+        retryStats,
         chartViewOverrideActive,
         allTimeFirst,
         isXToDateSpanOptionRelevant,
@@ -608,6 +635,10 @@ export default function Page() {
                             </div>
 
                             <div className={styles.metricGrid}>
+                                <LoadError
+                                    message={statsLoadError}
+                                    onRetry={retryStats}
+                                />
                                 <DashboardWidget
                                     title="Recurring"
                                     value={formatCurrency(
@@ -688,6 +719,10 @@ export default function Page() {
                                 />
                             </div>
 
+                            <LoadError
+                                message={chartLoadError}
+                                onRetry={retryFailedChartBuckets}
+                            />
                             {renderChart()}
 
                             <ProgressBar

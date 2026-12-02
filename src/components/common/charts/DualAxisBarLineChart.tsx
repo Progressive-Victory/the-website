@@ -32,6 +32,8 @@ export interface ChartPoint {
     primaryBarValue: number
     secondaryBarValue: number
     lineValue: number
+    // The period's data failed to load, so its values are placeholders.
+    unavailable?: boolean
 }
 
 interface DualAxisBarLineChartSeriesLabels {
@@ -106,6 +108,7 @@ const COLOR_YEAR_DIVIDER = 'rgba(15, 23, 42, 0.32)'
 const COLOR_YEAR_LABEL_BG = 'rgba(15, 23, 42, 0.06)'
 const COLOR_YEAR_LABEL = 'rgba(15, 23, 42, 0.55)'
 const COLOR_HOVER_BAND = 'rgba(107, 68, 197, 0.08)'
+const COLOR_UNAVAILABLE_BAND = 'rgba(239, 68, 68, 0.1)'
 const COLOR_DRAG_BAND = 'rgba(14, 165, 233, 0.16)'
 const COLOR_DRAG_BAND_EDGE = 'rgba(2, 132, 199, 0.6)'
 
@@ -457,6 +460,18 @@ export function Chart({
         }
 
         const drawBands = () => {
+            ctx.fillStyle = COLOR_UNAVAILABLE_BAND
+            for (let i = 0; i < points.length; i += 1) {
+                if (!points[i].unavailable) continue
+                const cx = getColumnCenter(g, i, points.length)
+                ctx.fillRect(
+                    cx - g.columnWidth / 2,
+                    g.plotTop,
+                    g.columnWidth,
+                    g.plotHeight
+                )
+            }
+
             if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < points.length) {
                 const cx = getColumnCenter(g, hoverIdx, points.length)
                 const bandW = g.columnWidth
@@ -665,6 +680,7 @@ export function Chart({
                 ctx.stroke()
 
                 for (let i = 0; i < linePts.length; i += 1) {
+                    if (points[i].unavailable) continue
                     const pt = linePts[i]
                     const r = i === hoverIdx ? 4.5 : 3.2
                     ctx.beginPath()
@@ -1029,33 +1045,44 @@ export function Chart({
                 <div className={styles.tooltipLabel}>
                     {hoverPoint.fullLabel}
                 </div>
-                <div className={styles.tooltipRow}>
-                    <span
-                        className={styles.tooltipDot}
-                        style={{ background: palette.primaryBar }}
-                        aria-hidden="true"
-                    />
-                    {labels.primaryBar}:{' '}
-                    {tooltipFormatPrimary(hoverPoint.primaryBarValue)}
-                </div>
-                <div className={styles.tooltipRow}>
-                    <span
-                        className={styles.tooltipDot}
-                        style={{ background: palette.secondaryBar }}
-                        aria-hidden="true"
-                    />
-                    {labels.secondaryBar}:{' '}
-                    {tooltipFormatSecondary(hoverPoint.secondaryBarValue)}
-                </div>
-                {showLine && (
+                {hoverPoint.unavailable ? (
                     <div className={styles.tooltipRow}>
-                        <span
-                            className={styles.tooltipDot}
-                            style={{ background: palette.line }}
-                            aria-hidden="true"
-                        />
-                        {labels.line}: {tooltipFormatLine(hoverPoint.lineValue)}
+                        Couldn&apos;t load this period
                     </div>
+                ) : (
+                    <>
+                        <div className={styles.tooltipRow}>
+                            <span
+                                className={styles.tooltipDot}
+                                style={{ background: palette.primaryBar }}
+                                aria-hidden="true"
+                            />
+                            {labels.primaryBar}:{' '}
+                            {tooltipFormatPrimary(hoverPoint.primaryBarValue)}
+                        </div>
+                        <div className={styles.tooltipRow}>
+                            <span
+                                className={styles.tooltipDot}
+                                style={{ background: palette.secondaryBar }}
+                                aria-hidden="true"
+                            />
+                            {labels.secondaryBar}:{' '}
+                            {tooltipFormatSecondary(
+                                hoverPoint.secondaryBarValue
+                            )}
+                        </div>
+                        {showLine && (
+                            <div className={styles.tooltipRow}>
+                                <span
+                                    className={styles.tooltipDot}
+                                    style={{ background: palette.line }}
+                                    aria-hidden="true"
+                                />
+                                {labels.line}:{' '}
+                                {tooltipFormatLine(hoverPoint.lineValue)}
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         )
@@ -1099,9 +1126,21 @@ export function Chart({
                 {points.map((p) => (
                     <tr key={p.key}>
                         <th scope="row">{p.fullLabel}</th>
-                        <td>{tooltipFormatPrimary(p.primaryBarValue)}</td>
-                        <td>{tooltipFormatSecondary(p.secondaryBarValue)}</td>
-                        <td>{tooltipFormatLine(p.lineValue)}</td>
+                        {p.unavailable ? (
+                            <td colSpan={3}>Unavailable</td>
+                        ) : (
+                            <>
+                                <td>
+                                    {tooltipFormatPrimary(p.primaryBarValue)}
+                                </td>
+                                <td>
+                                    {tooltipFormatSecondary(
+                                        p.secondaryBarValue
+                                    )}
+                                </td>
+                                <td>{tooltipFormatLine(p.lineValue)}</td>
+                            </>
+                        )}
                     </tr>
                 ))}
             </tbody>

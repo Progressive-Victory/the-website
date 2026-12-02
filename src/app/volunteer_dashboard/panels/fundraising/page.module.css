@@ -292,6 +292,43 @@
     gap: 0.75rem;
 }
 
+.loadError {
+    grid-column: 1 / -1;
+    margin: 0.75rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 0.6rem;
+    background: rgba(239, 68, 68, 0.06);
+    color: #b91c1c;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    .metricGrid > & {
+        margin: 0;
+    }
+}
+
+.retryButton {
+    flex-shrink: 0;
+    border: 1px solid rgba(185, 28, 28, 0.35);
+    border-radius: 0.48rem;
+    background: white;
+    color: #b91c1c;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.26rem 0.6rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background-color: rgba(239, 68, 68, 0.1);
+    }
+}
+
 .metricChangePositive {
     color: #7fb800;
 }

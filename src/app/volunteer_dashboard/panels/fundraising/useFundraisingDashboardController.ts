@@ -14,6 +14,7 @@ import {
     type ChartGranularityMode,
 } from '@/components/common/charts/timeBuckets'
 import { useActblueQueries } from '@/queries'
+import { parseErrorMessage } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { zActBlueDonationPacket } from 'pv-contracts/data'
@@ -356,7 +357,8 @@ export function useFundraisingDashboardController() {
 
     const chartPoints = useMemo<ChartPoint[]>(() => {
         return chartBuckets.map((bucket, idx) => {
-            const data = chartBucketQueries[idx]?.data
+            const query = chartBucketQueries[idx]
+            const data = query?.data
 
             return {
                 key: bucket.key,
@@ -369,9 +371,29 @@ export function useFundraisingDashboardController() {
                 primaryBarValue: data?.oneTimeDollarsRaised ?? 0,
                 secondaryBarValue: data?.recurringDollarsRaised ?? 0,
                 lineValue: data?.totalContributionCount ?? 0,
+                unavailable: data == null && query?.isError,
             }
         })
     }, [chartBuckets, chartBucketQueries])
+
+    const failedChartBucketCount = chartPoints.filter(
+        (point) => point.unavailable
+    ).length
+    const chartLoadError =
+        failedChartBucketCount > 0
+            ? `${failedChartBucketCount} of ${chartPoints.length} chart periods couldn't load and are shaded red.`
+            : null
+
+    const retryFailedChartBuckets = () => {
+        for (const query of chartBucketQueries) {
+            if (query.isError) void query.refetch()
+        }
+    }
+
+    const statsLoadError = statsQuery.isError
+        ? `Couldn't load fundraising totals: ${parseErrorMessage(statsQuery.error)}`
+        : null
+    const retryStats = () => void statsQuery.refetch()
 
     useEffect(() => {
         if (!validGranularityModes.includes(granularityMode)) {
@@ -467,6 +489,10 @@ export function useFundraisingDashboardController() {
         recurringDollarsChange,
         validGranularityModes,
         chartPoints,
+        chartLoadError,
+        retryFailedChartBuckets,
+        statsLoadError,
+        retryStats,
         chartViewOverrideActive,
         allTimeFirst,
         isXToDateSpanOptionRelevant,
