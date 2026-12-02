@@ -675,15 +675,14 @@ export default function Page() {
                                                     styles.dateFilterLabel
                                                 }
                                             >
-                                                Date Range
                                                 <span
                                                     className={
                                                         styles.timeZoneNote
                                                     }
                                                 >
-                                                    {' '}
-                                                    · Eastern Time
+                                                    Eastern Time ·{' '}
                                                 </span>
+                                                Date Range
                                             </label>
 
                                             <DropdownButton
