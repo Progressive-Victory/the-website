@@ -40,6 +40,13 @@
     color: rgba(15, 23, 42, 0.58);
 }
 
+.timeZoneNote {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: rgba(15, 23, 42, 0.45);
+}
+
 .customDateRangeBox {
     --presetColMin: 12.5rem;
     --presetColMax: 14rem;

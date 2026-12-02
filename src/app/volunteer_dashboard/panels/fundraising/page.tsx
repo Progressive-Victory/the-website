@@ -4,6 +4,7 @@ import { HoverTooltip } from './HoverTooltip'
 import {
     CHART_GRANULARITY_LABELS,
     PRESETS,
+    endOfDay,
     formatCount,
     formatCountAxis,
     formatCurrency,
@@ -12,6 +13,7 @@ import {
     getResolvedPresetRange,
     getXToDatePeriodName,
     inferPresetFromRange,
+    startOfDay,
     type PeriodComparison,
 } from './fundraising.helpers'
 import styles from './page.module.css'
@@ -30,7 +32,7 @@ import { NavigationButton } from '@/components/common/navigation_stack/navigatio
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { PermissionIds } from '@/models'
-import { cn } from '@/util'
+import { cn, toBrowserWallClock } from '@/util'
 import { useEffect, useRef, useState } from 'react'
 import { FaMinus, FaPlus } from 'react-icons/fa'
 import { FaDollarSign, FaMoneyCheckDollar, FaMoneyBills } from 'react-icons/fa6'
@@ -319,12 +321,21 @@ export default function Page() {
                     </div>
 
                     <DateRangePicker
-                        startDate={draftStartDate}
-                        endDate={draftEndDate}
+                        startDate={
+                            draftStartDate && toBrowserWallClock(draftStartDate)
+                        }
+                        endDate={
+                            draftEndDate && toBrowserWallClock(draftEndDate)
+                        }
                         onRangeChange={(
-                            nextStartDate: Date | null,
-                            nextEndDate: Date | null
+                            pickedStart: Date | null,
+                            pickedEnd: Date | null
                         ) => {
+                            // The picker works in the browser's zone; keep the
+                            // picked calendar days, in the reporting zone.
+                            const nextStartDate =
+                                pickedStart && startOfDay(pickedStart)
+                            const nextEndDate = pickedEnd && endOfDay(pickedEnd)
                             setDraftStartDate(nextStartDate)
                             setDraftEndDate(nextEndDate)
                             setDraftPreset(
@@ -665,6 +676,14 @@ export default function Page() {
                                                 }
                                             >
                                                 Date Range
+                                                <span
+                                                    className={
+                                                        styles.timeZoneNote
+                                                    }
+                                                >
+                                                    {' '}
+                                                    · Eastern Time
+                                                </span>
                                             </label>
 
                                             <DropdownButton

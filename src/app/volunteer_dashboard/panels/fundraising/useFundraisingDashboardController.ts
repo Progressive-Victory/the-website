@@ -18,7 +18,7 @@ import {
     type ChartGranularityMode,
 } from '@/components/common/charts/timeBuckets'
 import { useActblueQueries } from '@/queries'
-import { parseErrorMessage } from '@/util'
+import { inReportingZone, parseErrorMessage } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { zActBlueDonationPacket } from 'pv-contracts/data'
@@ -231,7 +231,7 @@ export function useFundraisingDashboardController() {
     const allTimeFirst = useMemo(() => {
         const first = earliestContributionQuery.data?.data?.[0]?.paidAt
         if (!first) return undefined
-        const d = first instanceof Date ? first : new Date(first)
+        const d = first instanceof Date ? first : inReportingZone(first)
         return Number.isNaN(d.getTime()) ? undefined : d
     }, [earliestContributionQuery.data])
 
