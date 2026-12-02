@@ -89,28 +89,23 @@
     pointer-events: none;
 }
 
-.skeleton {
+/* More specific than the shared skeleton bar so it fills the plot area. */
+.canvasWrap > .skeleton {
     position: absolute;
-    display: flex;
-    align-items: flex-end;
+    display: block;
+    max-width: none;
+    border-radius: 0;
     pointer-events: none;
-}
-
-/* One day column: two thin bars side by side, like the grouped day view. */
-.skeletonDay {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 2px;
-}
-
-.skeletonBar {
-    width: 30%;
-    max-width: 0.4rem;
-    border-radius: 2px 2px 0 0;
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    /* Solid versions of the shared skeleton shades (as they look on white),
+       so grid lines don't show through the bars. */
+    background-image: linear-gradient(
+        90deg,
+        #eeeff0 0%,
+        #e0e1e3 50%,
+        #eeeff0 100%
+    );
 }
 
 .tooltip {

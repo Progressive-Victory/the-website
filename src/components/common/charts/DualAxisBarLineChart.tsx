@@ -152,31 +152,31 @@ const SKELETON_DAYS = Array.from({ length: 30 }, (_, day) => ({
     recurring: 30 + ((day * 53) % 41),
 }))
 
+// The bar shapes as an SVG mask, so the whole plot is one skeleton element
+// with one continuous shimmer, cut into bars.
+const SKELETON_BAR_MASK = (() => {
+    const bars = SKELETON_DAYS.flatMap(({ oneTime, recurring }, day) => [
+        `<rect x="${day * 10 + 1.5}" y="${100 - oneTime}" width="3" height="${oneTime}"/>`,
+        `<rect x="${day * 10 + 5.5}" y="${100 - recurring}" width="3" height="${recurring}"/>`,
+    ]).join('')
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" preserveAspectRatio="none">${bars}</svg>`
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+})()
+
 function ChartSkeleton({ geometry }: { geometry: PlotGeometry }) {
     return (
         <div
-            className={styles.skeleton}
+            className={cn(skeleton.bar, styles.skeleton)}
             style={{
                 left: geometry.plotLeft,
                 top: geometry.plotTop,
                 width: geometry.plotWidth,
                 height: geometry.plotHeight,
+                maskImage: SKELETON_BAR_MASK,
+                WebkitMaskImage: SKELETON_BAR_MASK,
             }}
             aria-hidden="true"
-        >
-            {SKELETON_DAYS.map(({ oneTime, recurring }, i) => (
-                <span key={i} className={styles.skeletonDay}>
-                    <span
-                        className={cn(skeleton.bar, styles.skeletonBar)}
-                        style={{ height: `${oneTime}%` }}
-                    />
-                    <span
-                        className={cn(skeleton.bar, styles.skeletonBar)}
-                        style={{ height: `${recurring}%` }}
-                    />
-                </span>
-            ))}
-        </div>
+        />
     )
 }
 
