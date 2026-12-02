@@ -69,7 +69,7 @@ describe('getComparisonRange', () => {
         })
     })
 
-    it('compares week to date with the same full days last week', () => {
+    it('compares week to date with the same weekdays one month earlier', () => {
         expect(
             getComparisonRange(
                 'Week To Date',
@@ -77,8 +77,8 @@ describe('getComparisonRange', () => {
                 endOfDay(at(2026, 12, 2))
             )
         ).toEqual({
-            start: at(2026, 11, 23),
-            end: at(2026, 11, 25, 23, 59, 59),
+            start: at(2026, 11, 2),
+            end: at(2026, 11, 4, 23, 59, 59),
         })
     })
 
