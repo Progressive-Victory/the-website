@@ -1,4 +1,8 @@
 import {
+    buildPeriodComparison,
+    formatComparisonLabel,
+    getComparisonChange,
+    getComparisonRange,
     getExtendedEndForXToDatePreset,
     getPercentage,
     getPresetRange,
@@ -28,25 +32,6 @@ type ChartBarDisplayMode = 'grouped' | 'stacked'
 const membershipCountSearch: MembershipSearchRequest = {
     limit: 1,
     isMember: true,
-}
-
-function getPreviousEquivalentRange(start: Date, end: Date) {
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-        return null
-    }
-
-    const durationMs = end.getTime() - start.getTime()
-    if (!Number.isFinite(durationMs) || durationMs < 0) {
-        return null
-    }
-
-    const previousEnd = new Date(start.getTime() - 1000)
-    const previousStart = new Date(previousEnd.getTime() - durationMs)
-
-    return {
-        start: previousStart,
-        end: previousEnd,
-    }
 }
 
 function isSameLocalDay(a: Date, b: Date): boolean {
@@ -163,11 +148,11 @@ export function useFundraisingDashboardController() {
         enabled: actblueQueries.ready,
     })
 
-    const previousPeriodRange = useMemo(() => {
-        if (!startDate || !endDate) return null
-        if (committedPreset === 'All Time') return null
-        return getPreviousEquivalentRange(startDate, endDate)
-    }, [startDate, endDate, committedPreset])
+    const previousPeriodRange = useMemo(
+        () => getComparisonRange(committedPreset, startDate, endDate),
+        [startDate, endDate, committedPreset]
+    )
+    const comparisonLabel = formatComparisonLabel(previousPeriodRange)
 
     const previousPeriodStatsQuery = useQuery({
         queryKey: [
@@ -247,21 +232,23 @@ export function useFundraisingDashboardController() {
         )
     }, [statsQuery.data])
 
-    const recurringDollarsChange = useMemo(() => {
-        const current = statsQuery.data?.recurringDollarsRaised
-        const previous = previousPeriodStatsQuery.data?.recurringDollarsRaised
-
-        if (
-            current == null ||
-            previous == null ||
-            !Number.isFinite(current) ||
-            !Number.isFinite(previous)
-        ) {
-            return null
-        }
-
-        return current - previous
-    }, [statsQuery.data, previousPeriodStatsQuery.data])
+    const recurringComparison = useMemo(
+        () =>
+            buildPeriodComparison(
+                startDate && endDate && { start: startDate, end: endDate },
+                previousPeriodRange,
+                statsQuery.data?.recurringDollarsRaised,
+                previousPeriodStatsQuery.data?.recurringDollarsRaised
+            ),
+        [
+            startDate,
+            endDate,
+            previousPeriodRange,
+            statsQuery.data,
+            previousPeriodStatsQuery.data,
+        ]
+    )
+    const recurringDollarsChange = getComparisonChange(recurringComparison)
 
     const selectedChartStartDate = startDate
     const selectedChartBaseEndDate = endDate
@@ -487,6 +474,8 @@ export function useFundraisingDashboardController() {
         recurringPct,
         oneTimePct,
         recurringDollarsChange,
+        recurringComparison,
+        comparisonLabel,
         validGranularityModes,
         chartPoints,
         chartLoadError,

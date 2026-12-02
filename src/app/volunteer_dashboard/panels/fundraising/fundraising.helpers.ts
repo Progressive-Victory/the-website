@@ -317,3 +317,127 @@ export function getPercentage(part: number, total: number): number | null {
     const pct = Math.round((part / total) * 100)
     return Number.isFinite(pct) ? pct : null
 }
+
+type ShiftUnit = 'month' | 'year'
+interface DateRange {
+    start: Date
+    end: Date
+}
+
+const daysInMonth = (year: number, month: number) =>
+    new Date(year, month + 1, 0).getDate()
+
+// Calendar-aware, so the clock time survives DST changes and month ends map
+// to month ends (Mar 31 -> Feb 28, Nov 30 -> Oct 31).
+function shiftBack(date: Date, unit: ShiftUnit): Date {
+    const shifted = new Date(date)
+    const day = shifted.getDate()
+    const wasLastDay =
+        day === daysInMonth(shifted.getFullYear(), shifted.getMonth())
+    shifted.setDate(1)
+    shifted.setMonth(shifted.getMonth() - (unit === 'month' ? 1 : 12))
+    const lastDay = daysInMonth(shifted.getFullYear(), shifted.getMonth())
+    shifted.setDate(wasLastDay ? lastDay : Math.min(day, lastDay))
+    return shifted
+}
+
+const shiftRange = (unit: ShiftUnit) => (range: DateRange) => ({
+    start: shiftBack(range.start, unit),
+    end: shiftBack(range.end, unit),
+})
+
+// Monday = 0 ... Sunday = 6, matching the week presets.
+const weekdayIndex = (date: Date) => (date.getDay() + 6) % 7
+
+const PRESET_COMPARISON: Partial<
+    Record<Preset, (range: DateRange) => DateRange>
+> = {
+    Today: shiftRange('month'),
+    Yesterday: shiftRange('month'),
+    'Month To Date': shiftRange('month'),
+    'Last Month': shiftRange('month'),
+    'Year To Date': shiftRange('year'),
+    // The same weekdays in the week containing this date last month.
+    'Week To Date': ({ end }) => {
+        const anchor = shiftBack(end, 'month')
+        const weekStart = startOfDay(addDays(anchor, -weekdayIndex(anchor)))
+        return {
+            start: weekStart,
+            end: endOfDay(addDays(weekStart, weekdayIndex(end))),
+        }
+    },
+    // Shift only the end so the comparison is always 7 days long.
+    'Last 7 Days': ({ end }) => {
+        const previousEnd = shiftBack(end, 'month')
+        return {
+            start: startOfDay(addDays(previousEnd, -6)),
+            end: previousEnd,
+        }
+    },
+}
+
+/**
+ * The period to compare a preset range against, about one month (or one
+ * year for Year To Date) earlier. All Time and custom ranges have no
+ * comparison.
+ */
+export function getComparisonRange(
+    preset: Preset | null,
+    start: Date | null,
+    end: Date | null
+): DateRange | null {
+    const compare = preset ? PRESET_COMPARISON[preset] : undefined
+    if (!compare || !start || !end) return null
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
+        return null
+
+    return compare({ start, end })
+}
+
+export function formatRangeDates(start: Date, end: Date): string {
+    return isSameDay(start, end)
+        ? formatRangeDate(start)
+        : `${formatRangeDate(start)} – ${formatRangeDate(end)}`
+}
+
+export function formatComparisonLabel(
+    range: { start: Date; end: Date } | null
+): string | undefined {
+    if (!range) return undefined
+    return `Compared with ${formatRangeDates(range.start, range.end)}`
+}
+
+export interface PeriodComparison {
+    current: { label: string; amount: number }
+    previous: { label: string; amount: number }
+}
+
+/** Both periods' values for a comparison tooltip, or null if either is missing. */
+export function buildPeriodComparison(
+    currentRange: DateRange | null | undefined,
+    previousRange: DateRange | null,
+    current: number | undefined,
+    previous: number | undefined
+): PeriodComparison | null {
+    if (!currentRange || !previousRange) return null
+    if (current == null || previous == null) return null
+    if (!Number.isFinite(current) || !Number.isFinite(previous)) return null
+
+    return {
+        current: {
+            label: formatRangeDates(currentRange.start, currentRange.end),
+            amount: current,
+        },
+        previous: {
+            label: formatRangeDates(previousRange.start, previousRange.end),
+            amount: previous,
+        },
+    }
+}
+
+export function getComparisonChange(
+    comparison: PeriodComparison | null
+): number | null {
+    if (!comparison) return null
+    return comparison.current.amount - comparison.previous.amount
+}

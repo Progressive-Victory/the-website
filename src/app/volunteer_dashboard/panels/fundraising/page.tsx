@@ -1,5 +1,6 @@
 'use client'
 
+import { HoverTooltip } from './HoverTooltip'
 import {
     CHART_GRANULARITY_LABELS,
     PRESETS,
@@ -11,6 +12,7 @@ import {
     getResolvedPresetRange,
     getXToDatePeriodName,
     inferPresetFromRange,
+    type PeriodComparison,
 } from './fundraising.helpers'
 import styles from './page.module.css'
 import { useFundraisingDashboardController } from './useFundraisingDashboardController'
@@ -28,9 +30,62 @@ import { NavigationButton } from '@/components/common/navigation_stack/navigatio
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { PermissionIds } from '@/models'
+import { cn } from '@/util'
 import { useEffect, useRef, useState } from 'react'
+import { FaMinus, FaPlus } from 'react-icons/fa'
 import { FaDollarSign, FaMoneyCheckDollar, FaMoneyBills } from 'react-icons/fa6'
 import { FiCheck } from 'react-icons/fi'
+
+function ComparisonTooltipContent({
+    comparison,
+}: {
+    comparison: PeriodComparison | null
+}) {
+    if (!comparison) return null
+
+    const rows = [
+        { ...comparison.current, dotClass: styles.tooltipDotCurrent },
+        { ...comparison.previous, dotClass: styles.tooltipDotPrevious },
+    ]
+    const change = comparison.current.amount - comparison.previous.amount
+    const changeTone =
+        change > 0
+            ? { Icon: FaPlus, className: styles.tooltipChangePositive }
+            : change < 0
+              ? { Icon: FaMinus, className: styles.tooltipChangeNegative }
+              : { Icon: null, className: undefined }
+
+    return (
+        <>
+            <span className={styles.tooltipLabel}>Period Comparison</span>
+            <span className={styles.tooltipTable}>
+                {rows.map(({ label, amount, dotClass }) => (
+                    <span key={label} className={styles.tooltipTableRow}>
+                        <span className={cn(styles.tooltipDot, dotClass)} />
+                        <span>{label}</span>
+                        <span className={styles.tooltipAmount}>
+                            {formatCurrency(amount)}
+                        </span>
+                    </span>
+                ))}
+                <span className={styles.tooltipDivider} />
+                <span
+                    className={cn(styles.tooltipTableRow, changeTone.className)}
+                >
+                    <span />
+                    <span className={styles.tooltipChangeSign}>
+                        {changeTone.Icon && (
+                            <changeTone.Icon aria-hidden="true" />
+                        )}
+                    </span>
+                    <span className={styles.tooltipAmount}>
+                        {formatCurrency(Math.abs(change))}
+                    </span>
+                </span>
+            </span>
+        </>
+    )
+}
 
 function LoadError({
     message,
@@ -84,6 +139,8 @@ export default function Page() {
         recurringPct,
         oneTimePct,
         recurringDollarsChange,
+        recurringComparison,
+        comparisonLabel,
         validGranularityModes,
         chartPoints,
         chartLoadError,
@@ -646,7 +703,14 @@ export default function Page() {
                                     )}
                                     valueChange={
                                         recurringChangeLabel != null && (
-                                            <span
+                                            <HoverTooltip
+                                                content={
+                                                    <ComparisonTooltipContent
+                                                        comparison={
+                                                            recurringComparison
+                                                        }
+                                                    />
+                                                }
                                                 className={
                                                     recurringChangeAmount !=
                                                         null &&
@@ -656,7 +720,10 @@ export default function Page() {
                                                 }
                                             >
                                                 {recurringChangeLabel}
-                                            </span>
+                                                <span className={styles.srOnly}>
+                                                    {` ${comparisonLabel}`}
+                                                </span>
+                                            </HoverTooltip>
                                         )
                                     }
                                     stat1={
