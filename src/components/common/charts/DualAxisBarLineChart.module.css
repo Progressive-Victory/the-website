@@ -85,6 +85,34 @@
     border-radius: 0.5rem;
 }
 
+.canvasLoading {
+    pointer-events: none;
+}
+
+.skeleton {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+/* One day column: two thin bars side by side, like the grouped day view. */
+.skeletonDay {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+}
+
+.skeletonBar {
+    width: 30%;
+    max-width: 0.4rem;
+    border-radius: 2px 2px 0 0;
+}
+
 .tooltip {
     position: absolute;
     pointer-events: none;

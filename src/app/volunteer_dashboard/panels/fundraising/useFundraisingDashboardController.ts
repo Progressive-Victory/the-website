@@ -20,7 +20,7 @@ import {
 import { useActblueQueries } from '@/queries'
 import { parseErrorMessage } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { zActBlueDonationPacket } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
 import type { MembershipSearchRequest } from 'pv-contracts/requests'
@@ -32,6 +32,25 @@ type ChartBarDisplayMode = 'grouped' | 'stacked'
 const membershipCountSearch: MembershipSearchRequest = {
     limit: 1,
     isMember: true,
+}
+
+function loadErrorMessage(
+    message: string,
+    query: { isError: boolean; error: unknown }
+): string | null {
+    return query.isError
+        ? `${message}: ${parseErrorMessage(query.error)}`
+        : null
+}
+
+// Data kept from the previous range belongs to a different period, so treat
+// it as still loading instead of showing it as the new range's numbers.
+function isLoadingFreshData(query: {
+    isError: boolean
+    isPending: boolean
+    isPlaceholderData: boolean
+}): boolean {
+    return !query.isError && (query.isPending || query.isPlaceholderData)
 }
 
 function isSameLocalDay(a: Date, b: Date): boolean {
@@ -322,30 +341,35 @@ export function useFundraisingDashboardController() {
         }
     }, [zoomEnabled])
 
-    const chartBucketQueries = useQueries({
-        queries: chartBuckets.map((bucket) => ({
-            queryKey: [
-                '/actblue/fundraising/stats',
-                'bucket',
-                bucket.start,
-                bucket.end,
-            ],
-            queryFn: ({ signal }) =>
-                actblueQueries.getFundraisingStats({
-                    startDate: bucket.start.toISOString(),
-                    endDate: bucket.end.toISOString(),
-                    signal,
-                }),
-            enabled: actblueQueries.ready,
-            staleTime: 60_000,
-            placeholderData: keepPreviousData,
-        })),
+    const chartQuery = useQuery({
+        queryKey: [
+            '/actblue/fundraising/timeseries',
+            chartBuckets.map(({ start, end }) => [start, end]),
+        ],
+        queryFn: ({ signal }) =>
+            actblueQueries.getFundraisingTimeseries(
+                {
+                    buckets: chartBuckets.map(({ start, end }) => ({
+                        start,
+                        end,
+                    })),
+                },
+                { signal }
+            ),
+        enabled: actblueQueries.ready && chartBuckets.length > 0,
+        staleTime: 60_000,
+        placeholderData: keepPreviousData,
     })
 
     const chartPoints = useMemo<ChartPoint[]>(() => {
-        return chartBuckets.map((bucket, idx) => {
-            const query = chartBucketQueries[idx]
-            const data = query?.data
+        // Matched by start time so data kept from the previous range (while a
+        // zoom loads) only fills the bars it actually covers.
+        const totalsByStart = new Map(
+            (chartQuery.data ?? []).map((row) => [row.start.getTime(), row])
+        )
+
+        return chartBuckets.map((bucket) => {
+            const data = totalsByStart.get(bucket.start.getTime())
 
             return {
                 key: bucket.key,
@@ -358,28 +382,23 @@ export function useFundraisingDashboardController() {
                 primaryBarValue: data?.oneTimeDollarsRaised ?? 0,
                 secondaryBarValue: data?.recurringDollarsRaised ?? 0,
                 lineValue: data?.totalContributionCount ?? 0,
-                unavailable: data == null && query?.isError,
+                unavailable: chartQuery.isError,
             }
         })
-    }, [chartBuckets, chartBucketQueries])
+    }, [chartBuckets, chartQuery.data, chartQuery.isError])
 
-    const failedChartBucketCount = chartPoints.filter(
-        (point) => point.unavailable
-    ).length
-    const chartLoadError =
-        failedChartBucketCount > 0
-            ? `${failedChartBucketCount} of ${chartPoints.length} chart periods couldn't load and are shaded red.`
-            : null
+    const chartLoadError = loadErrorMessage(
+        "The chart couldn't load",
+        chartQuery
+    )
+    const retryChart = () => void chartQuery.refetch()
+    const chartLoading = isLoadingFreshData(chartQuery)
+    const totalsLoading = isLoadingFreshData(statsQuery)
 
-    const retryFailedChartBuckets = () => {
-        for (const query of chartBucketQueries) {
-            if (query.isError) void query.refetch()
-        }
-    }
-
-    const statsLoadError = statsQuery.isError
-        ? `Couldn't load fundraising totals: ${parseErrorMessage(statsQuery.error)}`
-        : null
+    const statsLoadError = loadErrorMessage(
+        "Couldn't load fundraising totals",
+        statsQuery
+    )
     const retryStats = () => void statsQuery.refetch()
 
     useEffect(() => {
@@ -479,7 +498,9 @@ export function useFundraisingDashboardController() {
         validGranularityModes,
         chartPoints,
         chartLoadError,
-        retryFailedChartBuckets,
+        chartLoading,
+        totalsLoading,
+        retryChart,
         statsLoadError,
         retryStats,
         chartViewOverrideActive,

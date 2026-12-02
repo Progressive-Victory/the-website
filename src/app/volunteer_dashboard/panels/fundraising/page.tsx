@@ -144,7 +144,9 @@ export default function Page() {
         validGranularityModes,
         chartPoints,
         chartLoadError,
-        retryFailedChartBuckets,
+        chartLoading,
+        totalsLoading,
+        retryChart,
         statsLoadError,
         retryStats,
         chartViewOverrideActive,
@@ -565,6 +567,7 @@ export default function Page() {
                 title="Fundraising Volume"
                 hint="Date Range"
                 points={chartPoints}
+                loading={chartLoading}
                 smoothLine={smoothLine}
                 showAreaFill={showAreaFill}
                 showLine={showDonationsLine}
@@ -788,17 +791,19 @@ export default function Page() {
 
                             <LoadError
                                 message={chartLoadError}
-                                onRetry={retryFailedChartBuckets}
+                                onRetry={retryChart}
                             />
                             {renderChart()}
 
                             <ProgressBar
                                 label="One-Time Share"
+                                loading={totalsLoading}
                                 value={oneTimePct}
                                 fill="linear-gradient(90deg, #9fb9e1 0%, #7f9fd4 52%, #6d95d1 100%)"
                             />
                             <ProgressBar
                                 label="Recurring Share"
+                                loading={totalsLoading}
                                 value={recurringPct}
                                 fill="linear-gradient(90deg, #b8da72 0%, #94c92d 48%, #7fb800 100%)"
                             />
