@@ -23,28 +23,6 @@ function endOfDayDate(d: Date) {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
 }
 
-function startOfHourDate(d: Date) {
-    return new Date(
-        d.getFullYear(),
-        d.getMonth(),
-        d.getDate(),
-        d.getHours(),
-        0,
-        0
-    )
-}
-
-function endOfHourDate(d: Date) {
-    return new Date(
-        d.getFullYear(),
-        d.getMonth(),
-        d.getDate(),
-        d.getHours(),
-        59,
-        59
-    )
-}
-
 function clampMin(d: Date, lower?: Date) {
     if (lower && d.getTime() < lower.getTime()) return new Date(lower)
     return d
@@ -72,48 +50,32 @@ export function daysBetweenInclusive(start: Date, end: Date) {
     return Math.max(1, Math.floor((endUtc - startUtc) / msPerDay) + 1)
 }
 
+// Steps through real elapsed hours rather than clock hours, so DST days get
+// 23 or 25 bars instead of a duplicated or missing hour.
 function buildHourBuckets(start: Date, end: Date): ChartBucket[] {
     const rangeStart = startOfDayDate(start)
     const rangeEnd = endOfDayDate(end)
     const buckets: ChartBucket[] = []
+    const hourMs = 60 * 60 * 1000
 
-    const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate())
-    let currentDay = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate()
-    )
+    for (
+        let hourStart = rangeStart.getTime();
+        hourStart <= rangeEnd.getTime();
+        hourStart += hourMs
+    ) {
+        const bStart = new Date(hourStart)
+        const bEnd = clampMax(new Date(hourStart + hourMs - 1000), rangeEnd)
 
-    while (currentDay.getTime() <= endDay.getTime()) {
-        for (let hour = 0; hour < 24; hour += 1) {
-            const hourDate = new Date(
-                currentDay.getFullYear(),
-                currentDay.getMonth(),
-                currentDay.getDate(),
-                hour,
-                0,
-                0
-            )
-            const bStart = clampMin(startOfHourDate(hourDate), rangeStart)
-            const bEnd = clampMax(endOfHourDate(hourDate), rangeEnd)
-
-            buckets.push({
-                key: `h-${currentDay.getFullYear()}-${currentDay.getMonth() + 1}-${currentDay.getDate()}-${hour}`,
-                label: hourDate.toLocaleDateString('en-US', {
-                    hour: 'numeric',
-                }),
-                anchor: bStart,
-                start: bStart,
-                end: bEnd,
-                granularity: 'hour',
-            })
-        }
-
-        currentDay = new Date(
-            currentDay.getFullYear(),
-            currentDay.getMonth(),
-            currentDay.getDate() + 1
-        )
+        buckets.push({
+            key: `h-${hourStart}`,
+            label: bStart.toLocaleDateString('en-US', {
+                hour: 'numeric',
+            }),
+            anchor: bStart,
+            start: bStart,
+            end: bEnd,
+            granularity: 'hour',
+        })
     }
 
     return buckets
