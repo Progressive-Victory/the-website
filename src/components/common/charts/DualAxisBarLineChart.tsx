@@ -8,6 +8,7 @@ import {
     roundRect,
     type PlotGeometry,
 } from './chartMath.helpers'
+import skeleton from '@/components/common/Skeleton.module.css'
 import { cn } from '@/util'
 import {
     useEffect,
@@ -32,6 +33,8 @@ export interface ChartPoint {
     primaryBarValue: number
     secondaryBarValue: number
     lineValue: number
+    // The period's data failed to load, so its values are placeholders.
+    unavailable?: boolean
 }
 
 interface DualAxisBarLineChartSeriesLabels {
@@ -88,6 +91,8 @@ interface ChartProps {
     tableConfig?: Partial<DualAxisBarLineTableConfig>
     onRangeSelect?: (range: { start: Date; end: Date }) => void
     cornerTopRight?: ReactNode
+    /** Shows a skeleton in place of the plot while data is loading. */
+    loading?: boolean
 }
 
 const DEFAULT_COLORS: DualAxisBarLineChartColors = {
@@ -106,6 +111,9 @@ const COLOR_YEAR_DIVIDER = 'rgba(15, 23, 42, 0.32)'
 const COLOR_YEAR_LABEL_BG = 'rgba(15, 23, 42, 0.06)'
 const COLOR_YEAR_LABEL = 'rgba(15, 23, 42, 0.55)'
 const COLOR_HOVER_BAND = 'rgba(107, 68, 197, 0.08)'
+const COLOR_SKELETON = 'rgba(15, 23, 42, 0.08)'
+const SKELETON_GRID_ROWS = 5
+const COLOR_UNAVAILABLE_BAND = 'rgba(239, 68, 68, 0.1)'
 const COLOR_DRAG_BAND = 'rgba(14, 165, 233, 0.16)'
 const COLOR_DRAG_BAND_EDGE = 'rgba(2, 132, 199, 0.6)'
 
@@ -137,6 +145,41 @@ function formatCountAxis(value: number): string {
     return rounded.toLocaleString('en-US')
 }
 
+// A month of days, each with a one-time and a recurring bar, as percents of
+// the plot height. Fixed so the placeholder doesn't jump between renders.
+const SKELETON_DAYS = Array.from({ length: 30 }, (_, day) => ({
+    oneTime: 14 + ((day * 37) % 23),
+    recurring: 30 + ((day * 53) % 41),
+}))
+
+// The bar shapes as an SVG mask, so the whole plot is one skeleton element
+// with one continuous shimmer, cut into bars.
+const SKELETON_BAR_MASK = (() => {
+    const bars = SKELETON_DAYS.flatMap(({ oneTime, recurring }, day) => [
+        `<rect x="${day * 10 + 1.5}" y="${100 - oneTime}" width="3" height="${oneTime}"/>`,
+        `<rect x="${day * 10 + 5.5}" y="${100 - recurring}" width="3" height="${recurring}"/>`,
+    ]).join('')
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100" preserveAspectRatio="none">${bars}</svg>`
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+})()
+
+function ChartSkeleton({ geometry }: { geometry: PlotGeometry }) {
+    return (
+        <div
+            className={cn(skeleton.bar, styles.skeleton)}
+            style={{
+                left: geometry.plotLeft,
+                top: geometry.plotTop,
+                width: geometry.plotWidth,
+                height: geometry.plotHeight,
+                maskImage: SKELETON_BAR_MASK,
+                WebkitMaskImage: SKELETON_BAR_MASK,
+            }}
+            aria-hidden="true"
+        />
+    )
+}
+
 export function Chart({
     title = 'Chart',
     hint,
@@ -155,6 +198,7 @@ export function Chart({
     tableConfig,
     onRangeSelect,
     cornerTopRight,
+    loading = false,
 }: ChartProps) {
     const resolveLabels = () => ({
         primaryBar: seriesLabels?.primaryBar ?? 'Primary Series',
@@ -418,6 +462,31 @@ export function Chart({
             }
         }
 
+        // Grid lines plus placeholder pills where the axis values go, since the
+        // real values aren't known until the data arrives.
+        const drawSkeletonAxes = () => {
+            ctx.lineWidth = 1
+            ctx.strokeStyle = COLOR_GRID
+            ctx.fillStyle = COLOR_SKELETON
+            for (let i = 0; i <= SKELETON_GRID_ROWS; i += 1) {
+                const y =
+                    Math.round(
+                        g.plotBottom - (i / SKELETON_GRID_ROWS) * g.plotHeight
+                    ) + 0.5
+                ctx.beginPath()
+                ctx.moveTo(g.plotLeft, y)
+                ctx.lineTo(g.plotRight, y)
+                ctx.stroke()
+
+                roundRect(ctx, g.plotLeft - 38, y - 4, 30, 8, 4)
+                ctx.fill()
+                if (showLine) {
+                    roundRect(ctx, g.plotRight + 8, y - 4, 22, 8, 4)
+                    ctx.fill()
+                }
+            }
+        }
+
         const drawYearDividers = () => {
             ctx.save()
             ctx.setLineDash([3, 3])
@@ -457,6 +526,18 @@ export function Chart({
         }
 
         const drawBands = () => {
+            ctx.fillStyle = COLOR_UNAVAILABLE_BAND
+            for (let i = 0; i < points.length; i += 1) {
+                if (!points[i].unavailable) continue
+                const cx = getColumnCenter(g, i, points.length)
+                ctx.fillRect(
+                    cx - g.columnWidth / 2,
+                    g.plotTop,
+                    g.columnWidth,
+                    g.plotHeight
+                )
+            }
+
             if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < points.length) {
                 const cx = getColumnCenter(g, hoverIdx, points.length)
                 const bandW = g.columnWidth
@@ -665,6 +746,7 @@ export function Chart({
                 ctx.stroke()
 
                 for (let i = 0; i < linePts.length; i += 1) {
+                    if (points[i].unavailable) continue
                     const pt = linePts[i]
                     const r = i === hoverIdx ? 4.5 : 3.2
                     ctx.beginPath()
@@ -823,6 +905,12 @@ export function Chart({
             }
         }
 
+        if (loading) {
+            drawSkeletonAxes()
+            drawXLabels()
+            return
+        }
+
         drawAxes()
         drawYearDividers()
         drawBands()
@@ -830,6 +918,7 @@ export function Chart({
         drawLine()
         drawXLabels()
     }, [
+        loading,
         size,
         geometry,
         points,
@@ -1029,49 +1118,67 @@ export function Chart({
                 <div className={styles.tooltipLabel}>
                     {hoverPoint.fullLabel}
                 </div>
-                <div className={styles.tooltipRow}>
-                    <span
-                        className={styles.tooltipDot}
-                        style={{ background: palette.primaryBar }}
-                        aria-hidden="true"
-                    />
-                    {labels.primaryBar}:{' '}
-                    {tooltipFormatPrimary(hoverPoint.primaryBarValue)}
-                </div>
-                <div className={styles.tooltipRow}>
-                    <span
-                        className={styles.tooltipDot}
-                        style={{ background: palette.secondaryBar }}
-                        aria-hidden="true"
-                    />
-                    {labels.secondaryBar}:{' '}
-                    {tooltipFormatSecondary(hoverPoint.secondaryBarValue)}
-                </div>
-                {showLine && (
+                {hoverPoint.unavailable ? (
                     <div className={styles.tooltipRow}>
-                        <span
-                            className={styles.tooltipDot}
-                            style={{ background: palette.line }}
-                            aria-hidden="true"
-                        />
-                        {labels.line}: {tooltipFormatLine(hoverPoint.lineValue)}
+                        Couldn&apos;t load this period
                     </div>
+                ) : (
+                    <>
+                        <div className={styles.tooltipRow}>
+                            <span
+                                className={styles.tooltipDot}
+                                style={{ background: palette.primaryBar }}
+                                aria-hidden="true"
+                            />
+                            {labels.primaryBar}:{' '}
+                            {tooltipFormatPrimary(hoverPoint.primaryBarValue)}
+                        </div>
+                        <div className={styles.tooltipRow}>
+                            <span
+                                className={styles.tooltipDot}
+                                style={{ background: palette.secondaryBar }}
+                                aria-hidden="true"
+                            />
+                            {labels.secondaryBar}:{' '}
+                            {tooltipFormatSecondary(
+                                hoverPoint.secondaryBarValue
+                            )}
+                        </div>
+                        {showLine && (
+                            <div className={styles.tooltipRow}>
+                                <span
+                                    className={styles.tooltipDot}
+                                    style={{ background: palette.line }}
+                                    aria-hidden="true"
+                                />
+                                {labels.line}:{' '}
+                                {tooltipFormatLine(hoverPoint.lineValue)}
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         )
 
     const renderCanvasWrap = () => (
-        <div ref={wrapRef} className={styles.canvasWrap}>
+        <div
+            ref={wrapRef}
+            className={styles.canvasWrap}
+            aria-busy={loading || undefined}
+        >
             {cornerTopRight ? (
                 <div className={styles.cornerTopRight}>{cornerTopRight}</div>
             ) : null}
 
             <canvas
                 ref={canvasRef}
-                className={styles.canvas}
+                className={cn(styles.canvas, loading && styles.canvasLoading)}
                 role="img"
                 aria-label={
-                    chartAriaLabel ?? `${title} across ${points.length} periods`
+                    loading
+                        ? `Loading ${title}`
+                        : (chartAriaLabel ??
+                          `${title} across ${points.length} periods`)
                 }
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -1080,7 +1187,7 @@ export function Chart({
                 onPointerLeave={onPointerLeave}
             />
 
-            {renderTooltip()}
+            {loading ? <ChartSkeleton geometry={geometry} /> : renderTooltip()}
         </div>
     )
 
@@ -1099,9 +1206,21 @@ export function Chart({
                 {points.map((p) => (
                     <tr key={p.key}>
                         <th scope="row">{p.fullLabel}</th>
-                        <td>{tooltipFormatPrimary(p.primaryBarValue)}</td>
-                        <td>{tooltipFormatSecondary(p.secondaryBarValue)}</td>
-                        <td>{tooltipFormatLine(p.lineValue)}</td>
+                        {p.unavailable ? (
+                            <td colSpan={3}>Unavailable</td>
+                        ) : (
+                            <>
+                                <td>
+                                    {tooltipFormatPrimary(p.primaryBarValue)}
+                                </td>
+                                <td>
+                                    {tooltipFormatSecondary(
+                                        p.secondaryBarValue
+                                    )}
+                                </td>
+                                <td>{tooltipFormatLine(p.lineValue)}</td>
+                            </>
+                        )}
                     </tr>
                 ))}
             </tbody>
