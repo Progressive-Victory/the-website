@@ -313,7 +313,7 @@ export function getRaisedKickerLabel(
         case 'until':
             return `Total Raised Until ${formatRangeDate(endDate!)}`
         case 'all':
-            return 'Total Raised Custom Range'
+            return 'Total Raised All Time'
         default: {
             const _exhaustive: never = kind
             return _exhaustive

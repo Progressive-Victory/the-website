@@ -4,6 +4,7 @@ import {
     formatComparisonLabel,
     getComparisonChange,
     getComparisonRange,
+    getRaisedKickerLabel,
     startOfDay,
 } from './fundraising.helpers'
 import { describe, expect, it } from 'vitest'
@@ -158,5 +159,13 @@ describe('buildPeriodComparison', () => {
             buildPeriodComparison(today, yesterday, 120, undefined)
         ).toBeNull()
         expect(buildPeriodComparison(today, null, 120, 100)).toBeNull()
+    })
+})
+
+describe('getRaisedKickerLabel', () => {
+    it('labels an empty custom range as all time', () => {
+        expect(getRaisedKickerLabel(null, null, null)).toBe(
+            'Total Raised All Time'
+        )
     })
 })
