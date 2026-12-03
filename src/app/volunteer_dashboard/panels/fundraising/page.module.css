@@ -478,3 +478,121 @@
 .tooltipDotPrevious {
     background: #e6e6e6;
 }
+
+.recentAmount {
+    font-weight: 700;
+    color: rgba(15, 23, 42, 0.86);
+}
+
+.recentEmpty {
+    padding: 0.75rem 0.9rem;
+    font-size: 0.92rem;
+    color: rgba(15, 23, 42, 0.56);
+}
+
+.activityGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.1rem;
+    align-items: start;
+    margin: 1.1rem 1.3rem 0;
+    position: relative;
+    z-index: 1;
+}
+
+/* Matches the main fundraising card (.dashboard) with a header band. */
+.activityCard {
+    overflow: hidden;
+    border-radius: 1.1rem;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+
+    & > section {
+        margin-block: 0;
+    }
+}
+
+.activityCardHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 0.9rem 0.8rem;
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    background: rgba(15, 23, 42, 0.03);
+}
+
+.activityCardTitle {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: rgba(9, 34, 58, 0.9);
+}
+
+/* Flatten the List's own card so the rows sit directly in .activityCard. */
+.activityCard .activityList {
+    --list-radius: 1px;
+    gap: 0;
+
+    & > * {
+        padding: 0;
+        outline: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+.activityTileIcon {
+    --icon-tile-size: 2.15rem;
+
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-tile-size);
+    height: var(--icon-tile-size);
+    border-radius: 0.72rem;
+    background: rgba(15, 23, 42, 0.06);
+    color: rgba(15, 23, 42, 0.72);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+/* The "View all" row: centered text with a small chevron after it. */
+.viewAllRow svg {
+    display: none;
+}
+
+.viewAllRowLabel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: rgba(9, 34, 58, 0.85);
+}
+
+.viewAllRow:hover .viewAllRowChevron,
+.viewAllRow:focus-visible .viewAllRowChevron {
+    opacity: 0.85;
+}
+
+/* Slightly smaller "View all" text and chevron, with tighter padding. */
+.viewAllRowCompact .viewAllRowLabel {
+    gap: 0.45rem;
+    font-size: 0.82rem;
+}
+
+.viewAllRowCompact .viewAllRowChevron {
+    width: 0.38rem;
+    height: 0.38rem;
+}
+
+/* Beats the list row's padding and its last-row min-height (.row:last-child). */
+.viewAllRow.viewAllRowCompact.viewAllRowCompact {
+    min-height: calc(1lh + 1.3rem);
+    padding-block: 0.65rem;
+}

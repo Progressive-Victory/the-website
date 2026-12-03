@@ -1,6 +1,8 @@
 'use client'
 
 import { HoverTooltip } from './HoverTooltip'
+import { LoadError } from './LoadError'
+import { RecentContributions } from './RecentContributions'
 import {
     CHART_GRANULARITY_LABELS,
     PRESETS,
@@ -10,7 +12,8 @@ import {
     formatCurrency,
     formatCurrencyAxis,
     formatDonationCountLabel,
-    getResolvedPresetRange,
+    getPickerRange,
+    getPresetRange,
     getXToDatePeriodName,
     inferPresetFromRange,
     startOfDay,
@@ -86,29 +89,6 @@ function ComparisonTooltipContent({
                 </span>
             </span>
         </>
-    )
-}
-
-function LoadError({
-    message,
-    onRetry,
-}: {
-    message: string | null
-    onRetry: () => void
-}) {
-    if (!message) return null
-
-    return (
-        <div role="alert" className={styles.loadError}>
-            <span>{message}</span>
-            <button
-                type="button"
-                className={styles.retryButton}
-                onClick={onRetry}
-            >
-                Retry
-            </button>
-        </div>
     )
 }
 
@@ -259,6 +239,13 @@ export default function Page() {
             )
         }
     }, [draftStartDate, draftEndDate, committedPreset])
+    const [pickerStartDate, pickerEndDate] = getPickerRange(
+        draftPreset,
+        draftStartDate,
+        draftEndDate,
+        allTimeFirst
+    )
+
     const renderDropdownMenu = (closeDropdown: () => void) => (
         <DropdownOverlay
             ref={dateRangeOverlayRef}
@@ -295,10 +282,9 @@ export default function Page() {
                                     type="button"
                                     className={classes.join(' ')}
                                     onClick={() => {
-                                        const [s, e] = getResolvedPresetRange(
-                                            preset,
-                                            allTimeFirst
-                                        )
+                                        // All Time has no date limits, so it never
+                                        // waits on the first-donation date to load.
+                                        const [s, e] = getPresetRange(preset)
                                         setDraftStartDate(s)
                                         setDraftEndDate(e)
                                         setDraftPreset(preset)
@@ -322,10 +308,11 @@ export default function Page() {
 
                     <DateRangePicker
                         startDate={
-                            draftStartDate && toBrowserWallClock(draftStartDate)
+                            pickerStartDate &&
+                            toBrowserWallClock(pickerStartDate)
                         }
                         endDate={
-                            draftEndDate && toBrowserWallClock(draftEndDate)
+                            pickerEndDate && toBrowserWallClock(pickerEndDate)
                         }
                         onRangeChange={(
                             pickedStart: Date | null,
@@ -825,6 +812,12 @@ export default function Page() {
                                 value={recurringPct}
                                 fill="linear-gradient(90deg, #b8da72 0%, #94c92d 48%, #7fb800 100%)"
                             />
+                        </div>
+
+                        <div className={styles.activityGrid}>
+                            <RecentContributions />
+                            {/* TODO: placeholder for Top Forms, to preview the two-column layout */}
+                            <RecentContributions />
                         </div>
 
                         <div className={styles.grid}>

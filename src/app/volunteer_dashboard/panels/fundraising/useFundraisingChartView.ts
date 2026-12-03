@@ -1,5 +1,6 @@
 import {
     getExtendedEndForXToDatePreset,
+    getResolvedPresetRange,
     isXToDatePreset,
     type Preset,
 } from './fundraising.helpers'
@@ -128,10 +129,20 @@ export function useFundraisingChartView({
         [chartViewOverrideRange, selectedChartEndDate]
     )
 
-    const validGranularityModes = useMemo(
-        () => getValidChartGranularityModes(chartViewStartDate, chartEndDate),
-        [chartViewStartDate, chartEndDate]
-    )
+    const validGranularityModes = useMemo(() => {
+        // An open-ended range (All Time) spans first donation → today.
+        if (!chartViewStartDate && !chartEndDate) {
+            const [start, end] = getResolvedPresetRange(
+                'All Time',
+                allTimeFirst
+            )
+            return getValidChartGranularityModes(
+                allTimeFirst ? start : null,
+                end
+            )
+        }
+        return getValidChartGranularityModes(chartViewStartDate, chartEndDate)
+    }, [chartViewStartDate, chartEndDate, allTimeFirst])
 
     const chartBuckets = useMemo(
         () =>

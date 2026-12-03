@@ -31,7 +31,9 @@ export function useFundraisingDateRange() {
         [committedPreset, startDate, endDate]
     )
 
-    const hasValidDraft = Boolean(draftStartDate && draftEndDate)
+    // All Time is valid without dates: it means no date limits.
+    const hasValidDraft =
+        draftPreset === 'All Time' || Boolean(draftStartDate && draftEndDate)
     const isDraftUnchanged =
         draftStartDate === startDate &&
         draftEndDate === endDate &&

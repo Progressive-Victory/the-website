@@ -106,7 +106,7 @@ export function useFundraisingStats({
                 search: {
                     page: 0,
                     limit: 1,
-                    sortField: 'paidAt',
+                    sortField: 'paid_at',
                     sort: SortDirection.ASC,
                 },
                 signal,
