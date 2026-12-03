@@ -85,6 +85,29 @@
     border-radius: 0.5rem;
 }
 
+.canvasLoading {
+    pointer-events: none;
+}
+
+/* More specific than the shared skeleton bar so it fills the plot area. */
+.canvasWrap > .skeleton {
+    position: absolute;
+    display: block;
+    max-width: none;
+    border-radius: 0;
+    pointer-events: none;
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    /* Solid versions of the shared skeleton shades (as they look on white),
+       so grid lines don't show through the bars. */
+    background-image: linear-gradient(
+        90deg,
+        #eeeff0 0%,
+        #e0e1e3 50%,
+        #eeeff0 100%
+    );
+}
+
 .tooltip {
     position: absolute;
     pointer-events: none;

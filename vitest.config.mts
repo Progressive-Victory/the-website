@@ -8,5 +8,8 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         setupFiles: ['vitest.setup.ts'],
+        // Fundraising dates use America/New_York; tests that check other
+        // viewer time zones override this themselves.
+        env: { TZ: 'America/New_York' },
     },
 })

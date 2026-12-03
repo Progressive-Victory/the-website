@@ -1,8 +1,10 @@
 'use client'
 
+import { HoverTooltip } from './HoverTooltip'
 import {
     CHART_GRANULARITY_LABELS,
     PRESETS,
+    endOfDay,
     formatCount,
     formatCountAxis,
     formatCurrency,
@@ -11,6 +13,8 @@ import {
     getResolvedPresetRange,
     getXToDatePeriodName,
     inferPresetFromRange,
+    startOfDay,
+    type PeriodComparison,
 } from './fundraising.helpers'
 import styles from './page.module.css'
 import { useFundraisingDashboardController } from './useFundraisingDashboardController'
@@ -28,9 +32,85 @@ import { NavigationButton } from '@/components/common/navigation_stack/navigatio
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { PermissionIds } from '@/models'
+import { cn, toBrowserWallClock } from '@/util'
 import { useEffect, useRef, useState } from 'react'
+import { FaMinus, FaPlus } from 'react-icons/fa'
 import { FaDollarSign, FaMoneyCheckDollar, FaMoneyBills } from 'react-icons/fa6'
 import { FiCheck } from 'react-icons/fi'
+
+function ComparisonTooltipContent({
+    comparison,
+}: {
+    comparison: PeriodComparison | null
+}) {
+    if (!comparison) return null
+
+    const rows = [
+        { ...comparison.current, dotClass: styles.tooltipDotCurrent },
+        { ...comparison.previous, dotClass: styles.tooltipDotPrevious },
+    ]
+    const change = comparison.current.amount - comparison.previous.amount
+    const changeTone =
+        change > 0
+            ? { Icon: FaPlus, className: styles.tooltipChangePositive }
+            : change < 0
+              ? { Icon: FaMinus, className: styles.tooltipChangeNegative }
+              : { Icon: null, className: undefined }
+
+    return (
+        <>
+            <span className={styles.tooltipLabel}>Period Comparison</span>
+            <span className={styles.tooltipTable}>
+                {rows.map(({ label, amount, dotClass }) => (
+                    <span key={label} className={styles.tooltipTableRow}>
+                        <span className={cn(styles.tooltipDot, dotClass)} />
+                        <span>{label}</span>
+                        <span className={styles.tooltipAmount}>
+                            {formatCurrency(amount)}
+                        </span>
+                    </span>
+                ))}
+                <span className={styles.tooltipDivider} />
+                <span
+                    className={cn(styles.tooltipTableRow, changeTone.className)}
+                >
+                    <span />
+                    <span className={styles.tooltipChangeSign}>
+                        {changeTone.Icon && (
+                            <changeTone.Icon aria-hidden="true" />
+                        )}
+                    </span>
+                    <span className={styles.tooltipAmount}>
+                        {formatCurrency(Math.abs(change))}
+                    </span>
+                </span>
+            </span>
+        </>
+    )
+}
+
+function LoadError({
+    message,
+    onRetry,
+}: {
+    message: string | null
+    onRetry: () => void
+}) {
+    if (!message) return null
+
+    return (
+        <div role="alert" className={styles.loadError}>
+            <span>{message}</span>
+            <button
+                type="button"
+                className={styles.retryButton}
+                onClick={onRetry}
+            >
+                Retry
+            </button>
+        </div>
+    )
+}
 
 export default function Page() {
     const [dateRangeOverlayMaxHeight, setDateRangeOverlayMaxHeight] =
@@ -61,8 +141,16 @@ export default function Page() {
         recurringPct,
         oneTimePct,
         recurringDollarsChange,
+        recurringComparison,
+        comparisonLabel,
         validGranularityModes,
         chartPoints,
+        chartLoadError,
+        chartLoading,
+        totalsLoading,
+        retryChart,
+        statsLoadError,
+        retryStats,
         chartViewOverrideActive,
         allTimeFirst,
         isXToDateSpanOptionRelevant,
@@ -233,12 +321,21 @@ export default function Page() {
                     </div>
 
                     <DateRangePicker
-                        startDate={draftStartDate}
-                        endDate={draftEndDate}
+                        startDate={
+                            draftStartDate && toBrowserWallClock(draftStartDate)
+                        }
+                        endDate={
+                            draftEndDate && toBrowserWallClock(draftEndDate)
+                        }
                         onRangeChange={(
-                            nextStartDate: Date | null,
-                            nextEndDate: Date | null
+                            pickedStart: Date | null,
+                            pickedEnd: Date | null
                         ) => {
+                            // The picker works in the browser's zone; keep the
+                            // picked calendar days, in the reporting zone.
+                            const nextStartDate =
+                                pickedStart && startOfDay(pickedStart)
+                            const nextEndDate = pickedEnd && endOfDay(pickedEnd)
                             setDraftStartDate(nextStartDate)
                             setDraftEndDate(nextEndDate)
                             setDraftPreset(
@@ -481,6 +578,7 @@ export default function Page() {
                 title="Fundraising Volume"
                 hint="Date Range"
                 points={chartPoints}
+                loading={chartLoading}
                 smoothLine={smoothLine}
                 showAreaFill={showAreaFill}
                 showLine={showDonationsLine}
@@ -577,6 +675,13 @@ export default function Page() {
                                                     styles.dateFilterLabel
                                                 }
                                             >
+                                                <span
+                                                    className={
+                                                        styles.timeZoneNote
+                                                    }
+                                                >
+                                                    Eastern Time ·{' '}
+                                                </span>
                                                 Date Range
                                             </label>
 
@@ -608,6 +713,10 @@ export default function Page() {
                             </div>
 
                             <div className={styles.metricGrid}>
+                                <LoadError
+                                    message={statsLoadError}
+                                    onRetry={retryStats}
+                                />
                                 <DashboardWidget
                                     title="Recurring"
                                     value={formatCurrency(
@@ -615,7 +724,14 @@ export default function Page() {
                                     )}
                                     valueChange={
                                         recurringChangeLabel != null && (
-                                            <span
+                                            <HoverTooltip
+                                                content={
+                                                    <ComparisonTooltipContent
+                                                        comparison={
+                                                            recurringComparison
+                                                        }
+                                                    />
+                                                }
                                                 className={
                                                     recurringChangeAmount !=
                                                         null &&
@@ -625,7 +741,10 @@ export default function Page() {
                                                 }
                                             >
                                                 {recurringChangeLabel}
-                                            </span>
+                                                <span className={styles.srOnly}>
+                                                    {` ${comparisonLabel}`}
+                                                </span>
+                                            </HoverTooltip>
                                         )
                                     }
                                     stat1={
@@ -688,15 +807,21 @@ export default function Page() {
                                 />
                             </div>
 
+                            <LoadError
+                                message={chartLoadError}
+                                onRetry={retryChart}
+                            />
                             {renderChart()}
 
                             <ProgressBar
                                 label="One-Time Share"
+                                loading={totalsLoading}
                                 value={oneTimePct}
                                 fill="linear-gradient(90deg, #9fb9e1 0%, #7f9fd4 52%, #6d95d1 100%)"
                             />
                             <ProgressBar
                                 label="Recurring Share"
+                                loading={totalsLoading}
                                 value={recurringPct}
                                 fill="linear-gradient(90deg, #b8da72 0%, #94c92d 48%, #7fb800 100%)"
                             />
