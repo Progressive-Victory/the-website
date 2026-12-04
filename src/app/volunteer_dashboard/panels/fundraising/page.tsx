@@ -3,6 +3,7 @@
 import { HoverTooltip } from './HoverTooltip'
 import { LoadError } from './LoadError'
 import { RecentContributions } from './RecentContributions'
+import { TopForms } from './TopForms'
 import {
     CHART_GRANULARITY_LABELS,
     PRESETS,
@@ -816,8 +817,7 @@ export default function Page() {
 
                         <div className={styles.activityGrid}>
                             <RecentContributions />
-                            {/* TODO: placeholder for Top Forms, to preview the two-column layout */}
-                            <RecentContributions />
+                            <TopForms startDate={startDate} endDate={endDate} />
                         </div>
 
                         <div className={styles.grid}>
