@@ -82,6 +82,49 @@ function ActivityState({
 }
 
 /**
+ * An activity card's outer card and header band (icon and title), around any
+ * body: rows in `ActivityCard`, or something else, like a map.
+ */
+export function ActivityCardFrame({
+    title,
+    icon: Icon,
+    className,
+    headerRight,
+    children,
+}: {
+    title: string
+    icon: IconType
+    className?: string
+    /** Controls at the right end of the header band, e.g. a filter. */
+    headerRight?: ReactNode
+    children: ReactNode
+}) {
+    const titleId = useId()
+
+    return (
+        <section
+            className={cn(styles.activityCard, className)}
+            aria-labelledby={titleId}
+        >
+            <header className={styles.activityCardHeader}>
+                <span className={styles.activityTileIcon} aria-hidden="true">
+                    <Icon size={17} />
+                </span>
+                <h3 id={titleId} className={styles.activityCardTitle}>
+                    {title}
+                </h3>
+                {headerRight != null && (
+                    <div className={styles.activityCardHeaderRight}>
+                        {headerRight}
+                    </div>
+                )}
+            </header>
+            {children}
+        </section>
+    )
+}
+
+/**
  * The fundraising panel's small list cards (Recent Contributions, Top Forms):
  * a header band with an icon and title, then a fixed number of row slots and
  * an optional footer. Loading, empty and error states fill the same slots, so
@@ -99,21 +142,11 @@ export function ActivityCard({
     children,
     footer,
 }: ActivityCardProps) {
-    const Icon = icon
-    const titleId = useId()
     const shownRows = loading || error ? 0 : Children.count(children)
     const showState = !loading && (Boolean(error) || shownRows === 0)
 
     return (
-        <section className={styles.activityCard} aria-labelledby={titleId}>
-            <header className={styles.activityCardHeader}>
-                <span className={styles.activityTileIcon} aria-hidden="true">
-                    <Icon size={17} />
-                </span>
-                <h3 id={titleId} className={styles.activityCardTitle}>
-                    {title}
-                </h3>
-            </header>
+        <ActivityCardFrame title={title} icon={icon}>
             <List
                 collapsible={false}
                 loading={loading}
@@ -139,7 +172,38 @@ export function ActivityCard({
                 </div>
                 {footer}
             </List>
-        </section>
+        </ActivityCardFrame>
+    )
+}
+
+/**
+ * A list card's body without the list: `rowCount` empty row slots with
+ * `overlay` laid over them, then the footer. Gives any content (e.g. a map)
+ * exactly the height of an `ActivityCard` with the same `rowCount`.
+ */
+export function ActivityCardOverlayBody({
+    rowCount,
+    overlay,
+    footer,
+    overlayClassName,
+}: {
+    rowCount: number
+    overlay: ReactNode
+    footer?: ReactNode
+    overlayClassName?: string
+}) {
+    return (
+        <List collapsible={false} className={styles.activityList}>
+            <div className={styles.activityRows}>
+                {Array.from({ length: rowCount }, (_, index) => (
+                    <PlaceholderRow key={index} skeleton={false} />
+                ))}
+                <div className={cn(styles.activityOverlay, overlayClassName)}>
+                    {overlay}
+                </div>
+            </div>
+            {footer}
+        </List>
     )
 }
 
