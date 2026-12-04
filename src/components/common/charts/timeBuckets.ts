@@ -1,4 +1,5 @@
 import type { ChartGranularity } from './DualAxisBarLineChart'
+import { inReportingZone, reportingDate } from '@/util/reportingTime'
 
 export type ChartGranularityMode = 'auto' | ChartGranularity
 
@@ -12,51 +13,34 @@ export interface ChartBucket {
 }
 
 function clampToNoon(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12)
+    return reportingDate(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        12
+    )
 }
 
 function startOfDayDate(d: Date) {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0)
+    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0)
 }
 
 function endOfDayDate(d: Date) {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
-}
-
-function startOfHourDate(d: Date) {
-    return new Date(
-        d.getFullYear(),
-        d.getMonth(),
-        d.getDate(),
-        d.getHours(),
-        0,
-        0
-    )
-}
-
-function endOfHourDate(d: Date) {
-    return new Date(
-        d.getFullYear(),
-        d.getMonth(),
-        d.getDate(),
-        d.getHours(),
-        59,
-        59
-    )
+    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
 }
 
 function clampMin(d: Date, lower?: Date) {
-    if (lower && d.getTime() < lower.getTime()) return new Date(lower)
+    if (lower && d.getTime() < lower.getTime()) return inReportingZone(lower)
     return d
 }
 
 function clampMax(d: Date, upper?: Date) {
-    if (upper && d.getTime() > upper.getTime()) return new Date(upper)
+    if (upper && d.getTime() > upper.getTime()) return inReportingZone(upper)
     return d
 }
 
 function addDays(date: Date, days: number) {
-    const d = new Date(date)
+    const d = inReportingZone(date)
     d.setDate(d.getDate() + days)
     return d
 }
@@ -72,48 +56,35 @@ export function daysBetweenInclusive(start: Date, end: Date) {
     return Math.max(1, Math.floor((endUtc - startUtc) / msPerDay) + 1)
 }
 
+// Steps through real elapsed hours rather than clock hours, so DST days get
+// 23 or 25 bars instead of a duplicated or missing hour.
 function buildHourBuckets(start: Date, end: Date): ChartBucket[] {
     const rangeStart = startOfDayDate(start)
     const rangeEnd = endOfDayDate(end)
     const buckets: ChartBucket[] = []
+    const hourMs = 60 * 60 * 1000
 
-    const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate())
-    let currentDay = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate()
-    )
-
-    while (currentDay.getTime() <= endDay.getTime()) {
-        for (let hour = 0; hour < 24; hour += 1) {
-            const hourDate = new Date(
-                currentDay.getFullYear(),
-                currentDay.getMonth(),
-                currentDay.getDate(),
-                hour,
-                0,
-                0
-            )
-            const bStart = clampMin(startOfHourDate(hourDate), rangeStart)
-            const bEnd = clampMax(endOfHourDate(hourDate), rangeEnd)
-
-            buckets.push({
-                key: `h-${currentDay.getFullYear()}-${currentDay.getMonth() + 1}-${currentDay.getDate()}-${hour}`,
-                label: hourDate.toLocaleDateString('en-US', {
-                    hour: 'numeric',
-                }),
-                anchor: bStart,
-                start: bStart,
-                end: bEnd,
-                granularity: 'hour',
-            })
-        }
-
-        currentDay = new Date(
-            currentDay.getFullYear(),
-            currentDay.getMonth(),
-            currentDay.getDate() + 1
+    for (
+        let hourStart = rangeStart.getTime();
+        hourStart <= rangeEnd.getTime();
+        hourStart += hourMs
+    ) {
+        const bStart = inReportingZone(hourStart)
+        const bEnd = clampMax(
+            inReportingZone(hourStart + hourMs - 1000),
+            rangeEnd
         )
+
+        buckets.push({
+            key: `h-${hourStart}`,
+            label: bStart.toLocaleDateString('en-US', {
+                hour: 'numeric',
+            }),
+            anchor: bStart,
+            start: bStart,
+            end: bEnd,
+            granularity: 'hour',
+        })
     }
 
     return buckets
@@ -190,8 +161,8 @@ function buildMonthBuckets(
 ): ChartBucket[] {
     const rangeStart = startOfDayDate(start)
     const rangeEnd = endOfDayDate(end)
-    const startMonth = new Date(start.getFullYear(), start.getMonth(), 1)
-    const endMonth = new Date(end.getFullYear(), end.getMonth(), 1)
+    const startMonth = reportingDate(start.getFullYear(), start.getMonth(), 1)
+    const endMonth = reportingDate(end.getFullYear(), end.getMonth(), 1)
     const monthCount =
         (endMonth.getFullYear() - startMonth.getFullYear()) * 12 +
         (endMonth.getMonth() - startMonth.getMonth()) +
@@ -200,12 +171,12 @@ function buildMonthBuckets(
     const offsetStart = monthCount - count
     const buckets: ChartBucket[] = []
     for (let idx = 0; idx < count; idx += 1) {
-        const d = new Date(
+        const d = reportingDate(
             startMonth.getFullYear(),
             startMonth.getMonth() + offsetStart + idx,
             1
         )
-        const bucketEndDay = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+        const bucketEndDay = reportingDate(d.getFullYear(), d.getMonth() + 1, 0)
         const bStart = clampMin(startOfDayDate(d), rangeStart)
         const bEnd = clampMax(endOfDayDate(bucketEndDay), rangeEnd)
         buckets.push({
@@ -229,10 +200,14 @@ function buildQuarterBuckets(
     const rangeEnd = endOfDayDate(end)
 
     const startQuarterMonth = Math.floor(start.getMonth() / 3) * 3
-    const startQuarter = new Date(start.getFullYear(), startQuarterMonth, 1)
+    const startQuarter = reportingDate(
+        start.getFullYear(),
+        startQuarterMonth,
+        1
+    )
 
     const endQuarterMonth = Math.floor(end.getMonth() / 3) * 3
-    const endQuarter = new Date(end.getFullYear(), endQuarterMonth, 1)
+    const endQuarter = reportingDate(end.getFullYear(), endQuarterMonth, 1)
 
     const quarterCount =
         Math.floor(
@@ -246,12 +221,16 @@ function buildQuarterBuckets(
     const buckets: ChartBucket[] = []
 
     for (let idx = 0; idx < count; idx += 1) {
-        const d = new Date(
+        const d = reportingDate(
             startQuarter.getFullYear(),
             startQuarter.getMonth() + (offsetStart + idx) * 3,
             1
         )
-        const quarterEndDay = new Date(d.getFullYear(), d.getMonth() + 3, 0)
+        const quarterEndDay = reportingDate(
+            d.getFullYear(),
+            d.getMonth() + 3,
+            0
+        )
         const bStart = clampMin(startOfDayDate(d), rangeStart)
         const bEnd = clampMax(endOfDayDate(quarterEndDay), rangeEnd)
         const q = Math.floor(d.getMonth() / 3) + 1
@@ -276,8 +255,8 @@ function buildYearBuckets(start: Date, end: Date): ChartBucket[] {
     const endYear = end.getFullYear()
     const buckets: ChartBucket[] = []
     for (let yr = startYear; yr <= endYear; yr += 1) {
-        const d = new Date(yr, 0, 1)
-        const last = new Date(yr, 11, 31)
+        const d = reportingDate(yr, 0, 1)
+        const last = reportingDate(yr, 11, 31)
         const bStart = clampMin(startOfDayDate(d), rangeStart)
         const bEnd = clampMax(endOfDayDate(last), rangeEnd)
         buckets.push({
@@ -316,6 +295,19 @@ export function getValidChartGranularityModes(
     return modes
 }
 
+function getChartMode(
+    mode: ChartGranularityMode,
+    start: Date,
+    end: Date
+): ChartBucket[] | null {
+    if (mode === 'day') return buildDayBuckets(start, end)
+    if (mode === 'week') return buildWeekBuckets(start, end)
+    if (mode === 'month') return buildMonthBuckets(start, end)
+    if (mode === 'quarter') return buildQuarterBuckets(start, end)
+    if (mode === 'year') return buildYearBuckets(start, end)
+    return null
+}
+
 export function buildChartBuckets(
     startDate: Date | null,
     endDate: Date | null,
@@ -323,7 +315,7 @@ export function buildChartBuckets(
     mode: ChartGranularityMode = 'auto',
     isAllTimeSelection = false
 ): ChartBucket[] {
-    const today = clampToNoon(new Date())
+    const today = clampToNoon(inReportingZone())
 
     let start: Date
     let end: Date
@@ -335,8 +327,8 @@ export function buildChartBuckets(
             !Number.isNaN(firstDate.getTime()) &&
             firstDate.getTime() <= today.getTime()
         start = useFirst
-            ? new Date(firstDate.getFullYear(), firstDate.getMonth(), 1)
-            : new Date(today.getFullYear(), today.getMonth() - 11, 1)
+            ? reportingDate(firstDate.getFullYear(), firstDate.getMonth(), 1)
+            : reportingDate(today.getFullYear(), today.getMonth() - 11, 1)
         end = today
     } else {
         const parsedStart = clampToNoon(startDate)
@@ -364,19 +356,8 @@ export function buildChartBuckets(
         return buildHourBuckets(start, end)
     }
 
-    if (mode === 'day') return buildDayBuckets(start, end)
-    if (mode === 'week') return buildWeekBuckets(start, end)
-    if (mode === 'month') return buildMonthBuckets(start, end)
-    if (mode === 'quarter') return buildQuarterBuckets(start, end)
-    if (mode === 'year') return buildYearBuckets(start, end)
-
-    if (isAllTimeSelection) {
-        if (totalDays <= 90)
-            return buildDayBuckets(start, end, Number.MAX_SAFE_INTEGER)
-        if (totalDays <= 366 * 5)
-            return buildMonthBuckets(start, end, Number.MAX_SAFE_INTEGER)
-        return buildYearBuckets(start, end)
-    }
+    const chartMode = getChartMode(mode, start, end)
+    if (chartMode !== null) return chartMode
 
     if (totalDays <= 90)
         return buildDayBuckets(start, end, Number.MAX_SAFE_INTEGER)

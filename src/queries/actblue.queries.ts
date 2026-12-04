@@ -9,6 +9,7 @@ import {
 } from 'pv-contracts/data'
 import {
     ActBlueDonorLinkRequest,
+    ActBlueFundraisingTimeseriesRequest,
     SearchRequest,
     UpdateMembershipRequest,
     UpdateUserAddressRequest,
@@ -17,10 +18,11 @@ import {
 import {
     zPaginatedResponse,
     zActBlueFundraisingStatsResponse,
+    zActBlueFundraisingTimeseriesResponse,
 } from 'pv-contracts/responses'
 
 export function useActblueQueries() {
-    const { ready, onGet } = useFetch()
+    const { ready, onGet, onPost } = useFetch()
 
     return {
         ready,
@@ -47,6 +49,17 @@ export function useActblueQueries() {
                 { query: { startDate, endDate }, signal }
             )
         },
+        // Read-only POST: the bucket list is too long to fit in a URL.
+        getFundraisingTimeseries: (
+            request: ActBlueFundraisingTimeseriesRequest,
+            options?: { signal?: AbortSignal }
+        ) =>
+            onPost(
+                '/actblue/fundraising/timeseries',
+                request,
+                zActBlueFundraisingTimeseriesResponse,
+                { signal: options?.signal }
+            ),
     }
 }
 

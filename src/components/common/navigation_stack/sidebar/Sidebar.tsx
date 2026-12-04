@@ -121,6 +121,19 @@ function resolveSidebarProps(props: SidebarProps): ResolvedSidebarProps {
     const variant = props.variant ?? 'minimal'
     const h = inputHeader
 
+    const headerProperties = () => ({
+        mode: h?.mode ?? (variant === 'prominent' ? 'hidden' : 'shown'),
+        label: h?.label ?? props.label,
+        largeTitle: h?.largeTitle ?? false,
+        search: h?.search,
+        filterOpen: h?.filters?.open,
+        onFilterOpenChange: h?.filters?.onOpenChange,
+        prominentHeader: h?.content,
+        prominentHeaderLeft: h?.left,
+        prominentHeaderRight: h?.right,
+        prominentHeaderButton: h?.button,
+    })
+
     return {
         ...rest,
         variant,
@@ -131,18 +144,7 @@ function resolveSidebarProps(props: SidebarProps): ResolvedSidebarProps {
         showBorderWhenCollapsed: props.showBorderWhenCollapsed ?? false,
         reserveHeaderToggleSpace: props.reserveHeaderToggleSpace ?? false,
         showSelectionIndicator: props.showSelectionIndicator ?? false,
-        header: {
-            mode: h?.mode ?? (variant === 'prominent' ? 'hidden' : 'shown'),
-            label: h?.label ?? props.label,
-            largeTitle: h?.largeTitle ?? false,
-            search: h?.search,
-            filterOpen: h?.filters?.open,
-            onFilterOpenChange: h?.filters?.onOpenChange,
-            prominentHeader: h?.content,
-            prominentHeaderLeft: h?.left,
-            prominentHeaderRight: h?.right,
-            prominentHeaderButton: h?.button,
-        },
+        header: headerProperties(),
         body,
     }
 }
@@ -320,6 +322,7 @@ function ProminentSidebar({
             style={sidebarInlineStyle}
             className={cn(
                 styles.sidebar,
+                visualMode === 'prominent' && styles.sidebarProminent,
                 visualMode === 'prominent-bare' && styles.sidebarMinimal,
                 styles.sidebarWithProminentHeader,
                 isExpanded ? styles.sidebarOpen : styles.sidebarClosed,
@@ -347,7 +350,7 @@ function ProminentSidebar({
             >
                 <div
                     className={cn(
-                        visualMode === 'prominent' && styles.sidebarProminent
+                        visualMode === 'prominent' && styles.prominentContent
                     )}
                 >
                     {largeTitleActive && (

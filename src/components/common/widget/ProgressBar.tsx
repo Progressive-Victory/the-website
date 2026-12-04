@@ -1,6 +1,7 @@
 'use client'
 
 import styles from './ProgressBar.module.css'
+import skeleton from '@/components/common/Skeleton.module.css'
 import { cn } from '@/util'
 
 function defaultValueFormatter(value: number | null | undefined) {
@@ -15,6 +16,8 @@ export interface ProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
     valueText?: string
     barBackground?: string
     valueFormatter?: (value: number | null | undefined) => string
+    /** Shows a shimmering track and a placeholder value while loading. */
+    loading?: boolean
 }
 
 export function ProgressBar({
@@ -24,29 +27,43 @@ export function ProgressBar({
     valueText,
     barBackground,
     valueFormatter = defaultValueFormatter,
+    loading = false,
     className,
     ...props
 }: ProgressBarProps) {
     return (
-        <div className={cn(styles.container, className)} {...props}>
+        <div
+            className={cn(styles.container, className)}
+            aria-busy={loading || undefined}
+            {...props}
+        >
             <div className={styles.row}>
                 <span>{label}</span>
-                <span>{valueText ?? valueFormatter(value)}</span>
+                {loading ? (
+                    <span
+                        className={cn(skeleton.bar, styles.valueSkeleton)}
+                        aria-label="Loading"
+                    />
+                ) : (
+                    <span>{valueText ?? valueFormatter(value)}</span>
+                )}
             </div>
             <div
                 className={styles.bar}
                 aria-hidden="true"
-                style={{
-                    background: barBackground,
-                }}
+                style={loading ? undefined : { background: barBackground }}
             >
-                <span
-                    className={styles.fill}
-                    style={{
-                        width: `${Math.max(0, Math.min(100, value ?? 0))}%`,
-                        background: fill,
-                    }}
-                />
+                {loading ? (
+                    <span className={cn(skeleton.bar, styles.trackSkeleton)} />
+                ) : (
+                    <span
+                        className={styles.fill}
+                        style={{
+                            width: `${Math.max(0, Math.min(100, value ?? 0))}%`,
+                            background: fill,
+                        }}
+                    />
+                )}
             </div>
         </div>
     )

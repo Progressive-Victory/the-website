@@ -27,3 +27,16 @@
     height: 100%;
     border-radius: inherit;
 }
+
+.valueSkeleton {
+    width: 2.2rem;
+}
+
+/* More specific than the shared skeleton bar so it fills the whole track. */
+.bar > .trackSkeleton {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    border-radius: inherit;
+}

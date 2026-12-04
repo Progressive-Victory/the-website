@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 export interface SidebarBodyItemConfig<T> {
     key: string | number
     label: string
+    labelClassName?: string
     labelPill?: string
     ariaLabel?: string
     subtitle?: string
@@ -25,28 +26,48 @@ export interface SidebarBodyItemConfig<T> {
     buttonType?: NavigationButtonType
     children?: T[]
     onClick: (event: React.MouseEvent) => void
+    draggable?: boolean
+    onDragStart?: React.DragEventHandler<HTMLAnchorElement>
 }
 
 export interface SidebarBodyProps<T> {
     items: T[]
     pinnedItems?: T[]
     isLoading?: boolean
+    skeleton?: { icon?: ReactNode; subtitle?: boolean }
     error?: unknown
     selectedKey?: string | number | null
     renderItem: (item: T) => SidebarBodyItemConfig<T>
+}
+
+const SKELETON_COUNT = 10
+
+function SidebarSkeletonItems({
+    skeleton,
+}: Pick<SidebarBodyProps<unknown>, 'skeleton'>) {
+    return Array.from({ length: SKELETON_COUNT }, (_, index) => (
+        <NavigationButton
+            key={index}
+            loading
+            label=""
+            href=""
+            icon={skeleton?.icon}
+            subtitle={skeleton?.subtitle ? '' : undefined}
+            className={styles.sidebarNavigationButton}
+        />
+    ))
 }
 
 export function SidebarBody<T>({
     items,
     pinnedItems,
     isLoading = false,
+    skeleton,
     error = null,
     selectedKey = null,
     renderItem,
 }: SidebarBodyProps<T>) {
-    if (isLoading) return <div className={styles.sidebarState}>Loading...</div>
-
-    if (error) {
+    if (error && !isLoading) {
         const message = parseErrorMessage(error)
 
         return (
@@ -56,7 +77,7 @@ export function SidebarBody<T>({
         )
     }
 
-    if (items.length === 0 && !pinnedItems?.length) {
+    if (!isLoading && items.length === 0 && !pinnedItems?.length) {
         return <div className={styles.sidebarState}>No items found</div>
     }
 
@@ -76,6 +97,7 @@ export function SidebarBody<T>({
                 active={selectedKey === config.key}
                 href={config.href}
                 label={config.label}
+                classNames={{ label: config.labelClassName }}
                 labelPill={config.labelPill}
                 ariaLabel={config.ariaLabel}
                 subtitle={config.subtitle}
@@ -98,6 +120,8 @@ export function SidebarBody<T>({
                     (child) => renderItem(child).key === selectedKey
                 )}
                 onClick={config.onClick}
+                draggable={config.draggable}
+                onDragStart={config.onDragStart}
                 showIndicator={false}
                 className={cn(
                     styles.sidebarNavigationButton,
@@ -114,7 +138,11 @@ export function SidebarBody<T>({
                     {pinnedItems.map((item) => renderItemButton(item))}
                 </div>
             )}
-            {items.map((item) => renderItemButton(item))}
+            {isLoading ? (
+                <SidebarSkeletonItems skeleton={skeleton} />
+            ) : (
+                items.map((item) => renderItemButton(item))
+            )}
         </>
     )
 }

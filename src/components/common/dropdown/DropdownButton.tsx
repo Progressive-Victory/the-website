@@ -165,6 +165,11 @@ export const DropdownButton = forwardRef<
         const onDocumentMouseDown = (event: MouseEvent) => {
             const container = containerRef.current
             if (!container) return
+            if (
+                event.target instanceof Element &&
+                event.target.closest('[data-dropdown-overlay-portal]')
+            )
+                return
 
             if (!container.contains(event.target as Node)) {
                 closeDropdown()
@@ -177,11 +182,16 @@ export const DropdownButton = forwardRef<
             }
         }
 
-        document.addEventListener('mousedown', onDocumentMouseDown)
+        // Pointerdown in capture phase: canvases that cancel pointerdown never fire mousedown.
+        document.addEventListener('pointerdown', onDocumentMouseDown, true)
         document.addEventListener('keydown', onDocumentKeyDown)
 
         return () => {
-            document.removeEventListener('mousedown', onDocumentMouseDown)
+            document.removeEventListener(
+                'pointerdown',
+                onDocumentMouseDown,
+                true
+            )
             document.removeEventListener('keydown', onDocumentKeyDown)
         }
     }, [isOpen])
