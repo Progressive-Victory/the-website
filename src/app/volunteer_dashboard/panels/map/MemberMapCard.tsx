@@ -25,6 +25,29 @@ const SHOW_HIDE = [
     { value: false, label: 'Hide' },
 ]
 
+/** The map's color key (members per state), in the chart's legend style. */
+export function MemberCountLegend({ className }: { className?: string }) {
+    return (
+        <div
+            className={cn(chartStyles.legend, className)}
+            aria-label="Members per state"
+        >
+            {MEMBER_COUNT_BUCKETS.map((bucket) => (
+                <span key={bucket.label} className={chartStyles.legendItem}>
+                    <span
+                        className={chartStyles.swatch}
+                        style={{
+                            background: getMemberCountBucketColor(bucket),
+                        }}
+                        aria-hidden="true"
+                    />
+                    {bucket.label}
+                </span>
+            ))}
+        </div>
+    )
+}
+
 /** The state map in the same card, header, options and legend style as the chart. */
 export function MemberMapCard({
     fill = false,
@@ -111,20 +134,7 @@ export function MemberMapCard({
                 </div>
             </div>
 
-            <div className={chartStyles.legend} aria-label="Members per state">
-                {MEMBER_COUNT_BUCKETS.map((bucket) => (
-                    <span key={bucket.label} className={chartStyles.legendItem}>
-                        <span
-                            className={chartStyles.swatch}
-                            style={{
-                                background: getMemberCountBucketColor(bucket),
-                            }}
-                            aria-hidden="true"
-                        />
-                        {bucket.label}
-                    </span>
-                ))}
-            </div>
+            <MemberCountLegend />
 
             {usMapQuery.data ? (
                 <StateGridMap

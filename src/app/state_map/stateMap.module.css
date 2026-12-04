@@ -1,5 +1,8 @@
 .wrapper {
     display: flex;
+    /* Rapid clicks on states would otherwise select labels and nearby text. */
+    -webkit-user-select: none;
+    user-select: none;
     flex-direction: column;
     align-items: center;
     gap: 1.5rem;
@@ -169,4 +172,108 @@
 
 .fit .grid {
     width: min(100%, calc(100cqh * var(--map-ratio)));
+}
+
+/* Registered so it's worked out on the grid (against the wrapper's size), not
+   wherever it's used. */
+@property --state-map-spare-width {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+/* `pinLeft`: the width the fitted map leaves empty; pinned states move left by
+   it, back to the wrapper's left edge. Uses `translate`, so it adds to the
+   lift transform. */
+.fit.pinLeft .grid {
+    --state-map-spare-width: calc(
+        100cqw - min(100cqw, 100cqh * var(--map-ratio))
+    );
+}
+
+/* Pinned states sit outside the map's white box, so drop the box. */
+.pinLeft .grid {
+    background-color: transparent;
+}
+
+.pinLeft :is(.state, .label)[data-pinned] {
+    /* --state-map-pin-offset nudges them back right from the edge. */
+    translate: calc(
+            var(--state-map-pin-offset, 0px) - var(--state-map-spare-width)
+        )
+        0;
+}
+
+/* Callouts: leader lines from small states to labels right of the map. */
+.calloutLines {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+
+    & polyline {
+        fill: none;
+        stroke: rgba(9, 34, 58, 0.45);
+        stroke-width: 1;
+        stroke-linejoin: round;
+    }
+
+    & circle {
+        fill: rgba(9, 34, 58, 0.6);
+    }
+
+    /* Same colors as the label: darker on hover, red when selected. */
+    & .calloutActive {
+        stroke: rgba(9, 34, 58, 1);
+        fill: rgba(9, 34, 58, 1);
+    }
+
+    & .calloutSelected {
+        stroke: #ce3728;
+        fill: #ce3728;
+    }
+
+    & polyline:is(.calloutActive, .calloutSelected) {
+        fill: none;
+    }
+
+    & :is(polyline, circle) {
+        transition:
+            stroke 120ms ease,
+            fill 120ms ease;
+    }
+
+    & .calloutHidden {
+        visibility: hidden;
+    }
+}
+
+.calloutLabel {
+    position: absolute;
+    z-index: 4;
+    transform: translateY(-50%);
+    /* A button, so it can be hovered and clicked like its state. */
+    margin: 0;
+    padding: 0.1em 0.2em;
+    border: none;
+    background: none;
+    cursor: pointer;
+    translate: -0.2em 0;
+    font-size: clamp(0.5rem, 2.2cqw, 0.72rem);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: rgba(9, 34, 58, 0.7);
+    transition: color 120ms ease;
+
+    &.calloutActive {
+        color: rgba(9, 34, 58, 1);
+    }
+
+    &.calloutSelected {
+        color: #ce3728;
+    }
 }

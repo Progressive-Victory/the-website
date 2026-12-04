@@ -1,5 +1,6 @@
 'use client'
 
+import { CALLOUT_GUTTER, StateCallouts } from './StateCallouts'
 import { buildSharedBorders, SEPARATE_STATES } from './stateBorders'
 import styles from './stateMap.module.css'
 import {
@@ -8,8 +9,8 @@ import {
     type Canvas,
     type StateShape,
 } from './stateShapes'
-import { useMemberCounts } from './useMemberCounts'
-import { getMemberCountColor } from '@/components/Map/util'
+import { useMemberCounts, type StateCounts } from './useMemberCounts'
+import { getMemberCountColor, type CountBucket } from '@/components/Map/util'
 import { cn } from '@/util'
 import { getBrandColor } from '@/util/theme'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -32,10 +33,11 @@ function useReportReadout(
     hovered: string | null,
     counts: Record<string, number> | undefined,
     total: number | undefined,
-    onReadoutChange: ((readout: StateMapReadout) => void) | undefined
+    onReadoutChange: ((readout: StateMapReadout) => void) | undefined,
+    totalLabel: string
 ) {
     const state = selected ?? hovered
-    const label = state ?? 'Total Members'
+    const label = state ?? totalLabel
     const memberCount = state ? (counts?.[state] ?? 0) : (total ?? 0)
     const isSelected = selected != null
 
@@ -119,27 +121,36 @@ function StateLabels({
     shapes,
     canvas,
     selected,
+    skip,
+    pinned,
 }: {
     shapes: StateShape[]
     canvas: Canvas
     selected: string | null
+    /** States labelled elsewhere (e.g. by callouts). */
+    skip: readonly string[]
+    /** States held at the left edge (see `pinLeft`). */
+    pinned: readonly string[]
 }) {
-    return shapes.map(({ name, abbr, x, y, width, height }) => (
-        <span
-            key={`label-${abbr}`}
-            className={cn(
-                styles.label,
-                selected === name && styles.labelHidden
-            )}
-            style={{
-                left: `${((x + width / 2) / canvas.width) * 100}%`,
-                top: `${((y + height / 2) / canvas.height) * 100}%`,
-            }}
-            aria-hidden="true"
-        >
-            {abbr}
-        </span>
-    ))
+    return shapes
+        .filter(({ abbr }) => !skip.includes(abbr))
+        .map(({ name, abbr, x, y, width, height }) => (
+            <span
+                key={`label-${abbr}`}
+                className={cn(
+                    styles.label,
+                    selected === name && styles.labelHidden
+                )}
+                data-pinned={pinned.includes(abbr) || undefined}
+                style={{
+                    left: `${((x + width / 2) / canvas.width) * 100}%`,
+                    top: `${((y + height / 2) / canvas.height) * 100}%`,
+                }}
+                aria-hidden="true"
+            >
+                {abbr}
+            </span>
+        ))
 }
 
 interface StateGridMapProps {
@@ -164,6 +175,32 @@ interface StateGridMapProps {
      * have a height), instead of taking its height from its width.
      */
     fit?: boolean
+    /**
+     * With `fit`, when the map is narrower than its space and aligned away from
+     * the left (e.g. right-aligned), these states (abbreviations, e.g. Alaska
+     * and Hawaii) stay at the left edge of the space anyway.
+     */
+    pinLeft?: readonly string[]
+    /**
+     * Abbreviations of states to label in a column to the right of the map,
+     * with leader lines (e.g. `SMALL_STATE_CALLOUTS`). Widens the canvas to
+     * make room.
+     */
+    callouts?: readonly string[]
+    /**
+     * Counts to color and describe states by, instead of member counts
+     * (`undefined` while they load). Member counts aren't fetched when set.
+     */
+    counts?: { data: StateCounts | undefined }
+    /** Readout label when no state is hovered or selected. */
+    totalLabel?: string
+    /** Color ranges for the counts; defaults to the member ranges. */
+    colorBuckets?: readonly CountBucket[]
+    /**
+     * Picks each state's fill from its count and abbreviation, instead of
+     * color ranges. Wins over `colorBuckets`.
+     */
+    colorFor?: (count: number | undefined, abbr: string) => string
 }
 
 export function StateGridMap({
@@ -175,14 +212,32 @@ export function StateGridMap({
     showLabels = false,
     onReadoutChange,
     fit = false,
+    pinLeft = [],
+    callouts = [],
+    counts,
+    totalLabel = 'Total Members',
+    colorBuckets,
+    colorFor,
 }: StateGridMapProps = {}) {
     const [hovered, setHovered] = useState<string | null>(null)
     const { selected, dropping, toggle, isRaised } = useSelection()
-    const { viewBoxFor, placement } = useLayout(canvas)
-    const memberCountQuery = useMemberCounts()
+    // The map keeps its coordinates; callouts get a gutter on the right.
+    const layoutCanvas = useMemo(
+        () =>
+            callouts.length > 0
+                ? {
+                      width: canvas.width * (1 + CALLOUT_GUTTER),
+                      height: canvas.height,
+                  }
+                : canvas,
+        [callouts.length, canvas]
+    )
+    const { viewBoxFor, placement } = useLayout(layoutCanvas)
+    const memberCountQuery = useMemberCounts(!counts)
+    const countData = counts ? counts.data : memberCountQuery.data
 
-    const stateMemberCounts = memberCountQuery.data?.states
-    const totalMemberCount = memberCountQuery.data?.total
+    const stateMemberCounts = countData?.states
+    const totalMemberCount = countData?.total
 
     // Neighbouring states share one dashed border instead of two overlapping ones.
     const borders = useMemo(
@@ -198,17 +253,25 @@ export function StateGridMap({
         hovered,
         stateMemberCounts,
         totalMemberCount,
-        onReadoutChange
+        onReadoutChange,
+        totalLabel
     )
 
     return (
-        <div className={cn(styles.wrapper, fit && styles.fit, className)}>
+        <div
+            className={cn(
+                styles.wrapper,
+                fit && styles.fit,
+                pinLeft.length > 0 && styles.pinLeft,
+                className
+            )}
+        >
             <div
                 className={cn(styles.grid, !showGrid && styles.noGrid)}
                 style={
                     {
-                        aspectRatio: `${canvas.width} / ${canvas.height}`,
-                        '--map-ratio': canvas.width / canvas.height,
+                        aspectRatio: `${layoutCanvas.width} / ${layoutCanvas.height}`,
+                        '--map-ratio': layoutCanvas.width / layoutCanvas.height,
                     } as CSSProperties
                 }
             >
@@ -224,6 +287,7 @@ export function StateGridMap({
                             selected === shape.name && styles.lifted
                         )}
                         style={placement(shape)}
+                        data-pinned={pinLeft.includes(shape.abbr) || undefined}
                         aria-hidden
                     >
                         <path
@@ -251,13 +315,19 @@ export function StateGridMap({
                                     name in dropping &&
                                     styles.dropping
                             )}
+                            data-pinned={pinLeft.includes(abbr) || undefined}
                             style={
                                 {
                                     ...placement(shape),
                                     '--state-fill': colorByMembers
-                                        ? getMemberCountColor(
-                                              stateMemberCounts?.[name]
-                                          )
+                                        ? (colorFor?.(
+                                              stateMemberCounts?.[name],
+                                              shape.abbr
+                                          ) ??
+                                          getMemberCountColor(
+                                              stateMemberCounts?.[name],
+                                              colorBuckets
+                                          ))
                                         : undefined,
                                 } as CSSProperties
                             }
@@ -315,8 +385,23 @@ export function StateGridMap({
                 {showLabels && (
                     <StateLabels
                         shapes={shapes}
-                        canvas={canvas}
+                        canvas={layoutCanvas}
                         selected={selected}
+                        skip={callouts}
+                        pinned={pinLeft}
+                    />
+                )}
+
+                {callouts.length > 0 && (
+                    <StateCallouts
+                        shapes={shapes}
+                        abbrs={callouts}
+                        mapWidth={canvas.width}
+                        canvas={layoutCanvas}
+                        selected={selected}
+                        hovered={hovered}
+                        onHover={setHovered}
+                        onToggle={toggle}
                     />
                 )}
             </div>

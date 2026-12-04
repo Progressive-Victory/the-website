@@ -1,9 +1,11 @@
 'use client'
 
 import { ChartFormFilter } from './ChartFormFilter'
+import { DonorMapActivity } from './DonorMapActivity'
 import { HoverTooltip } from './HoverTooltip'
 import { LoadError } from './LoadError'
 import { RecentContributions } from './RecentContributions'
+import { TopDonors } from './TopDonors'
 import { TopForms } from './TopForms'
 import {
     CHART_GRANULARITY_LABELS,
@@ -827,6 +829,8 @@ export default function Page() {
                         <div className={styles.activityGrid}>
                             <RecentContributions />
                             <TopForms startDate={startDate} endDate={endDate} />
+                            <DonorMapActivity />
+                            <TopDonors />
                         </div>
 
                         <div className={styles.grid}>

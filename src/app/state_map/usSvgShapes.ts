@@ -1,3 +1,4 @@
+import { SEPARATE_STATES } from './stateBorders'
 import {
     MAP_CANVAS,
     STATE_SHAPES,
@@ -136,9 +137,9 @@ function scalePath(d: string, factor: number) {
 }
 
 // Nudges for states taken from the grid map. Puerto Rico moves right to leave
-// more room between it and Hawaii.
+// more room between it and Hawaii, and a little down.
 const GRID_SHAPE_OFFSETS: Record<string, { dx: number; dy: number }> = {
-    PR: { dx: 110 + INSETS_SHIFT_X, dy: INSETS_SHIFT_Y },
+    PR: { dx: 110 + INSETS_SHIFT_X, dy: 25 + INSETS_SHIFT_Y },
 }
 
 /**
@@ -224,4 +225,38 @@ export function parseUsSvgMap(svg: string): UsSvgMap {
     const bottom = Math.max(...shapes.map(({ y, height }) => y + height))
 
     return { canvas: { width: CANVAS.width, height: round(bottom) }, shapes }
+}
+
+/**
+ * The same map with the mainland (the lower 48 and DC) scaled up from its top
+ * left corner and shifted right by `shiftX` (a share of the canvas width),
+ * into the empty space beside Alaska, Hawaii and Puerto Rico. The three insets
+ * stay exactly where they are. The canvas grows to fit.
+ */
+export function withScaledMainland(
+    { shapes, canvas }: UsSvgMap,
+    { scale, shiftX }: { scale: number; shiftX: number }
+): UsSvgMap {
+    const placed = shapes.map((shape): StateShape =>
+        SEPARATE_STATES.has(shape.abbr)
+            ? shape
+            : {
+                  ...shape,
+                  path: scalePath(shape.path, scale),
+                  x: round(shape.x * scale + shiftX * canvas.width),
+                  y: round(shape.y * scale),
+                  width: round(shape.width * scale),
+                  height: round(shape.height * scale),
+              }
+    )
+
+    return {
+        canvas: {
+            width: round(Math.max(...placed.map(({ x, width }) => x + width))),
+            height: round(
+                Math.max(...placed.map(({ y, height }) => y + height))
+            ),
+        },
+        shapes: placed,
+    }
 }
