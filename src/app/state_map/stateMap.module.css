@@ -1,0 +1,85 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    width: 100%;
+    padding: 2.5rem 1rem;
+}
+
+.grid {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    border-radius: 0.75rem;
+    background-color: #ffffff;
+    background-image:
+        linear-gradient(to right, rgba(9, 34, 58, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(9, 34, 58, 0.06) 1px, transparent 1px);
+    background-size: 2.5% 4%;
+}
+
+.state {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+    transition:
+        transform 220ms ease,
+        filter 220ms ease;
+
+    &.lifted {
+        z-index: 2;
+        transform: translateY(-1.25rem) scale(1.08);
+        filter: drop-shadow(0 1rem 1rem rgba(9, 34, 58, 0.45));
+    }
+}
+
+.shape {
+    pointer-events: auto;
+    cursor: pointer;
+    fill: var(--state-fill, #2986cc);
+    fill-opacity: 0.9;
+    stroke: #ffffff;
+    stroke-width: 1.5;
+    stroke-dasharray: 3;
+    vector-effect: non-scaling-stroke;
+    transition: fill 160ms ease;
+
+    &:hover {
+        fill: #ebafa9;
+    }
+
+    /* Browsers draw the default outline around the path's bounding box, which reads as a stray rectangle. */
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        fill: #ebafa9;
+        stroke-dasharray: none;
+        stroke-width: 2.5;
+    }
+}
+
+.lifted .shape {
+    fill: #ce3728;
+    stroke-dasharray: none;
+}
+
+.readout {
+    min-height: 1.75rem;
+    font-size: 1.125rem;
+    color: #09223a;
+    text-align: center;
+}
+
+.selected {
+    font-weight: 700;
+    color: #ce3728;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .state {
+        transition: none;
+    }
+}
