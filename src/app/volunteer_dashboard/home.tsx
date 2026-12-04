@@ -11,7 +11,6 @@ import {
     FaClipboardUser,
     FaDollarSign,
     FaMoneyBills,
-    FaMapLocationDot,
     FaMoneyCheckDollar,
     FaSitemap,
 } from 'react-icons/fa6'
@@ -133,17 +132,6 @@ export function renderVolunteerDashboardUnselectedDetail({
                             description="Donors, contributions, and fundraising stats."
                             href="/volunteer_dashboard/panels/fundraising"
                             icon={FaDonate}
-                            buttonType="card"
-                            disabled={
-                                !canView(PermissionIds.VIEW_FUNDRAISING_PANEL)
-                            }
-                            resetPanelHistoryOnClick
-                        />
-                        <NavigationButton
-                            label="Map"
-                            description="Fundraising stats, copied as a starting point for the map panel."
-                            href="/volunteer_dashboard/panels/map"
-                            icon={FaMapLocationDot}
                             buttonType="card"
                             disabled={
                                 !canView(PermissionIds.VIEW_FUNDRAISING_PANEL)

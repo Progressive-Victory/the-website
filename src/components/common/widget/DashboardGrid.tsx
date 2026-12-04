@@ -75,8 +75,8 @@ export const DASHBOARD_TILE_SIZES = {
 
 export type DashboardTileSize = keyof typeof DASHBOARD_TILE_SIZES
 
-const isContentHeight = (size: DashboardTileSize) =>
-    DASHBOARD_TILE_SIZES[size].rows === 'auto'
+const isContentHeight = (size: DashboardTileSize | undefined) =>
+    size != null && DASHBOARD_TILE_SIZES[size].rows === 'auto'
 
 interface DashboardTileProps {
     size: DashboardTileSize
@@ -104,6 +104,18 @@ function flattenFragments(children: ReactNode, keyPrefix = ''): ReactNode[] {
 }
 
 /**
+ * A child's tile size: a `DashboardTile`'s, or a preset widget's that wraps
+ * one and takes the same `size` prop (e.g. `FundraisingChartWidget`).
+ */
+function tileSizeOf(child: ReactNode): DashboardTileSize | undefined {
+    if (!isValidElement(child)) return undefined
+    const { size } = (child as ReactElement<{ size?: unknown }>).props
+    return typeof size === 'string' && size in DASHBOARD_TILE_SIZES
+        ? (size as DashboardTileSize)
+        : undefined
+}
+
+/**
  * Splits tiles, in order, into runs of fixed-size and content-height tiles.
  * Each run gets its own band of rows so the two kinds never share a row:
  * otherwise a short content-height tile could make the grid stretch the
@@ -113,12 +125,7 @@ function toBands(children: ReactNode) {
     const bands: { contentHeight: boolean; tiles: ReactNode[] }[] = []
 
     for (const child of flattenFragments(children)) {
-        const contentHeight =
-            isValidElement(child) &&
-            child.type === DashboardTile &&
-            isContentHeight(
-                (child as ReactElement<DashboardTileProps>).props.size
-            )
+        const contentHeight = isContentHeight(tileSizeOf(child))
         const last = bands.at(-1)
         if (last?.contentHeight === contentHeight) last.tiles.push(child)
         else bands.push({ contentHeight, tiles: [child] })

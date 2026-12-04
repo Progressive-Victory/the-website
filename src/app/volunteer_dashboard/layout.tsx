@@ -31,7 +31,6 @@ import {
     FaDollarSign,
     FaCheckToSlot,
     FaMoneyBills,
-    FaMapLocationDot,
     FaMoneyCheckDollar,
     FaSitemap,
 } from 'react-icons/fa6'
@@ -173,13 +172,6 @@ function LayoutContent({ children }: { children: ReactNode }) {
                     permission: PermissionIds.VIEW_MEMBERSHIPS_PANEL,
                 },
             ],
-        },
-        {
-            key: 'map',
-            label: 'Map',
-            href: '/volunteer_dashboard/panels/map',
-            icon: FaMapLocationDot,
-            permission: PermissionIds.VIEW_FUNDRAISING_PANEL,
         },
         {
             key: 'positions',

@@ -11,9 +11,11 @@ import {
     getMemberCountBucketColor,
 } from '@/components/Map/util'
 import {
+    DashboardTile,
     DropdownButton,
     DropdownOverlay,
     ToggleGroup,
+    type DashboardTileSize,
 } from '@/components/common'
 import skeleton from '@/components/common/Skeleton.module.css'
 import chartStyles from '@/components/common/charts/DualAxisBarLineChart.module.css'
@@ -172,5 +174,16 @@ export function MemberMapCard({
                 </div>
             )}
         </section>
+    )
+}
+
+/** Preset dashboard widget: the member map in a `large` (2×4) tile. */
+export function MemberMapWidget({
+    size = 'large',
+}: { size?: DashboardTileSize } = {}) {
+    return (
+        <DashboardTile size={size}>
+            <MemberMapCard fill />
+        </DashboardTile>
     )
 }
