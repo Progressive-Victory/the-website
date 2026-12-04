@@ -1,17 +1,20 @@
 'use client'
 
+import { DonorMapActivity } from './DonorMapActivity'
+import { FundraisingChartWidget } from './FundraisingChartWidget'
 import { HoverTooltip } from './HoverTooltip'
+import { LoadError } from './LoadError'
+import { RecentContributions } from './RecentContributions'
+import { TopDonors } from './TopDonors'
+import { TopForms } from './TopForms'
 import {
-    CHART_GRANULARITY_LABELS,
     PRESETS,
     endOfDay,
     formatCount,
-    formatCountAxis,
     formatCurrency,
-    formatCurrencyAxis,
     formatDonationCountLabel,
-    getResolvedPresetRange,
-    getXToDatePeriodName,
+    getPickerRange,
+    getPresetRange,
     inferPresetFromRange,
     startOfDay,
     type PeriodComparison,
@@ -19,15 +22,15 @@ import {
 import styles from './page.module.css'
 import { useFundraisingDashboardController } from './useFundraisingDashboardController'
 import {
+    Dashboard,
+    DashboardGrid,
+    DashboardTile,
     DashboardWidget,
     DropdownButton,
     DropdownOverlay,
     DateRangePicker,
     ProgressBar,
-    ToggleGroup,
 } from '@/components/common'
-import { Chart } from '@/components/common/charts/DualAxisBarLineChart'
-import { type ChartGranularityMode } from '@/components/common/charts/timeBuckets'
 import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
@@ -89,29 +92,6 @@ function ComparisonTooltipContent({
     )
 }
 
-function LoadError({
-    message,
-    onRetry,
-}: {
-    message: string | null
-    onRetry: () => void
-}) {
-    if (!message) return null
-
-    return (
-        <div role="alert" className={styles.loadError}>
-            <span>{message}</span>
-            <button
-                type="button"
-                className={styles.retryButton}
-                onClick={onRetry}
-            >
-                Retry
-            </button>
-        </div>
-    )
-}
-
 export default function Page() {
     const [dateRangeOverlayMaxHeight, setDateRangeOverlayMaxHeight] =
         useState<number>()
@@ -122,6 +102,7 @@ export default function Page() {
     const dateRangeOverlayRef = useRef<HTMLDivElement | null>(null)
 
     // #TODO figure out a better way to handle the large number of returned values from the controller.
+    const controller = useFundraisingDashboardController()
     const {
         startDate,
         endDate,
@@ -129,13 +110,6 @@ export default function Page() {
         draftPreset,
         draftStartDate,
         draftEndDate,
-        smoothLine,
-        showAreaFill,
-        showDonationsLine,
-        chartBarDisplayMode,
-        zoomEnabled,
-        showFullXToDateSpan,
-        granularityMode,
         selectedRangeLabel,
         raisedKickerLabel,
         recurringPct,
@@ -143,17 +117,12 @@ export default function Page() {
         recurringDollarsChange,
         recurringComparison,
         comparisonLabel,
-        validGranularityModes,
-        chartPoints,
         chartLoadError,
-        chartLoading,
         totalsLoading,
         retryChart,
         statsLoadError,
         retryStats,
-        chartViewOverrideActive,
         allTimeFirst,
-        isXToDateSpanOptionRelevant,
         canApplyCustomRange,
         isAwaitingDraftEndDate,
         statsQuery,
@@ -166,16 +135,7 @@ export default function Page() {
         setDraftPreset,
         setDraftStartDate,
         setDraftEndDate,
-        setSmoothLine,
-        setShowAreaFill,
-        setShowDonationsLine,
-        setChartBarDisplayMode,
-        setZoomEnabled,
-        setShowFullXToDateSpan,
-        setGranularityMode,
-        applyChartViewOverrideRange,
-        resetChartViewToSelectedRange,
-    } = useFundraisingDashboardController()
+    } = controller
 
     const stats: Partial<typeof statsQuery.data> = statsQuery.data ?? {}
 
@@ -259,6 +219,13 @@ export default function Page() {
             )
         }
     }, [draftStartDate, draftEndDate, committedPreset])
+    const [pickerStartDate, pickerEndDate] = getPickerRange(
+        draftPreset,
+        draftStartDate,
+        draftEndDate,
+        allTimeFirst
+    )
+
     const renderDropdownMenu = (closeDropdown: () => void) => (
         <DropdownOverlay
             ref={dateRangeOverlayRef}
@@ -295,10 +262,9 @@ export default function Page() {
                                     type="button"
                                     className={classes.join(' ')}
                                     onClick={() => {
-                                        const [s, e] = getResolvedPresetRange(
-                                            preset,
-                                            allTimeFirst
-                                        )
+                                        // All Time has no date limits, so it never
+                                        // waits on the first-donation date to load.
+                                        const [s, e] = getPresetRange(preset)
                                         setDraftStartDate(s)
                                         setDraftEndDate(e)
                                         setDraftPreset(preset)
@@ -322,10 +288,11 @@ export default function Page() {
 
                     <DateRangePicker
                         startDate={
-                            draftStartDate && toBrowserWallClock(draftStartDate)
+                            pickerStartDate &&
+                            toBrowserWallClock(pickerStartDate)
                         }
                         endDate={
-                            draftEndDate && toBrowserWallClock(draftEndDate)
+                            pickerEndDate && toBrowserWallClock(pickerEndDate)
                         }
                         onRangeChange={(
                             pickedStart: Date | null,
@@ -364,276 +331,6 @@ export default function Page() {
         />
     )
 
-    const renderChart = () => {
-        const handleRangeSelect = ({
-            start,
-            end,
-        }: {
-            start: Date
-            end: Date
-        }) => {
-            const oneDayMs = 24 * 60 * 60 * 1000
-            const inclusiveRangeMs = end.getTime() - start.getTime() + 1000
-
-            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
-                return
-
-            if (inclusiveRangeMs < oneDayMs) return
-
-            applyChartViewOverrideRange({
-                start,
-                end,
-            })
-        }
-
-        const renderChartOptions = (closeDropdown: () => void) => (
-            <DropdownOverlay
-                className={styles.chartOptionsBox}
-                label="Chart Options"
-                onClose={() => {
-                    closeDropdown()
-                }}
-                bodyClassName={styles.chartOptionsBody}
-                body={
-                    <>
-                        <div className={styles.chartOptionRow}>
-                            <span className={styles.chartOptionLabel}>
-                                Time scale
-                            </span>
-                            <ToggleGroup<ChartGranularityMode>
-                                ariaLabel="Time scale"
-                                orientation="horizontal"
-                                value={granularityMode}
-                                options={(
-                                    [
-                                        'auto',
-                                        'year',
-                                        'quarter',
-                                        'month',
-                                        'week',
-                                        'day',
-                                        'hour',
-                                    ] as ChartGranularityMode[]
-                                )
-                                    .filter((mode) =>
-                                        validGranularityModes.includes(mode)
-                                    )
-                                    .map((mode) => ({
-                                        value: mode,
-                                        label: CHART_GRANULARITY_LABELS[mode],
-                                    }))}
-                                onChange={setGranularityMode}
-                            />
-                        </div>
-
-                        {isXToDateSpanOptionRelevant && (
-                            <div className={styles.chartOptionRow}>
-                                <span className={styles.chartOptionLabel}>
-                                    Show{' '}
-                                    {getXToDatePeriodName(
-                                        committedPreset,
-                                        granularityMode
-                                    )}{' '}
-                                    To Date
-                                </span>
-                                <ToggleGroup<boolean>
-                                    ariaLabel="X-to-date span"
-                                    orientation="horizontal"
-                                    value={showFullXToDateSpan}
-                                    options={[
-                                        {
-                                            value: true,
-                                            label: 'Hide',
-                                        },
-                                        {
-                                            value: false,
-                                            label: 'Show',
-                                        },
-                                    ]}
-                                    onChange={setShowFullXToDateSpan}
-                                />
-                            </div>
-                        )}
-
-                        <div className={styles.chartOptionRow}>
-                            <span className={styles.chartOptionLabel}>
-                                Contributions line
-                            </span>
-                            <ToggleGroup<boolean>
-                                ariaLabel="Contributions line"
-                                orientation="horizontal"
-                                value={showDonationsLine}
-                                options={[
-                                    {
-                                        value: true,
-                                        label: 'Show',
-                                    },
-                                    {
-                                        value: false,
-                                        label: 'Hide',
-                                    },
-                                ]}
-                                onChange={setShowDonationsLine}
-                            />
-                        </div>
-
-                        {showDonationsLine && (
-                            <>
-                                <div className={styles.chartOptionRow}>
-                                    <span className={styles.chartOptionLabel}>
-                                        Line style
-                                    </span>
-                                    <ToggleGroup<boolean>
-                                        ariaLabel="Line style"
-                                        orientation="horizontal"
-                                        value={smoothLine}
-                                        options={[
-                                            {
-                                                value: true,
-                                                label: 'Curved',
-                                            },
-                                            {
-                                                value: false,
-                                                label: 'Straight',
-                                            },
-                                        ]}
-                                        onChange={setSmoothLine}
-                                    />
-                                </div>
-
-                                <div className={styles.chartOptionRow}>
-                                    <span className={styles.chartOptionLabel}>
-                                        Area fill
-                                    </span>
-                                    <ToggleGroup<boolean>
-                                        ariaLabel="Area fill"
-                                        orientation="horizontal"
-                                        value={showAreaFill}
-                                        options={[
-                                            {
-                                                value: true,
-                                                label: 'Show',
-                                            },
-                                            {
-                                                value: false,
-                                                label: 'Hide',
-                                            },
-                                        ]}
-                                        onChange={setShowAreaFill}
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        <div className={styles.chartOptionRow}>
-                            <span className={styles.chartOptionLabel}>
-                                Drag To Zoom
-                            </span>
-                            <ToggleGroup<boolean>
-                                ariaLabel="Chart zoom"
-                                orientation="horizontal"
-                                value={zoomEnabled}
-                                options={[
-                                    {
-                                        value: true,
-                                        label: 'Enabled',
-                                    },
-                                    {
-                                        value: false,
-                                        label: 'Disabled',
-                                    },
-                                ]}
-                                onChange={setZoomEnabled}
-                            />
-                        </div>
-
-                        <div className={styles.chartOptionRow}>
-                            <span className={styles.chartOptionLabel}>
-                                Bar layout
-                            </span>
-                            <ToggleGroup<'grouped' | 'stacked'>
-                                ariaLabel="Bar layout"
-                                orientation="horizontal"
-                                value={chartBarDisplayMode}
-                                options={[
-                                    {
-                                        value: 'stacked',
-                                        label: 'Stacked',
-                                    },
-                                    {
-                                        value: 'grouped',
-                                        label: 'Seperate',
-                                    },
-                                ]}
-                                onChange={setChartBarDisplayMode}
-                            />
-                        </div>
-                    </>
-                }
-            />
-        )
-
-        return (
-            <Chart
-                title="Fundraising Volume"
-                hint="Date Range"
-                points={chartPoints}
-                loading={chartLoading}
-                smoothLine={smoothLine}
-                showAreaFill={showAreaFill}
-                showLine={showDonationsLine}
-                barDisplayMode={chartBarDisplayMode}
-                seriesLabels={{
-                    primaryBar: 'One-Time Amount',
-                    secondaryBar: 'Recurring Amount',
-                    line: 'Total Donations',
-                }}
-                valueFormatters={{
-                    primaryBar: (value) => formatCurrency(value),
-                    secondaryBar: (value) => formatCurrency(value),
-                    line: (value) => formatCount(value),
-                }}
-                axisFormatters={{
-                    left: formatCurrencyAxis,
-                    right: formatCountAxis,
-                }}
-                ariaLabel="Fundraising volume by period: one-time and recurring dollars with total donations"
-                chartAriaLabel={`Fundraising volume across ${chartPoints.length} periods`}
-                tableConfig={{
-                    caption: 'Fundraising volume per period',
-                    periodHeader: 'Period',
-                    primaryBarHeader: 'One-Time',
-                    secondaryBarHeader: 'Recurring',
-                    lineHeader: 'Donations',
-                }}
-                onRangeSelect={zoomEnabled ? handleRangeSelect : undefined}
-                cornerTopRight={
-                    chartViewOverrideActive && (
-                        <button
-                            type="button"
-                            className={styles.resetViewButton}
-                            onClick={resetChartViewToSelectedRange}
-                        >
-                            Reset
-                        </button>
-                    )
-                }
-                headerRight={
-                    <div className={styles.chartOptionsControl}>
-                        <DropdownButton
-                            type="button"
-                            label="Chart Options"
-                            buttonVariant="minimal"
-                            menu={({ closeDropdown }) =>
-                                renderChartOptions(closeDropdown)
-                            }
-                        />
-                    </div>
-                }
-            />
-        )
-    }
-
     return (
         <ProtectedPanel
             label="Fundraising"
@@ -649,169 +346,169 @@ export default function Page() {
                             </p>
                         </div>
 
-                        <div className={styles.dashboard}>
-                            <div className={styles.dashboardTopRow}>
-                                <div className={styles.dashboardSummaryGroup}>
-                                    <div className={styles.dashboardKicker}>
-                                        {raisedKickerLabel}
-                                    </div>
-                                    <div className={styles.heroValue}>
-                                        {formatCurrency(
-                                            stats.totalDollarsRaised
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className={styles.dashboardDateGroup}>
-                                    <div className={styles.dateContainer}>
-                                        <div
-                                            className={
-                                                styles.dateFilterControls
-                                            }
+                        <Dashboard
+                            kicker={raisedKickerLabel}
+                            value={formatCurrency(stats.totalDollarsRaised)}
+                            controls={
+                                <div className={styles.dateContainer}>
+                                    <div className={styles.dateFilterControls}>
+                                        <label
+                                            htmlFor="fundraising-date-range-trigger"
+                                            className={styles.dateFilterLabel}
                                         >
-                                            <label
-                                                htmlFor="fundraising-date-range-trigger"
-                                                className={
-                                                    styles.dateFilterLabel
-                                                }
+                                            <span
+                                                className={styles.timeZoneNote}
                                             >
-                                                <span
-                                                    className={
-                                                        styles.timeZoneNote
-                                                    }
-                                                >
-                                                    Eastern Time ·{' '}
-                                                </span>
-                                                Date Range
-                                            </label>
+                                                Eastern Time ·{' '}
+                                            </span>
+                                            Date Range
+                                        </label>
 
-                                            <DropdownButton
-                                                id="fundraising-date-range-trigger"
-                                                type="button"
-                                                ref={dateRangeTriggerRef}
-                                                className={
-                                                    styles.dateRangeTriggerButton
-                                                }
-                                                buttonVariant="long"
-                                                label={selectedRangeLabel}
-                                                onClick={() => {
-                                                    setDraftStartDate(startDate)
-                                                    setDraftEndDate(endDate)
-                                                    setDraftPreset(
-                                                        committedPreset
-                                                    )
-                                                }}
-                                                menu={({ closeDropdown }) =>
-                                                    renderDropdownMenu(
-                                                        closeDropdown
-                                                    )
-                                                }
-                                            />
-                                        </div>
+                                        <DropdownButton
+                                            id="fundraising-date-range-trigger"
+                                            type="button"
+                                            ref={dateRangeTriggerRef}
+                                            className={
+                                                styles.dateRangeTriggerButton
+                                            }
+                                            buttonVariant="long"
+                                            label={selectedRangeLabel}
+                                            onClick={() => {
+                                                setDraftStartDate(startDate)
+                                                setDraftEndDate(endDate)
+                                                setDraftPreset(committedPreset)
+                                            }}
+                                            menu={({ closeDropdown }) =>
+                                                renderDropdownMenu(
+                                                    closeDropdown
+                                                )
+                                            }
+                                        />
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className={styles.metricGrid}>
-                                <LoadError
-                                    message={statsLoadError}
-                                    onRetry={retryStats}
-                                />
-                                <DashboardWidget
-                                    title="Recurring"
-                                    value={formatCurrency(
-                                        stats.recurringDollarsRaised
-                                    )}
-                                    valueChange={
-                                        recurringChangeLabel != null && (
-                                            <HoverTooltip
-                                                content={
-                                                    <ComparisonTooltipContent
-                                                        comparison={
-                                                            recurringComparison
-                                                        }
-                                                    />
-                                                }
-                                                className={
-                                                    recurringChangeAmount !=
-                                                        null &&
-                                                    recurringChangeAmount < 0
-                                                        ? styles.metricChangeNegative
-                                                        : styles.metricChangePositive
-                                                }
-                                            >
-                                                {recurringChangeLabel}
-                                                <span className={styles.srOnly}>
-                                                    {` ${comparisonLabel}`}
-                                                </span>
-                                            </HoverTooltip>
-                                        )
-                                    }
-                                    stat1={
-                                        recurringPct != null &&
-                                        stats.recurringContributionCount != null
-                                            ? `${recurringPct}% of total`
-                                            : '—'
-                                    }
-                                    stat2={
-                                        stats.recurringContributionCount != null
-                                            ? formatDonationCountLabel(
-                                                  stats.recurringContributionCount
-                                              )
-                                            : '—'
-                                    }
-                                />
-
-                                <DashboardWidget
-                                    title="One-Time"
-                                    value={formatCurrency(
-                                        stats.oneTimeDollarsRaised
-                                    )}
-                                    stat1={
-                                        oneTimePct != null &&
-                                        stats.oneTimeContributionCount != null
-                                            ? `${oneTimePct}% of total`
-                                            : '—'
-                                    }
-                                    stat2={
-                                        stats.oneTimeContributionCount != null
-                                            ? formatDonationCountLabel(
-                                                  stats.oneTimeContributionCount
-                                              )
-                                            : '—'
-                                    }
-                                />
-
-                                <DashboardWidget
-                                    title="Donors"
-                                    value={formatCount(stats.totalDonorCount)}
-                                    stat1={`Recurring ${formatCount(
-                                        stats.recurringDonorCount
-                                    )}`}
-                                    stat2={`One-Time ${formatCount(
-                                        stats.oneTimeDonorCount
-                                    )}`}
-                                />
-
-                                <DashboardWidget
-                                    title="Contributions"
-                                    value={formatCount(
-                                        stats.totalContributionCount
-                                    )}
-                                    stat1={`Recurring ${formatCount(
-                                        stats.recurringContributionCount
-                                    )}`}
-                                    stat2={`One-Time ${formatCount(
-                                        stats.oneTimeContributionCount
-                                    )}`}
-                                />
-                            </div>
-
+                            }
+                        >
+                            <LoadError
+                                message={statsLoadError}
+                                onRetry={retryStats}
+                            />
                             <LoadError
                                 message={chartLoadError}
                                 onRetry={retryChart}
                             />
-                            {renderChart()}
+                            <DashboardGrid className={styles.tiles}>
+                                <DashboardTile size="widget">
+                                    <DashboardWidget
+                                        title="Recurring"
+                                        value={formatCurrency(
+                                            stats.recurringDollarsRaised
+                                        )}
+                                        valueChange={
+                                            recurringChangeLabel != null && (
+                                                <HoverTooltip
+                                                    content={
+                                                        <ComparisonTooltipContent
+                                                            comparison={
+                                                                recurringComparison
+                                                            }
+                                                        />
+                                                    }
+                                                    className={
+                                                        recurringChangeAmount !=
+                                                            null &&
+                                                        recurringChangeAmount <
+                                                            0
+                                                            ? styles.metricChangeNegative
+                                                            : styles.metricChangePositive
+                                                    }
+                                                >
+                                                    {recurringChangeLabel}
+                                                    <span
+                                                        className={
+                                                            styles.srOnly
+                                                        }
+                                                    >
+                                                        {` ${comparisonLabel}`}
+                                                    </span>
+                                                </HoverTooltip>
+                                            )
+                                        }
+                                        stat1={
+                                            recurringPct != null &&
+                                            stats.recurringContributionCount !=
+                                                null
+                                                ? `${recurringPct}% of total`
+                                                : '—'
+                                        }
+                                        stat2={
+                                            stats.recurringContributionCount !=
+                                            null
+                                                ? formatDonationCountLabel(
+                                                      stats.recurringContributionCount
+                                                  )
+                                                : '—'
+                                        }
+                                    />
+                                </DashboardTile>
+
+                                <DashboardTile size="widget">
+                                    <DashboardWidget
+                                        title="One-Time"
+                                        value={formatCurrency(
+                                            stats.oneTimeDollarsRaised
+                                        )}
+                                        stat1={
+                                            oneTimePct != null &&
+                                            stats.oneTimeContributionCount !=
+                                                null
+                                                ? `${oneTimePct}% of total`
+                                                : '—'
+                                        }
+                                        stat2={
+                                            stats.oneTimeContributionCount !=
+                                            null
+                                                ? formatDonationCountLabel(
+                                                      stats.oneTimeContributionCount
+                                                  )
+                                                : '—'
+                                        }
+                                    />
+                                </DashboardTile>
+
+                                <DashboardTile size="widget">
+                                    <DashboardWidget
+                                        title="Donors"
+                                        value={formatCount(
+                                            stats.totalDonorCount
+                                        )}
+                                        stat1={`Recurring ${formatCount(
+                                            stats.recurringDonorCount
+                                        )}`}
+                                        stat2={`One-Time ${formatCount(
+                                            stats.oneTimeDonorCount
+                                        )}`}
+                                    />
+                                </DashboardTile>
+
+                                <DashboardTile size="widget">
+                                    <DashboardWidget
+                                        title="Contributions"
+                                        value={formatCount(
+                                            stats.totalContributionCount
+                                        )}
+                                        stat1={`Recurring ${formatCount(
+                                            stats.recurringContributionCount
+                                        )}`}
+                                        stat2={`One-Time ${formatCount(
+                                            stats.oneTimeContributionCount
+                                        )}`}
+                                    />
+                                </DashboardTile>
+                                <FundraisingChartWidget
+                                    controller={controller}
+                                    size="fullAuto"
+                                />
+                            </DashboardGrid>
 
                             <ProgressBar
                                 label="One-Time Share"
@@ -825,6 +522,13 @@ export default function Page() {
                                 value={recurringPct}
                                 fill="linear-gradient(90deg, #b8da72 0%, #94c92d 48%, #7fb800 100%)"
                             />
+                        </Dashboard>
+
+                        <div className={styles.activityGrid}>
+                            <RecentContributions />
+                            <TopForms startDate={startDate} endDate={endDate} />
+                            <DonorMapActivity />
+                            <TopDonors />
                         </div>
 
                         <div className={styles.grid}>

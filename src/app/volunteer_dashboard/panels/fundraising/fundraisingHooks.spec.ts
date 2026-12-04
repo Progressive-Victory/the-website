@@ -6,16 +6,21 @@ import { describe, expect, it } from 'vitest'
 
 const at = (y: number, m: number, d: number, h = 0) => new Date(y, m - 1, d, h)
 
-const yearRange = {
-    startDate: at(2026, 1, 1),
-    endDate: endOfDay(at(2026, 12, 31)),
+type ChartViewOptions = Parameters<typeof useFundraisingChartView>[0]
+
+const yearStart = at(2026, 1, 1)
+const yearEnd = endOfDay(at(2026, 12, 31))
+
+const yearRange: ChartViewOptions = {
+    startDate: yearStart,
+    endDate: yearEnd,
     committedPreset: null,
     showFullXToDateSpan: false,
     zoomEnabled: true,
     allTimeFirst: undefined,
 }
 
-function renderChartView(options = yearRange) {
+function renderChartView(options: ChartViewOptions = yearRange) {
     return renderHook((props) => useFundraisingChartView(props), {
         initialProps: options,
     })
@@ -44,8 +49,8 @@ describe('useFundraisingChartView', () => {
 
         act(() =>
             result.current.applyChartViewOverrideRange({
-                start: yearRange.startDate,
-                end: yearRange.endDate,
+                start: yearStart,
+                end: yearEnd,
             })
         )
         expect(result.current.chartViewOverrideActive).toBe(false)
@@ -104,5 +109,33 @@ describe('useFundraisingDateRange', () => {
 
         act(() => result.current.setDraftEndDate(endOfDay(at(2026, 3, 31))))
         expect(result.current.canApplyCustomRange).toBe(true)
+    })
+})
+
+describe('All Time', () => {
+    it('can be applied without dates, before the first donation loads', () => {
+        const { result } = renderHook(() => useFundraisingDateRange())
+
+        act(() => {
+            result.current.setDraftPreset('All Time')
+            result.current.setDraftStartDate(null)
+            result.current.setDraftEndDate(null)
+        })
+        expect(result.current.canApplyCustomRange).toBe(true)
+    })
+
+    it('charts from the first donation with sizes that fit that span', () => {
+        const { result } = renderChartView({
+            ...yearRange,
+            startDate: null,
+            endDate: null,
+            committedPreset: 'All Time',
+            allTimeFirst: at(2022, 10, 14),
+        })
+
+        expect(result.current.chartBuckets[0].start).toEqual(at(2022, 10, 1))
+        expect(result.current.validGranularityModes).toEqual(
+            expect.arrayContaining(['month', 'quarter', 'year'])
+        )
     })
 })

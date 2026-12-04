@@ -1,5 +1,9 @@
 import type { ChartGranularityMode } from '@/components/common/charts/timeBuckets'
-import { inReportingZone, reportingDate } from '@/util/reportingTime'
+import {
+    inReportingZone,
+    REPORTING_TIME_ZONE,
+    reportingDate,
+} from '@/util/reportingTime'
 
 export const PRESETS = [
     'All Time',
@@ -449,4 +453,52 @@ export function getComparisonChange(
 ): number | null {
     if (!comparison) return null
     return comparison.current.amount - comparison.previous.amount
+}
+
+const TIME_AGO_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 365 * 24 * 60 * 60],
+    ['month', 30 * 24 * 60 * 60],
+    ['week', 7 * 24 * 60 * 60],
+    ['day', 24 * 60 * 60],
+    ['hour', 60 * 60],
+    ['minute', 60],
+]
+
+const timeAgoFormat = new Intl.RelativeTimeFormat('en-US', {
+    numeric: 'always',
+})
+
+/** "just now", "5 minutes ago", "9 hours ago", "1 day ago", "3 weeks ago". */
+export function formatTimeAgo(date: Date, now: Date = new Date()): string {
+    const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000)
+    const match = TIME_AGO_UNITS.find(([, size]) => seconds >= size)
+    if (!match) return 'just now'
+
+    const [unit, size] = match
+    return timeAgoFormat.format(-Math.floor(seconds / size), unit)
+}
+
+/** Full date and time in the reporting time zone, e.g. for tooltips. */
+export function formatReportingDateTime(date: Date): string {
+    return date.toLocaleString('en-US', {
+        timeZone: REPORTING_TIME_ZONE,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    })
+}
+
+/**
+ * The range to highlight in the date picker. All Time is stored without dates,
+ * so show first donation → today once the first donation date is known.
+ */
+export function getPickerRange(
+    draftPreset: Preset | null,
+    draftStartDate: Date | null,
+    draftEndDate: Date | null,
+    allTimeFirst?: Date | null
+): [Date | null, Date | null] {
+    if (draftPreset === 'All Time' && allTimeFirst) {
+        return getResolvedPresetRange('All Time', allTimeFirst)
+    }
+    return [draftStartDate, draftEndDate]
 }

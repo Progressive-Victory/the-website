@@ -26,6 +26,8 @@ interface FundraisingStatsRange {
     startDate: Date | null
     endDate: Date | null
     committedPreset: Preset | null
+    /** Contribution forms to include; empty for all forms. */
+    forms: string[]
 }
 
 /**
@@ -36,7 +38,10 @@ export function useFundraisingStats({
     startDate,
     endDate,
     committedPreset,
+    forms,
 }: FundraisingStatsRange) {
+    const formsFilter = forms.length > 0 ? forms : undefined
+
     const actblueQueries = useActblueQueries()
 
     const statsQuery = useQuery({
@@ -44,11 +49,13 @@ export function useFundraisingStats({
             '/actblue/fundraising/stats',
             startDate ?? null,
             endDate ?? null,
+            forms,
         ],
         queryFn: ({ signal }) =>
             actblueQueries.getFundraisingStats({
                 startDate: startDate?.toISOString(),
                 endDate: endDate?.toISOString(),
+                forms: formsFilter,
                 signal,
             }),
         placeholderData: keepPreviousData,
@@ -66,6 +73,7 @@ export function useFundraisingStats({
             'previous-period',
             previousPeriodRange?.start ?? null,
             previousPeriodRange?.end ?? null,
+            forms,
         ],
         queryFn: ({ signal }) => {
             if (!previousPeriodRange) {
@@ -74,6 +82,7 @@ export function useFundraisingStats({
             return actblueQueries.getFundraisingStats({
                 startDate: previousPeriodRange.start.toISOString(),
                 endDate: previousPeriodRange.end.toISOString(),
+                forms: formsFilter,
                 signal,
             })
         },
@@ -106,7 +115,7 @@ export function useFundraisingStats({
                 search: {
                     page: 0,
                     limit: 1,
-                    sortField: 'paidAt',
+                    sortField: 'paid_at',
                     sort: SortDirection.ASC,
                 },
                 signal,

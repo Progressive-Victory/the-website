@@ -12,12 +12,15 @@ interface HoverTooltipProps {
     content: ReactNode
     children: ReactNode
     className?: string
+    /** Which side the tooltip opens on. Use `left` near a right edge. */
+    placement?: 'right' | 'left'
 }
 
 export function HoverTooltip({
     content,
     children,
     className,
+    placement = 'right',
 }: HoverTooltipProps) {
     const [visible, setVisible] = useState(false)
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -54,7 +57,11 @@ export function HoverTooltip({
         >
             {children}
             <span
-                className={cn(styles.tooltip, visible && styles.visible)}
+                className={cn(
+                    styles.tooltip,
+                    placement === 'left' && styles.left,
+                    visible && styles.visible
+                )}
                 data-visible={visible}
                 aria-hidden="true"
             >

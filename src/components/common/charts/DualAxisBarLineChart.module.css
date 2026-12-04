@@ -175,3 +175,17 @@
         height: 12rem;
     }
 }
+
+/* `fill`: take the parent's height and give the plot whatever is left. */
+.chart.fill {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.fill .canvasWrap {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 6rem;
+}

@@ -93,6 +93,11 @@ interface ChartProps {
     cornerTopRight?: ReactNode
     /** Shows a skeleton in place of the plot while data is loading. */
     loading?: boolean
+    /**
+     * Fill the parent's height: the plot grows into the space left after the
+     * header and legend instead of using its fixed height.
+     */
+    fill?: boolean
 }
 
 const DEFAULT_COLORS: DualAxisBarLineChartColors = {
@@ -199,6 +204,7 @@ export function Chart({
     onRangeSelect,
     cornerTopRight,
     loading = false,
+    fill = false,
 }: ChartProps) {
     const resolveLabels = () => ({
         primaryBar: seriesLabels?.primaryBar ?? 'Primary Series',
@@ -1229,7 +1235,7 @@ export function Chart({
 
     return (
         <section
-            className={styles.chart}
+            className={cn(styles.chart, fill && styles.fill)}
             aria-label={ariaLabel ?? `${title} chart`}
         >
             {renderHeader()}

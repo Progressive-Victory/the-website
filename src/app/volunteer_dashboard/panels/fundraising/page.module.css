@@ -248,57 +248,6 @@
     z-index: 1;
 }
 
-.dashboard {
-    position: relative;
-    margin: 0.5rem 1.3rem 0;
-    padding: 1rem;
-    border-radius: 1.1rem;
-    z-index: 20;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    backdrop-filter: blur(16px) saturate(145%);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-}
-
-.dashboardTopRow {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.dashboardSummaryGroup {
-    display: grid;
-    gap: 0.32rem;
-    min-width: 0;
-}
-
-.dashboardDateGroup {
-    min-width: 0;
-}
-
-.dashboardKicker {
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(206, 55, 40, 0.8);
-}
-
-.heroValue {
-    font-size: clamp(1.6rem, 3.8vw, 2.8rem);
-    font-weight: 900;
-    letter-spacing: -0.035em;
-    color: rgba(9, 34, 58, 0.9);
-    line-height: 1;
-}
-
-.metricGrid {
-    margin-top: 0.95rem;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-}
-
 .loadError {
     grid-column: 1 / -1;
     margin: 0.75rem 0;
@@ -313,10 +262,6 @@
     color: #b91c1c;
     font-size: 0.85rem;
     font-weight: 600;
-
-    .metricGrid > & {
-        margin: 0;
-    }
 }
 
 .retryButton {
@@ -344,31 +289,11 @@
     color: rgba(206, 55, 40, 0.8);
 }
 
-@media (max-width: 72rem) {
-    .metricGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 53rem) {
     .panelHeader {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.4rem;
-    }
-
-    .dashboard {
-        margin: 0.5rem 1rem 0;
-        padding: 0.88rem;
-    }
-
-    .dashboardTopRow {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .dashboardDateGroup {
-        width: 100%;
     }
 
     .dateContainer,
@@ -382,10 +307,6 @@
     }
 
     .dateRangePopBody {
-        grid-template-columns: 1fr;
-    }
-
-    .metricGrid {
         grid-template-columns: 1fr;
     }
 
@@ -477,4 +398,507 @@
 
 .tooltipDotPrevious {
     background: #e6e6e6;
+}
+
+.recentAmount {
+    font-weight: 700;
+    color: rgba(15, 23, 42, 0.86);
+}
+
+.activityGrid {
+    display: grid;
+    /* Two per row: Recent Contributions and Top Forms, then Donor Map and
+       Top Donors. One column on narrow screens. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+    align-items: start;
+    margin: 1.1rem 1.3rem 0;
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 53rem) {
+    .activityGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Matches the Dashboard card, with a header band. */
+.activityCard {
+    overflow: hidden;
+    border-radius: 1.1rem;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+
+    & > section {
+        margin-block: 0;
+    }
+}
+
+.activityCardHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 0.9rem 0.8rem;
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    background: rgba(15, 23, 42, 0.03);
+}
+
+/* Pushed to the right end of the header band. */
+.activityCardHeaderRight {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-left: auto;
+}
+
+.activityCardTitle {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: rgba(9, 34, 58, 0.9);
+}
+
+/* Flatten the List's own card so the rows sit directly in .activityCard. */
+.activityCard .activityList {
+    --list-radius: 1px;
+    gap: 0;
+
+    & > * {
+        padding: 0;
+        outline: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+.activityTileIcon {
+    --icon-tile-size: 2.15rem;
+
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-tile-size);
+    height: var(--icon-tile-size);
+    border-radius: 0.72rem;
+    background: rgba(15, 23, 42, 0.06);
+    color: rgba(15, 23, 42, 0.72);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+/* The "View all" row: centered text with a small chevron after it. */
+.viewAllRow svg {
+    display: none;
+}
+
+.viewAllRowLabel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: rgba(9, 34, 58, 0.85);
+}
+
+.viewAllRow:hover .viewAllRowChevron,
+.viewAllRow:focus-visible .viewAllRowChevron {
+    opacity: 0.85;
+}
+
+/* Slightly smaller "View all" text and chevron, with tighter padding. */
+.viewAllRowCompact .viewAllRowLabel {
+    gap: 0.45rem;
+    font-size: 0.82rem;
+}
+
+.viewAllRowCompact .viewAllRowChevron {
+    width: 0.38rem;
+    height: 0.38rem;
+}
+
+/* Beats the list row's padding and its last-row min-height (.row:last-child). */
+.viewAllRow.viewAllRowCompact.viewAllRowCompact {
+    min-height: calc(1lh + 1.3rem);
+    padding-block: 0.65rem;
+}
+
+/* Picks the chart's contribution forms; sits next to Chart Options. */
+.chartFormChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 14rem;
+    padding: 0.2rem 0.5rem;
+    border: none;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(2, 132, 199, 1);
+    background: rgba(14, 165, 233, 0.14);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+
+    &:hover {
+        background: rgba(14, 165, 233, 0.22);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: 1px;
+    }
+}
+
+/* The neutral "Filter By" button. */
+.chartFormChip.chartFormChipAll {
+    color: rgba(15, 23, 42, 0.62);
+    background: rgba(15, 23, 42, 0.06);
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.1);
+    }
+}
+
+.chartFormChipLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chartFormMenu {
+    width: 16rem;
+}
+
+.chartFormMenuBody {
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.chartFormList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chartFormOption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: start;
+    color: rgba(15, 23, 42, 0.8);
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.05);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: -2px;
+    }
+}
+
+.chartFormOptionChecked {
+    color: rgba(2, 132, 199, 1);
+}
+
+/* Selected form tags and the Filter By button, in one wrapping line. */
+.formFilter {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.chartFormMenuActions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.chartFormClear {
+    padding: 0.2rem 0.45rem;
+    border: none;
+    border-radius: 0.375rem;
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2986cc;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.06);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: -2px;
+    }
+}
+
+/* With forms selected, Filter By shrinks to a round + button. */
+.chartFormChip.chartFormAddRound {
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border-radius: 9999px;
+}
+
+/* The fixed row slots of an activity card; empty/error states sit on top. */
+.activityRows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* The divider above the footer lives here, not on the last row: that row
+       may be a hidden spacer, which would hide its border too. */
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+/* Holds a row's height without showing anything. */
+.activitySpacerRow {
+    visibility: hidden;
+}
+
+.activityState {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+
+    & > [role='alert'] {
+        margin: 0.4rem 0 0;
+        width: 100%;
+    }
+}
+
+.activityStateIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-bottom: 0.3rem;
+    border-radius: 9999px;
+    color: rgba(15, 23, 42, 0.4);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+.activityStateTitle {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: rgba(9, 34, 58, 0.82);
+}
+
+.activityStateHint {
+    max-width: 18rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgba(15, 23, 42, 0.5);
+}
+
+/* A "View all" row with nowhere to go yet: says so in red on hover. */
+.viewAllRowPendingText {
+    display: none;
+}
+
+.viewAllRowPending:hover,
+.viewAllRowPending:focus-visible {
+    & .viewAllRowLabel {
+        color: #dc2626;
+    }
+
+    & .viewAllRowDefaultText {
+        display: none;
+    }
+
+    & .viewAllRowPendingText {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* The X inside the pending text replaces the chevron. */
+    & .viewAllRowChevron {
+        display: none;
+    }
+}
+
+/* Content laid over an activity card's empty row slots (e.g. the Member Map),
+   so the card keeps a list card's height. */
+.activityOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.9rem;
+}
+
+/* The Member Map card's footer: the member count, in the list cards' "View
+   all" row slot (same height and centering; the rows above draw the divider). */
+.activityMapFooter {
+    -webkit-user-select: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    box-sizing: border-box;
+    height: calc(1lh + 1.3rem);
+    margin: 0;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+
+    & > * {
+        line-height: 1;
+    }
+}
+
+/* The map card's faint grid across the whole body, in the same evenly divided
+   cells as the map's own grid (turned off here). The pattern starts each cell
+   with a line, so the first line would sit on the left and top edges; it's
+   clipped off, leaving lines only between cells. */
+.activityMapGridBody::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, rgba(9, 34, 58, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(9, 34, 58, 0.06) 1px, transparent 1px);
+    background-size: 2.5% 4%;
+    clip-path: inset(1px 0 0 1px);
+}
+
+.activityMap.activityMap {
+    --state-map-max-width: none;
+    --state-map-pin-offset: 0px;
+
+    /* Right-aligned, so spare width (the map is sized by the card's height)
+       goes on the left rather than between the callouts and the card edge;
+       Alaska, Hawaii and Puerto Rico stay pinned left (pinLeft). */
+    align-items: flex-end;
+    gap: 0;
+    padding: 0;
+}
+.activityMapPlaceholder.activityMapPlaceholder {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    border-radius: 0.75rem;
+}
+
+/* The Member Map card's count: "TOTAL MEMBERS 1,234" (or the hovered or
+   selected state, in red when selected). */
+.mapReadoutLabel {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: rgba(15, 23, 42, 0.5);
+}
+
+.mapReadoutLabel.mapReadoutSelected {
+    color: #ce3728;
+}
+
+.mapReadoutSeparator {
+    color: rgba(15, 23, 42, 0.34);
+}
+
+.mapReadoutValue {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(9, 34, 58, 0.9);
+}
+
+/* The dashboard tiles (stat widgets and chart): see DashboardGrid for sizes. */
+.tiles {
+    /* Matches the old layout: the chart sat 0.9rem below the widgets. */
+    --dashboard-row-gap: 0.9rem;
+
+    margin-top: 0.95rem;
+}
+
+/* The Member Map card (MemberMapCard, MemberMapWidget). */
+
+/* "TOTAL MEMBERS 1,234" (or the hovered/selected state) in the map header. */
+.mapReadout {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* The state map inside the Member Map card; tighter than its own page. */
+.stateMap.stateMap {
+    /* Fill the card edge to edge; the card is sized by its dashboard tile. */
+    --state-map-max-width: none;
+
+    gap: 0.6rem;
+    padding: 0.75rem 0 0;
+}
+
+/* Holds the US map's space while the SVG downloads (or shows its error).
+   Same proportions as the map (set inline from MAP_CANVAS). */
+.mapPlaceholder.mapPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+    padding: 1rem;
+    border-radius: 0.75rem;
+}
+
+/* Member Map card filling a dashboard tile: header and legend at their natural
+   height, the map (or its placeholder) takes the rest. */
+.memberMapCardFill {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    & .mapPlaceholder {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
 }
