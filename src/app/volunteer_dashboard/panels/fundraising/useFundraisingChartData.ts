@@ -6,6 +6,7 @@ import type {
 } from '@/components/common/charts/timeBuckets'
 import { useActblueQueries } from '@/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { MAX_FUNDRAISING_FORMS_LIMIT } from 'pv-contracts/requests'
 import { useMemo } from 'react'
 
 function formatFullLabel(
@@ -54,13 +55,17 @@ function formatFullLabel(
 }
 
 /** Fetches totals for every chart bar in one request and builds the points. */
-export function useFundraisingChartData(chartBuckets: ChartBucket[]) {
+export function useFundraisingChartData(
+    chartBuckets: ChartBucket[],
+    forms: string[]
+) {
     const actblueQueries = useActblueQueries()
 
     const chartQuery = useQuery({
         queryKey: [
             '/actblue/fundraising/timeseries',
             chartBuckets.map(({ start, end }) => [start, end]),
+            forms,
         ],
         queryFn: ({ signal }) =>
             actblueQueries.getFundraisingTimeseries(
@@ -69,6 +74,7 @@ export function useFundraisingChartData(chartBuckets: ChartBucket[]) {
                         start,
                         end,
                     })),
+                    forms: forms.length > 0 ? forms : undefined,
                 },
                 { signal }
             ),
@@ -109,4 +115,42 @@ export function useFundraisingChartData(chartBuckets: ChartBucket[]) {
         chartLoadError: loadErrorMessage("The chart couldn't load", chartQuery),
         retryChart: () => void chartQuery.refetch(),
     }
+}
+
+/**
+ * Forms with donations in the selected range, most raised first, for the
+ * form filter. Selected forms stay listed (at the end) so they can be
+ * unchecked after the range changes.
+ */
+export function useChartFormOptions(
+    startDate: Date | null,
+    endDate: Date | null,
+    selected: string[]
+) {
+    const actblueQueries = useActblueQueries()
+
+    const formsQuery = useQuery({
+        queryKey: [
+            '/actblue/fundraising/forms',
+            'chart-options',
+            startDate ?? null,
+            endDate ?? null,
+        ],
+        queryFn: ({ signal }) =>
+            actblueQueries.getFundraisingForms({
+                startDate: startDate?.toISOString(),
+                endDate: endDate?.toISOString(),
+                limit: MAX_FUNDRAISING_FORMS_LIMIT,
+                signal,
+            }),
+        enabled: actblueQueries.ready,
+        staleTime: 60_000,
+        placeholderData: keepPreviousData,
+    })
+
+    return useMemo(() => {
+        const inRange = (formsQuery.data ?? []).map(({ form }) => form)
+        const missing = selected.filter((form) => !inRange.includes(form))
+        return [...inRange, ...missing]
+    }, [formsQuery.data, selected])
 }

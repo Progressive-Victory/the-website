@@ -596,3 +596,96 @@
     min-height: calc(1lh + 1.3rem);
     padding-block: 0.65rem;
 }
+
+/* Picks the chart's contribution forms; sits next to Chart Options. */
+.chartFormChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 14rem;
+    padding: 0.2rem 0.5rem;
+    border: none;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(2, 132, 199, 1);
+    background: rgba(14, 165, 233, 0.14);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+
+    &:hover {
+        background: rgba(14, 165, 233, 0.22);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: 1px;
+    }
+}
+
+/* Neutral look while every form is shown. */
+.chartFormChip.chartFormChipAll {
+    color: rgba(15, 23, 42, 0.62);
+    background: rgba(15, 23, 42, 0.06);
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.1);
+    }
+}
+
+.chartFormChipLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chartFormMenu {
+    width: 16rem;
+}
+
+.chartFormMenuBody {
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.chartFormList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chartFormOption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: start;
+    color: rgba(15, 23, 42, 0.8);
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.05);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: -2px;
+    }
+}
+
+.chartFormOptionChecked {
+    color: rgba(2, 132, 199, 1);
+}

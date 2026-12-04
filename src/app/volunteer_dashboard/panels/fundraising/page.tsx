@@ -1,5 +1,6 @@
 'use client'
 
+import { ChartFormFilter } from './ChartFormFilter'
 import { HoverTooltip } from './HoverTooltip'
 import { LoadError } from './LoadError'
 import { RecentContributions } from './RecentContributions'
@@ -154,6 +155,9 @@ export default function Page() {
         setZoomEnabled,
         setShowFullXToDateSpan,
         setGranularityMode,
+        selectedForms,
+        setSelectedForms,
+        formOptions,
         applyChartViewOverrideRange,
         resetChartViewToSelectedRange,
     } = useFundraisingDashboardController()
@@ -608,6 +612,11 @@ export default function Page() {
                 }
                 headerRight={
                     <div className={styles.chartOptionsControl}>
+                        <ChartFormFilter
+                            options={formOptions}
+                            selected={selectedForms}
+                            onChange={setSelectedForms}
+                        />
                         <DropdownButton
                             type="button"
                             label="Chart Options"

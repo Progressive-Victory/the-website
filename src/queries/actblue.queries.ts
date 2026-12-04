@@ -41,13 +41,14 @@ export function useActblueQueries() {
         getFundraisingStats: (options?: {
             startDate?: string
             endDate?: string
+            forms?: string[]
             signal?: AbortSignal
         }) => {
-            const { startDate, endDate, signal } = options ?? {}
+            const { startDate, endDate, forms, signal } = options ?? {}
             return onGet(
                 '/actblue/fundraising/stats',
                 zActBlueFundraisingStatsResponse,
-                { query: { startDate, endDate }, signal }
+                { query: { startDate, endDate, forms }, signal }
             )
         },
         getFundraisingForms: (options?: {
