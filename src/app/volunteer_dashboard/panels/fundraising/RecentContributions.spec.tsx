@@ -118,7 +118,7 @@ describe('RecentContributions', () => {
         renderRecent()
 
         expect(
-            await screen.findByText('No contributions yet.')
+            await screen.findByText('No contributions yet')
         ).toBeInTheDocument()
     })
 })

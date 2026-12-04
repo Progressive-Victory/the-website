@@ -119,8 +119,8 @@ export function RecentContributions() {
             loading={loading}
             error={loadError}
             onRetry={() => void recentQuery.refetch()}
-            isEmpty={contributions.length === 0}
-            emptyMessage="No contributions yet."
+            emptyTitle="No contributions yet"
+            emptyHint="New contributions will show up here as soon as they come in."
             footer={
                 <ViewAllRow
                     label="View all contributions"

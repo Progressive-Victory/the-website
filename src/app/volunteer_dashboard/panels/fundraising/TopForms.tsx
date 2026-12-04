@@ -72,8 +72,8 @@ export function TopForms({
             loading={isLoadingFreshData(formsQuery)}
             error={loadErrorMessage("Couldn't load top forms", formsQuery)}
             onRetry={() => void formsQuery.refetch()}
-            isEmpty={forms.length === 0}
-            emptyMessage="No contributions in this range."
+            emptyTitle="No donations in this range"
+            emptyHint="No form raised money between these dates. Try a longer date range."
             footer={<ViewAllRow label="View all forms" />}
         >
             {forms.map((form) => (

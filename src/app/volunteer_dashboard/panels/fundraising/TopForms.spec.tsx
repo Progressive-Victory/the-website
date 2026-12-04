@@ -66,7 +66,24 @@ describe('TopForms', () => {
         renderTopForms(null, null)
 
         expect(
-            await screen.findByText('No contributions in this range.')
+            await screen.findByText('No donations in this range')
         ).toBeInTheDocument()
+    })
+})
+
+describe('TopForms height', () => {
+    it('fills unused slots so the card is always five rows tall', async () => {
+        getFundraisingForms.mockResolvedValue([
+            { form: 'pvmember', dollarsRaised: 10, contributionCount: 1 },
+            { form: 'progvic', dollarsRaised: 5, contributionCount: 1 },
+        ])
+
+        const { container } = renderTopForms(null, null)
+
+        await screen.findByText('progvic')
+        // Two real rows plus three hidden spacer rows.
+        expect(
+            container.querySelectorAll('div[aria-hidden="true"]')
+        ).toHaveLength(3)
     })
 })

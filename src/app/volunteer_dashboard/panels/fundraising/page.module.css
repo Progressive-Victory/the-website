@@ -484,12 +484,6 @@
     color: rgba(15, 23, 42, 0.86);
 }
 
-.recentEmpty {
-    padding: 0.75rem 0.9rem;
-    font-size: 0.92rem;
-    color: rgba(15, 23, 42, 0.56);
-}
-
 .activityGrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -735,4 +729,89 @@
     height: 1.45rem;
     padding: 0;
     border-radius: 9999px;
+}
+
+/* The fixed row slots of an activity card; empty/error states sit on top. */
+.activityRows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* The divider above the footer lives here, not on the last row: that row
+       may be a hidden spacer, which would hide its border too. */
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+/* Holds a row's height without showing anything. */
+.activitySpacerRow {
+    visibility: hidden;
+}
+
+.activityState {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+
+    & > [role='alert'] {
+        margin: 0.4rem 0 0;
+        width: 100%;
+    }
+}
+
+.activityStateIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-bottom: 0.3rem;
+    border-radius: 9999px;
+    color: rgba(15, 23, 42, 0.4);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+.activityStateTitle {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: rgba(9, 34, 58, 0.82);
+}
+
+.activityStateHint {
+    max-width: 18rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgba(15, 23, 42, 0.5);
+}
+
+/* A "View all" row with nowhere to go yet: says so in red on hover. */
+.viewAllRowPendingText {
+    display: none;
+}
+
+.viewAllRowPending:hover,
+.viewAllRowPending:focus-visible {
+    & .viewAllRowLabel {
+        color: #dc2626;
+    }
+
+    & .viewAllRowDefaultText {
+        display: none;
+    }
+
+    & .viewAllRowPendingText {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* The X inside the pending text replaces the chevron. */
+    & .viewAllRowChevron {
+        display: none;
+    }
 }
