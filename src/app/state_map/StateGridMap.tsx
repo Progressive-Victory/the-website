@@ -1,130 +1,334 @@
 'use client'
 
+import { buildSharedBorders, SEPARATE_STATES } from './stateBorders'
 import styles from './stateMap.module.css'
-import { MAP_CANVAS, STATE_SHAPES } from './stateShapes'
-import { US_STATES } from '@/components/Map/constants'
+import {
+    MAP_CANVAS,
+    STATE_SHAPES,
+    type Canvas,
+    type StateShape,
+} from './stateShapes'
+import { useMemberCounts } from './useMemberCounts'
 import { getMemberCountColor } from '@/components/Map/util'
 import { cn } from '@/util'
-import { useFetch } from '@/util/hooks'
-import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { zMapMemberCountsResponse } from 'pv-contracts/responses'
-import { useState, type CSSProperties } from 'react'
+import { getBrandColor } from '@/util/theme'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 
-export function StateGridMap() {
-    const [hovered, setHovered] = useState<string | null>(null)
+const HALO_COLOR = getBrandColor('mapBlue', 300)
+/** How long a deselected state keeps its raised layer while it drops back. */
+const SETTLE_MS = 158
+
+/** What the map is currently describing: a selected or hovered state, or the total. */
+export interface StateMapReadout {
+    label: string
+    memberCount: number
+    /** True when `label` is a clicked (selected) state. */
+    selected: boolean
+}
+
+/** Tells the parent what the map is describing whenever it changes. */
+function useReportReadout(
+    selected: string | null,
+    hovered: string | null,
+    counts: Record<string, number> | undefined,
+    total: number | undefined,
+    onReadoutChange: ((readout: StateMapReadout) => void) | undefined
+) {
+    const state = selected ?? hovered
+    const label = state ?? 'Total Members'
+    const memberCount = state ? (counts?.[state] ?? 0) : (total ?? 0)
+    const isSelected = selected != null
+
+    useEffect(() => {
+        onReadoutChange?.({ label, memberCount, selected: isSelected })
+    }, [onReadoutChange, label, memberCount, isSelected])
+}
+
+/**
+ * Selection that remembers the state that was just deselected for a moment,
+ * so it can drop back down above its neighbours instead of under them.
+ */
+function useSelection() {
     const [selected, setSelected] = useState<string | null>(null)
-    const { ready, onGet } = useFetch()
+    const [dropping, setDropping] = useState<Record<string, symbol>>({})
 
-    const memberCountQuery = useQuery({
-        queryKey: ['/map/memberCounts'],
-        queryFn: ready
-            ? async ({ signal }) => {
-                  const data = await onGet(
-                      '/map/memberCounts',
-                      zMapMemberCountsResponse,
-                      { signal }
-                  )
+    const toggle = (name: string) => {
+        const previous = selected
+        const next = previous === name ? null : name
+        setSelected(next)
+        if (!previous || previous === next) return
 
-                  data.states = US_STATES.reduce((map, state) => {
-                      map[state.name] = map[state.code]
-                      return map
-                  }, data.states)
+        const token = Symbol(previous)
+        setDropping((current) => ({ ...current, [previous]: token }))
+        setTimeout(
+            () =>
+                setDropping(({ [previous]: current, ...rest }) =>
+                    current === token ? rest : { ...rest, [previous]: current }
+                ),
+            SETTLE_MS
+        )
+    }
 
-                  return data
-              }
-            : skipToken,
-        placeholderData: keepPreviousData,
-    })
+    const isRaised = (name: string) => name === selected || name in dropping
+
+    return { selected, dropping, toggle, isRaised }
+}
+
+/** Positions each state's SVG on the canvas, with room around it for strokes. */
+function useLayout(canvas: Canvas) {
+    const pad = canvas.width * 0.035
+
+    return {
+        viewBoxFor: ({ width, height }: StateShape) =>
+            `${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`,
+        placement: ({ x, y, width, height }: StateShape) => ({
+            left: `${((x - pad) / canvas.width) * 100}%`,
+            top: `${((y - pad) / canvas.height) * 100}%`,
+            width: `${((width + pad * 2) / canvas.width) * 100}%`,
+            height: `${((height + pad * 2) / canvas.height) * 100}%`,
+        }),
+    }
+}
+
+function Readout({
+    selected,
+    hovered,
+    describe,
+    totalMemberCount,
+}: {
+    selected: string | null
+    hovered: string | null
+    describe: (name: string) => string
+    totalMemberCount: number | undefined
+}) {
+    return (
+        <p className={styles.readout} aria-live="polite">
+            {selected && (
+                <>
+                    <span className={styles.selected}>{selected}</span>
+                    {`: ${describe(selected)}`}
+                </>
+            )}
+            {!selected && hovered && `${hovered}: ${describe(hovered)}`}
+            {!selected && !hovered && `Total Members: ${totalMemberCount ?? 0}`}
+        </p>
+    )
+}
+
+function StateLabels({
+    shapes,
+    canvas,
+    selected,
+}: {
+    shapes: StateShape[]
+    canvas: Canvas
+    selected: string | null
+}) {
+    return shapes.map(({ name, abbr, x, y, width, height }) => (
+        <span
+            key={`label-${abbr}`}
+            className={cn(
+                styles.label,
+                selected === name && styles.labelHidden
+            )}
+            style={{
+                left: `${((x + width / 2) / canvas.width) * 100}%`,
+                top: `${((y + height / 2) / canvas.height) * 100}%`,
+            }}
+            aria-hidden="true"
+        >
+            {abbr}
+        </span>
+    ))
+}
+
+interface StateGridMapProps {
+    /** State outlines to draw; defaults to the grid map. */
+    shapes?: StateShape[]
+    /** Coordinate space `shapes` are placed in; defaults to the grid map's. */
+    canvas?: Canvas
+    /** Fill each state by its member count; otherwise use the default fill. */
+    colorByMembers?: boolean
+    className?: string
+    /**
+     * Receives the readout instead of the map drawing it below itself, so a
+     * parent can show it elsewhere.
+     */
+    onReadoutChange?: (readout: StateMapReadout) => void
+    /** Faint background grid behind the states. */
+    showGrid?: boolean
+    /** State abbreviations drawn on the map. */
+    showLabels?: boolean
+    /**
+     * Scale to fit the parent's height as well as its width (the parent must
+     * have a height), instead of taking its height from its width.
+     */
+    fit?: boolean
+}
+
+export function StateGridMap({
+    shapes = STATE_SHAPES,
+    canvas = MAP_CANVAS,
+    colorByMembers = true,
+    className,
+    showGrid = true,
+    showLabels = false,
+    onReadoutChange,
+    fit = false,
+}: StateGridMapProps = {}) {
+    const [hovered, setHovered] = useState<string | null>(null)
+    const { selected, dropping, toggle, isRaised } = useSelection()
+    const { viewBoxFor, placement } = useLayout(canvas)
+    const memberCountQuery = useMemberCounts()
 
     const stateMemberCounts = memberCountQuery.data?.states
     const totalMemberCount = memberCountQuery.data?.total
 
-    const toggle = (name: string) =>
-        setSelected((current) => (current === name ? null : name))
+    // Neighbouring states share one dashed border instead of two overlapping ones.
+    const borders = useMemo(
+        () => buildSharedBorders(shapes, canvas.width * 0.002),
+        [shapes, canvas.width]
+    )
 
     const describe = (name: string) =>
         `${stateMemberCounts?.[name] ?? 0} members`
 
-    return (
-        <div className={styles.wrapper}>
-            <div
-                className={styles.grid}
-                style={{
-                    aspectRatio: `${MAP_CANVAS.width} / ${MAP_CANVAS.height}`,
-                }}
-            >
-                {STATE_SHAPES.map(
-                    ({ name, abbr, path, x, y, width, height }) => {
-                        const isSelected = selected === name
+    useReportReadout(
+        selected,
+        hovered,
+        stateMemberCounts,
+        totalMemberCount,
+        onReadoutChange
+    )
 
-                        return (
-                            <svg
-                                key={name}
-                                viewBox={`0 0 ${width} ${height}`}
-                                preserveAspectRatio="none"
+    return (
+        <div className={cn(styles.wrapper, fit && styles.fit, className)}>
+            <div
+                className={cn(styles.grid, !showGrid && styles.noGrid)}
+                style={
+                    {
+                        aspectRatio: `${canvas.width} / ${canvas.height}`,
+                        '--map-ratio': canvas.width / canvas.height,
+                    } as CSSProperties
+                }
+            >
+                {/* A soft outline behind every state; it rises with the selected one. */}
+                {shapes.map((shape) => (
+                    <svg
+                        key={`halo-${shape.name}`}
+                        viewBox={viewBoxFor(shape)}
+                        preserveAspectRatio="none"
+                        className={cn(
+                            styles.state,
+                            styles.haloFrame,
+                            selected === shape.name && styles.lifted
+                        )}
+                        style={placement(shape)}
+                        aria-hidden
+                    >
+                        <path
+                            d={shape.path}
+                            className={styles.halo}
+                            fill={HALO_COLOR}
+                            stroke={HALO_COLOR}
+                        />
+                    </svg>
+                ))}
+
+                {shapes.map((shape) => {
+                    const { name, abbr, path } = shape
+                    const isSelected = selected === name
+
+                    return (
+                        <svg
+                            key={name}
+                            viewBox={viewBoxFor(shape)}
+                            preserveAspectRatio="none"
+                            className={cn(
+                                styles.state,
+                                isSelected && styles.lifted,
+                                !isSelected &&
+                                    name in dropping &&
+                                    styles.dropping
+                            )}
+                            style={
+                                {
+                                    ...placement(shape),
+                                    '--state-fill': colorByMembers
+                                        ? getMemberCountColor(
+                                              stateMemberCounts?.[name]
+                                          )
+                                        : undefined,
+                                } as CSSProperties
+                            }
+                        >
+                            <path
+                                d={path}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={name}
+                                aria-pressed={isSelected}
                                 className={cn(
-                                    styles.state,
-                                    isSelected && styles.lifted
+                                    styles.shape,
+                                    !SEPARATE_STATES.has(abbr) && styles.meshed
                                 )}
-                                style={
-                                    {
-                                        left: `${(x / MAP_CANVAS.width) * 100}%`,
-                                        top: `${(y / MAP_CANVAS.height) * 100}%`,
-                                        width: `${(width / MAP_CANVAS.width) * 100}%`,
-                                        height: `${(height / MAP_CANVAS.height) * 100}%`,
-                                        '--state-fill': getMemberCountColor(
-                                            stateMemberCounts?.[name]
-                                        ),
-                                    } as CSSProperties
-                                }
+                                onPointerEnter={() => setHovered(name)}
+                                onPointerLeave={() => setHovered(null)}
+                                onFocus={() => setHovered(name)}
+                                onBlur={() => setHovered(null)}
+                                onClick={() => toggle(name)}
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key !== 'Enter' &&
+                                        event.key !== ' '
+                                    )
+                                        return
+                                    event.preventDefault()
+                                    toggle(name)
+                                }}
                             >
-                                <path
-                                    d={path}
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-label={name}
-                                    aria-pressed={isSelected}
-                                    className={styles.shape}
-                                    onPointerEnter={() => setHovered(name)}
-                                    onPointerLeave={() => setHovered(null)}
-                                    onFocus={() => setHovered(name)}
-                                    onBlur={() => setHovered(null)}
-                                    onClick={() => toggle(name)}
-                                    onKeyDown={(event) => {
-                                        if (
-                                            event.key !== 'Enter' &&
-                                            event.key !== ' '
-                                        )
-                                            return
-                                        event.preventDefault()
-                                        toggle(name)
-                                    }}
-                                >
-                                    <title>{`${name} (${abbr})`}</title>
-                                </path>
-                            </svg>
-                        )
-                    }
+                                <title>{`${name} (${abbr})`}</title>
+                            </path>
+                        </svg>
+                    )
+                })}
+
+                {borders.map(({ key, shape, path, states }) => (
+                    <svg
+                        key={key}
+                        viewBox={viewBoxFor(shape)}
+                        preserveAspectRatio="none"
+                        className={cn(
+                            styles.state,
+                            styles.borderFrame,
+                            states.length === 1 &&
+                                isRaised(states[0]) &&
+                                styles.borderHidden
+                        )}
+                        style={placement(shape)}
+                        aria-hidden
+                    >
+                        <path d={path} className={styles.border} />
+                    </svg>
+                ))}
+
+                {showLabels && (
+                    <StateLabels
+                        shapes={shapes}
+                        canvas={canvas}
+                        selected={selected}
+                    />
                 )}
             </div>
 
-            <p className={styles.readout} aria-live="polite">
-                {selected && (
-                    <>
-                        <span className={styles.selected}>{selected}</span>
-                        {`: ${describe(selected)}`}
-                    </>
-                )}
-                {!selected && hovered && (
-                    <>
-                        {hovered}
-                        {`: ${describe(hovered)}`}
-                    </>
-                )}
-                {!selected &&
-                    !hovered &&
-                    `Total Members: ${totalMemberCount ?? 0}`}
-            </p>
+            {!onReadoutChange && (
+                <Readout
+                    selected={selected}
+                    hovered={hovered}
+                    describe={describe}
+                    totalMemberCount={totalMemberCount}
+                />
+            )}
         </div>
     )
 }

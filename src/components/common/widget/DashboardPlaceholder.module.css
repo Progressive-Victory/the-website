@@ -1,0 +1,18 @@
+.placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    /* A fundraising stat widget's height, for tiles sized by their content. */
+    min-height: 5.885rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(15, 23, 42, 0.45);
+}
+
+.label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: rgba(9, 34, 58, 0.75);
+}
