@@ -1,5 +1,5 @@
 import { ChartFormFilter } from './ChartFormFilter'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -29,25 +29,53 @@ function Harness() {
 }
 
 describe('ChartFormFilter', () => {
-    it('selects several forms from the chip and clears them', () => {
+    it('adds a tag per selected form, removes it, and clears all from the header', () => {
         render(<Harness />)
-        const chip = screen.getByRole('button', { name: /All forms/ })
+        const filterBy = screen.getByRole('button', { name: 'Filter By' })
+        expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
 
-        fireEvent.click(chip)
+        fireEvent.click(filterBy)
         fireEvent.click(
             screen.getByRole('menuitemcheckbox', { name: 'pvmember' })
         )
-        expect(chip).toHaveTextContent('pvmember')
-
         fireEvent.click(
             screen.getByRole('menuitemcheckbox', { name: 'progvic' })
         )
-        expect(chip).toHaveTextContent('2 forms')
+        expect(screen.queryByRole('button', { name: 'Filter By' })).toBeNull()
         expect(
-            screen.getByRole('menuitemcheckbox', { name: 'progvic' })
-        ).toHaveAttribute('aria-checked', 'true')
+            screen.getByRole('button', { name: 'Add form filter' })
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', { name: 'Remove form filter: pvmember' })
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', { name: 'Remove form filter: progvic' })
+        ).toBeInTheDocument()
 
-        fireEvent.click(screen.getByRole('button', { name: 'Show all forms' }))
-        expect(chip).toHaveTextContent('All forms')
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Remove form filter: pvmember' })
+        )
+        expect(
+            screen.queryByRole('button', {
+                name: 'Remove form filter: pvmember',
+            })
+        ).toBeNull()
+        expect(
+            screen.getByRole('menuitemcheckbox', { name: 'pvmember' })
+        ).toHaveAttribute('aria-checked', 'false')
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+        expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+    })
+})
+
+describe('ChartFormFilter with no forms', () => {
+    it('hides Filter By when no forms had donations in the range', () => {
+        const { container } = render(
+            <ChartFormFilter options={[]} selected={[]} onChange={vi.fn()} />
+        )
+        expect(
+            within(container).queryByRole('button', { name: 'Filter By' })
+        ).toBeNull()
     })
 })

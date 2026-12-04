@@ -1,7 +1,9 @@
 import styles from './page.module.css'
 import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import overlayStyles from '@/components/common/dropdown/DropdownOverlay.module.css'
 import { cn } from '@/util'
-import { FiCheck, FiChevronDown } from 'react-icons/fi'
+import { FaPlus } from 'react-icons/fa'
+import { FiCheck, FiX } from 'react-icons/fi'
 
 interface ChartFormFilterProps {
     /** Every form, in display order. */
@@ -11,20 +13,16 @@ interface ChartFormFilterProps {
     onChange: (forms: string[]) => void
 }
 
-function chipLabel(selected: string[]) {
-    if (selected.length === 0) return 'All forms'
-    if (selected.length === 1) return selected[0]
-    return `${selected.length} forms`
-}
-
-/** A chip next to Chart Options that picks which forms the panel's totals and chart include. */
+/**
+ * Next to Chart Options: one removable tag per selected form, then a
+ * "Filter By" button that opens the form checklist. The selection filters
+ * the panel's totals and chart.
+ */
 export function ChartFormFilter({
     options,
     selected,
     onChange,
 }: ChartFormFilterProps) {
-    const active = selected.length > 0
-
     const toggle = (form: string) =>
         onChange(
             selected.includes(form)
@@ -32,60 +30,106 @@ export function ChartFormFilter({
                 : [...selected, form]
         )
 
+    const hasSelection = selected.length > 0
+
     return (
-        <DropdownButton
-            buttonVariant="plain"
-            className={cn(
-                styles.chartFormChip,
-                !active && styles.chartFormChipAll
-            )}
-            aria-label={`Contribution forms: ${chipLabel(selected)}`}
-            menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    className={styles.chartFormMenu}
-                    label="Contribution Forms"
-                    onClose={closeDropdown}
-                    bodyClassName={styles.chartFormMenuBody}
-                    body={
-                        <ul className={styles.chartFormList}>
-                            {options.map((form) => {
-                                const checked = selected.includes(form)
-                                return (
-                                    <li key={form}>
+        <div className={styles.formFilter}>
+            {selected.map((form) => (
+                <button
+                    key={form}
+                    type="button"
+                    className={styles.chartFormChip}
+                    onClick={() => toggle(form)}
+                    aria-label={`Remove form filter: ${form}`}
+                    title={form}
+                >
+                    <span className={styles.chartFormChipLabel}>{form}</span>
+                    <FiX size={12} aria-hidden="true" />
+                </button>
+            ))}
+            {options.length > 0 && (
+                <DropdownButton
+                    buttonVariant="plain"
+                    className={cn(
+                        styles.chartFormChip,
+                        styles.chartFormChipAll,
+                        hasSelection && styles.chartFormAddRound
+                    )}
+                    aria-label={hasSelection ? 'Add form filter' : undefined}
+                    menu={({ closeDropdown }) => (
+                        <DropdownOverlay
+                            className={styles.chartFormMenu}
+                            header={
+                                <>
+                                    <span className={overlayStyles.title}>
+                                        Contribution Forms
+                                    </span>
+                                    <span
+                                        className={styles.chartFormMenuActions}
+                                    >
+                                        {selected.length > 0 && (
+                                            <button
+                                                type="button"
+                                                className={
+                                                    styles.chartFormClear
+                                                }
+                                                onClick={() => onChange([])}
+                                            >
+                                                Clear
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
-                                            role="menuitemcheckbox"
-                                            aria-checked={checked}
-                                            className={cn(
-                                                styles.chartFormOption,
-                                                checked &&
-                                                    styles.chartFormOptionChecked
-                                            )}
-                                            onClick={() => toggle(form)}
+                                            className={
+                                                overlayStyles.closeButton
+                                            }
+                                            onClick={closeDropdown}
+                                            aria-label="Close overlay"
                                         >
-                                            <span>{form}</span>
-                                            {checked && (
-                                                <FiCheck
-                                                    size={14}
-                                                    aria-hidden="true"
-                                                />
-                                            )}
+                                            <FiX size={16} aria-hidden="true" />
                                         </button>
-                                    </li>
-                                )
-                            })}
-                        </ul>
-                    }
-                    footerButtonLabel="Show all forms"
-                    footerButtonDisabled={!active}
-                    footerButtonOnClick={() => onChange([])}
-                />
+                                    </span>
+                                </>
+                            }
+                            onClose={closeDropdown}
+                            bodyClassName={styles.chartFormMenuBody}
+                            body={
+                                <ul className={styles.chartFormList}>
+                                    {options.map((form) => {
+                                        const checked = selected.includes(form)
+                                        return (
+                                            <li key={form}>
+                                                <button
+                                                    type="button"
+                                                    role="menuitemcheckbox"
+                                                    aria-checked={checked}
+                                                    className={cn(
+                                                        styles.chartFormOption,
+                                                        checked &&
+                                                            styles.chartFormOptionChecked
+                                                    )}
+                                                    onClick={() => toggle(form)}
+                                                >
+                                                    <span>{form}</span>
+                                                    {checked && (
+                                                        <FiCheck
+                                                            size={14}
+                                                            aria-hidden="true"
+                                                        />
+                                                    )}
+                                                </button>
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            }
+                        />
+                    )}
+                >
+                    {!hasSelection && 'Filter By'}
+                    <FaPlus size={10} aria-hidden="true" />
+                </DropdownButton>
             )}
-        >
-            <span className={styles.chartFormChipLabel}>
-                {chipLabel(selected)}
-            </span>
-            <FiChevronDown size={12} aria-hidden="true" />
-        </DropdownButton>
+        </div>
     )
 }

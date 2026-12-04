@@ -623,7 +623,7 @@
     }
 }
 
-/* Neutral look while every form is shown. */
+/* The neutral "Filter By" button. */
 .chartFormChip.chartFormChipAll {
     color: rgba(15, 23, 42, 0.62);
     background: rgba(15, 23, 42, 0.06);
@@ -688,4 +688,51 @@
 
 .chartFormOptionChecked {
     color: rgba(2, 132, 199, 1);
+}
+
+/* Selected form tags and the Filter By button, in one wrapping line. */
+.formFilter {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.chartFormMenuActions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.chartFormClear {
+    padding: 0.2rem 0.45rem;
+    border: none;
+    border-radius: 0.375rem;
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2986cc;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.06);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: -2px;
+    }
+}
+
+/* With forms selected, Filter By shrinks to a round + button. */
+.chartFormChip.chartFormAddRound {
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border-radius: 9999px;
 }
