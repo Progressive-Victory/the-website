@@ -11,6 +11,7 @@ import {
     NavigationRow,
 } from '@/components/common'
 import { Form } from '@/components/common/forms'
+import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
@@ -233,8 +234,13 @@ export default function Page() {
                             key: contribution.lineitemId,
                             label: makeTitle(contribution),
                             subtitle: formatDate(contribution.paidAt),
-                            tagLabel: contribution.isRecurring
-                                ? 'Recurring'
+                            tagLabel: !contribution.isRecurring
+                                ? 'One-Time'
+                                : contribution.sequence === 0
+                                  ? 'New Recurring'
+                                  : 'Recurring',
+                            tagClassName: contribution.isRecurring
+                                ? tagStyles.tagLabelGreen
                                 : undefined,
                             href: `/volunteer_dashboard/panels/contributions?lineitemId=${contribution.lineitemId}`,
                             onClick: (event) => {
