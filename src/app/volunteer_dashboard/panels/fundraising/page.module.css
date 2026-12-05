@@ -435,6 +435,17 @@
     & > section {
         margin-block: 0;
     }
+
+    &:has(.activityCardHeaderRight [aria-expanded='true']) {
+        position: relative;
+        z-index: 2;
+        overflow: visible;
+
+        & .activityCardHeader {
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+        }
+    }
 }
 
 .activityCardHeader {

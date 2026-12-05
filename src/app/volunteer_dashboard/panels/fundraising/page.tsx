@@ -2,21 +2,16 @@
 
 import { DonorMapActivity } from './DonorMapActivity'
 import { FundraisingChartWidget } from './FundraisingChartWidget'
+import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { HoverTooltip } from './HoverTooltip'
 import { LoadError } from './LoadError'
 import { RecentContributions } from './RecentContributions'
 import { TopDonors } from './TopDonors'
 import { TopForms } from './TopForms'
 import {
-    PRESETS,
-    endOfDay,
     formatCount,
     formatCurrency,
     formatDonationCountLabel,
-    getPickerRange,
-    getPresetRange,
-    inferPresetFromRange,
-    startOfDay,
     type PeriodComparison,
 } from './fundraising.helpers'
 import styles from './page.module.css'
@@ -26,20 +21,15 @@ import {
     DashboardGrid,
     DashboardTile,
     DashboardWidget,
-    DropdownButton,
-    DropdownOverlay,
-    DateRangePicker,
     ProgressBar,
 } from '@/components/common'
 import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { PermissionIds } from '@/models'
-import { cn, toBrowserWallClock } from '@/util'
-import { useEffect, useRef, useState } from 'react'
+import { cn } from '@/util'
 import { FaMinus, FaPlus } from 'react-icons/fa'
 import { FaDollarSign, FaMoneyCheckDollar, FaMoneyBills } from 'react-icons/fa6'
-import { FiCheck } from 'react-icons/fi'
 
 function ComparisonTooltipContent({
     comparison,
@@ -93,24 +83,9 @@ function ComparisonTooltipContent({
 }
 
 export default function Page() {
-    const [dateRangeOverlayMaxHeight, setDateRangeOverlayMaxHeight] =
-        useState<number>()
-    const [dateRangeOverlayOffset, setDateRangeOverlayOffset] = useState(0)
-    const [isNarrowDateRangeLayout, setIsNarrowDateRangeLayout] =
-        useState(false)
-    const dateRangeTriggerRef = useRef<HTMLButtonElement | null>(null)
-    const dateRangeOverlayRef = useRef<HTMLDivElement | null>(null)
-
     // #TODO figure out a better way to handle the large number of returned values from the controller.
     const controller = useFundraisingDashboardController()
     const {
-        startDate,
-        endDate,
-        committedPreset,
-        draftPreset,
-        draftStartDate,
-        draftEndDate,
-        selectedRangeLabel,
         raisedKickerLabel,
         recurringPct,
         oneTimePct,
@@ -123,18 +98,10 @@ export default function Page() {
         statsLoadError,
         retryStats,
         allTimeFirst,
-        canApplyCustomRange,
-        isAwaitingDraftEndDate,
         statsQuery,
         allTimeStatsQuery,
         membershipCountQuery,
         contributionCountQuery,
-        setStartDate,
-        setEndDate,
-        setCommittedPreset,
-        setDraftPreset,
-        setDraftStartDate,
-        setDraftEndDate,
     } = controller
 
     const stats: Partial<typeof statsQuery.data> = statsQuery.data ?? {}
@@ -151,185 +118,6 @@ export default function Page() {
             : `${recurringChangeAmount > 0 ? '+' : recurringChangeAmount < 0 ? '-' : ''}${formatCurrency(
                   Math.abs(recurringChangeAmount)
               )}`
-
-    useEffect(() => {
-        const viewportPadding = 12
-        const constrainedBottomMargin = 16
-        const triggerGap = 6
-        const narrowOverlayQuery = '(max-width: 53rem)'
-
-        const updateDateRangeOverlayPosition = () => {
-            const trigger = dateRangeTriggerRef.current
-            const overlay = dateRangeOverlayRef.current
-            if (!trigger || !overlay) return
-
-            const isNarrowLayout = window.matchMedia(narrowOverlayQuery).matches
-            setIsNarrowDateRangeLayout(isNarrowLayout)
-            if (isNarrowLayout) {
-                setDateRangeOverlayOffset(0)
-                setDateRangeOverlayMaxHeight(undefined)
-                return
-            }
-
-            const triggerRect = trigger.getBoundingClientRect()
-            const viewportHeight = window.innerHeight
-            const naturalOverlayHeight = overlay.scrollHeight
-            const naturalTop = triggerRect.bottom + triggerGap
-            const naturalViewportBottom = viewportHeight - viewportPadding
-
-            const naturalBottom = naturalTop + naturalOverlayHeight
-            const shouldUseConstrainedBottomMargin =
-                naturalBottom > naturalViewportBottom
-            const viewportBottom =
-                viewportHeight -
-                viewportPadding -
-                (shouldUseConstrainedBottomMargin ? constrainedBottomMargin : 0)
-
-            const overflowBelow = Math.max(0, naturalBottom - viewportBottom)
-            const maxUpwardShift = Math.max(0, naturalTop - viewportPadding)
-            const upwardShift = isNarrowLayout
-                ? 0
-                : Math.min(overflowBelow, maxUpwardShift)
-
-            const shiftedTop = naturalTop - upwardShift
-            const availableHeight = viewportBottom - shiftedTop
-
-            setDateRangeOverlayOffset(Math.floor(upwardShift))
-
-            if (availableHeight >= naturalOverlayHeight) {
-                setDateRangeOverlayMaxHeight(undefined)
-                return
-            }
-
-            setDateRangeOverlayMaxHeight(
-                Math.max(0, Math.floor(availableHeight))
-            )
-        }
-
-        updateDateRangeOverlayPosition()
-        window.addEventListener('resize', updateDateRangeOverlayPosition)
-        window.addEventListener('scroll', updateDateRangeOverlayPosition, true)
-
-        return () => {
-            window.removeEventListener('resize', updateDateRangeOverlayPosition)
-            window.removeEventListener(
-                'scroll',
-                updateDateRangeOverlayPosition,
-                true
-            )
-        }
-    }, [draftStartDate, draftEndDate, committedPreset])
-    const [pickerStartDate, pickerEndDate] = getPickerRange(
-        draftPreset,
-        draftStartDate,
-        draftEndDate,
-        allTimeFirst
-    )
-
-    const renderDropdownMenu = (closeDropdown: () => void) => (
-        <DropdownOverlay
-            ref={dateRangeOverlayRef}
-            className={styles.customDateRangeBox}
-            narrowLayoutMode="flow"
-            style={{
-                maxHeight:
-                    dateRangeOverlayMaxHeight != null
-                        ? `${dateRangeOverlayMaxHeight}px`
-                        : undefined,
-                transform: `translateY(-${dateRangeOverlayOffset}px)`,
-                marginTop: isNarrowDateRangeLayout ? '0.35rem' : undefined,
-            }}
-            label="Select date range"
-            onClose={() => {
-                closeDropdown()
-            }}
-            body={
-                <>
-                    <div className={styles.dateRangePresetCol}>
-                        {PRESETS.map((preset) => {
-                            const isCommitted = committedPreset === preset
-                            const isDraft = draftPreset === preset
-                            const classes = [styles.dateRangePresetButton]
-                            if (isCommitted)
-                                classes.push(
-                                    styles.dateRangePresetButtonCommitted
-                                )
-                            if (isDraft)
-                                classes.push(styles.dateRangePresetButtonDraft)
-                            return (
-                                <button
-                                    key={preset}
-                                    type="button"
-                                    className={classes.join(' ')}
-                                    onClick={() => {
-                                        // All Time has no date limits, so it never
-                                        // waits on the first-donation date to load.
-                                        const [s, e] = getPresetRange(preset)
-                                        setDraftStartDate(s)
-                                        setDraftEndDate(e)
-                                        setDraftPreset(preset)
-                                    }}
-                                    aria-pressed={isDraft}
-                                    aria-current={
-                                        isCommitted ? 'true' : undefined
-                                    }
-                                >
-                                    <span>{preset}</span>
-                                    <span
-                                        className={styles.dateRangePresetCheck}
-                                        aria-hidden="true"
-                                    >
-                                        {isCommitted && <FiCheck size={14} />}
-                                    </span>
-                                </button>
-                            )
-                        })}
-                    </div>
-
-                    <DateRangePicker
-                        startDate={
-                            pickerStartDate &&
-                            toBrowserWallClock(pickerStartDate)
-                        }
-                        endDate={
-                            pickerEndDate && toBrowserWallClock(pickerEndDate)
-                        }
-                        onRangeChange={(
-                            pickedStart: Date | null,
-                            pickedEnd: Date | null
-                        ) => {
-                            // The picker works in the browser's zone; keep the
-                            // picked calendar days, in the reporting zone.
-                            const nextStartDate =
-                                pickedStart && startOfDay(pickedStart)
-                            const nextEndDate = pickedEnd && endOfDay(pickedEnd)
-                            setDraftStartDate(nextStartDate)
-                            setDraftEndDate(nextEndDate)
-                            setDraftPreset(
-                                inferPresetFromRange(
-                                    nextStartDate,
-                                    nextEndDate,
-                                    allTimeFirst
-                                )
-                            )
-                        }}
-                    />
-                </>
-            }
-            bodyClassName={styles.dateRangePopBody}
-            footerButtonLabel={
-                isAwaitingDraftEndDate ? 'Select End Date' : 'Select'
-            }
-            footerButtonDisabled={!canApplyCustomRange}
-            footerButtonOnClick={() => {
-                if (!canApplyCustomRange) return
-                setStartDate(draftStartDate)
-                setEndDate(draftEndDate)
-                setCommittedPreset(draftPreset)
-                closeDropdown()
-            }}
-        />
-    )
 
     return (
         <ProtectedPanel
@@ -364,25 +152,14 @@ export default function Page() {
                                             Date Range
                                         </label>
 
-                                        <DropdownButton
+                                        <FundraisingDateRangeDropdown
                                             id="fundraising-date-range-trigger"
-                                            type="button"
-                                            ref={dateRangeTriggerRef}
                                             className={
                                                 styles.dateRangeTriggerButton
                                             }
-                                            buttonVariant="long"
-                                            label={selectedRangeLabel}
-                                            onClick={() => {
-                                                setDraftStartDate(startDate)
-                                                setDraftEndDate(endDate)
-                                                setDraftPreset(committedPreset)
-                                            }}
-                                            menu={({ closeDropdown }) =>
-                                                renderDropdownMenu(
-                                                    closeDropdown
-                                                )
-                                            }
+                                            dateRange={controller}
+                                            allTimeFirst={allTimeFirst}
+                                            narrowLayoutMode="flow"
                                         />
                                     </div>
                                 </div>
@@ -526,7 +303,10 @@ export default function Page() {
 
                         <div className={styles.activityGrid}>
                             <RecentContributions />
-                            <TopForms startDate={startDate} endDate={endDate} />
+                            <TopForms
+                                panelRange={controller}
+                                allTimeFirst={allTimeFirst}
+                            />
                             <DonorMapActivity />
                             <TopDonors />
                         </div>

@@ -28,6 +28,8 @@ interface ActivityCardProps {
     children: ReactNode
     /** Always shown last, e.g. a "View all" row. */
     footer?: ReactNode
+    /** Controls at the right end of the header band. */
+    headerRight?: ReactNode
 }
 
 /** An empty two-line row, as tall as a real one; skeleton bars while loading. */
@@ -141,12 +143,13 @@ export function ActivityCard({
     emptyHint,
     children,
     footer,
+    headerRight,
 }: ActivityCardProps) {
     const shownRows = loading || error ? 0 : Children.count(children)
     const showState = !loading && (Boolean(error) || shownRows === 0)
 
     return (
-        <ActivityCardFrame title={title} icon={icon}>
+        <ActivityCardFrame title={title} icon={icon} headerRight={headerRight}>
             <List
                 collapsible={false}
                 loading={loading}

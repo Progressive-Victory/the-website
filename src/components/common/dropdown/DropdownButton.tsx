@@ -130,6 +130,8 @@ function getDropdownVariantConfig(
 export interface DropdownButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     label?: string
     icon?: React.ReactNode
+    /** Shown before the label in variants that show one. */
+    leadingIcon?: React.ReactNode
     menu?:
         | React.ReactNode
         | ((controls: { closeDropdown: () => void }) => React.ReactNode)
@@ -143,6 +145,7 @@ export const DropdownButton = forwardRef<
     {
         label,
         icon,
+        leadingIcon,
         menu,
         buttonVariant = 'long',
         className,
@@ -223,6 +226,14 @@ export const DropdownButton = forwardRef<
             >
                 {children ?? (
                     <>
+                        {variant.showLabel && leadingIcon && (
+                            <span
+                                className={styles.leadingIcon}
+                                aria-hidden="true"
+                            >
+                                {leadingIcon}
+                            </span>
+                        )}
                         {variant.showLabel && <span>{label}</span>}
                         {variant.showCustomIcon ? (
                             isOpen ? (

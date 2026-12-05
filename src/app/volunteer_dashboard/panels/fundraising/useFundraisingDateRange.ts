@@ -7,6 +7,8 @@ import {
 } from './fundraising.helpers'
 import { useMemo, useState } from 'react'
 
+export type FundraisingDateRange = ReturnType<typeof useFundraisingDateRange>
+
 /**
  * The applied date range (preset or custom dates) plus the draft range being
  * edited in the date picker before it's applied.

@@ -1,4 +1,6 @@
 import { TopForms } from './TopForms'
+import { getPresetRange } from './fundraising.helpers'
+import { useFundraisingDateRange } from './useFundraisingDateRange'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,13 +11,17 @@ vi.mock('@/queries', () => ({
     useActblueQueries: () => ({ ready: true, getFundraisingForms }),
 }))
 
-function renderTopForms(startDate: Date | null, endDate: Date | null) {
+function TopFormsWithPanel() {
+    return <TopForms panelRange={useFundraisingDateRange()} />
+}
+
+function renderTopForms() {
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     })
     return render(
         <QueryClientProvider client={client}>
-            <TopForms startDate={startDate} endDate={endDate} />
+            <TopFormsWithPanel />
         </QueryClientProvider>
     )
 }
@@ -23,7 +29,7 @@ function renderTopForms(startDate: Date | null, endDate: Date | null) {
 describe('TopForms', () => {
     beforeEach(() => getFundraisingForms.mockReset())
 
-    it('lists forms with dollars raised and contributions for the range', async () => {
+    it('lists forms with dollars raised and contributions for the panel range', async () => {
         getFundraisingForms.mockResolvedValue([
             {
                 form: 'pvmember',
@@ -32,10 +38,9 @@ describe('TopForms', () => {
             },
             { form: 'canvasshouse', dollarsRaised: 50, contributionCount: 1 },
         ])
-        const start = new Date('2026-11-27T05:00:00Z')
-        const end = new Date('2026-12-04T04:59:59Z')
+        const [start, end] = getPresetRange('Today')
 
-        renderTopForms(start, end)
+        renderTopForms()
 
         expect(await screen.findByText('pvmember')).toBeInTheDocument()
         expect(
@@ -54,8 +59,8 @@ describe('TopForms', () => {
             Record<string, unknown>,
         ]
         expect(request).toMatchObject({
-            startDate: start.toISOString(),
-            endDate: end.toISOString(),
+            startDate: start?.toISOString(),
+            endDate: end?.toISOString(),
             limit: 5,
         })
     })
@@ -63,7 +68,7 @@ describe('TopForms', () => {
     it('shows an empty state when nothing was raised in the range', async () => {
         getFundraisingForms.mockResolvedValue([])
 
-        renderTopForms(null, null)
+        renderTopForms()
 
         expect(
             await screen.findByText('No donations in this range')
@@ -78,7 +83,7 @@ describe('TopForms height', () => {
             { form: 'progvic', dollarsRaised: 5, contributionCount: 1 },
         ])
 
-        const { container } = renderTopForms(null, null)
+        const { container } = renderTopForms()
 
         await screen.findByText('progvic')
         // Two real rows plus three hidden spacer rows.

@@ -1,13 +1,20 @@
 import { ActivityCard, ViewAllRow } from './ActivityCard'
+import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { formatCurrency } from './fundraising.helpers'
 import styles from './page.module.css'
 import { isLoadingFreshData, loadErrorMessage } from './queryStatus'
+import {
+    useFundraisingDateRange,
+    type FundraisingDateRange,
+} from './useFundraisingDateRange'
 import { ListRowLabel } from '@/components/common/list'
 import rowStyles from '@/components/common/list/ListRow.module.css'
 import { useActblueQueries } from '@/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ActBlueFundraisingFormsResponse } from 'pv-contracts/responses'
+import { useState } from 'react'
 import { FaFileInvoiceDollar } from 'react-icons/fa6'
+import { FiCalendar } from 'react-icons/fi'
 
 const TOP_FORMS_COUNT = 5
 
@@ -34,15 +41,18 @@ function FormRow({ form }: { form: ActBlueFundraisingFormsResponse[number] }) {
     )
 }
 
-/** The forms that raised the most in the panel's selected date range. */
+/** The forms that raised the most in the card's range, or the panel's. */
 export function TopForms({
-    startDate,
-    endDate,
+    panelRange,
+    allTimeFirst,
 }: {
-    startDate: Date | null
-    endDate: Date | null
+    panelRange: FundraisingDateRange
+    allTimeFirst?: Date
 }) {
     const actblueQueries = useActblueQueries()
+    const dateRange = useFundraisingDateRange()
+    const [matchPanel, setMatchPanel] = useState(true)
+    const { startDate, endDate } = matchPanel ? panelRange : dateRange
 
     const formsQuery = useQuery({
         queryKey: [
@@ -75,6 +85,19 @@ export function TopForms({
             emptyTitle="No donations in this range"
             emptyHint="No form raised money between these dates. Try a longer date range."
             footer={<ViewAllRow label="View all forms" />}
+            headerRight={
+                <FundraisingDateRangeDropdown
+                    dateRange={dateRange}
+                    allTimeFirst={allTimeFirst}
+                    leadingIcon={<FiCalendar size={14} />}
+                    fitToViewport={false}
+                    match={{
+                        source: panelRange,
+                        active: matchPanel,
+                        onChange: setMatchPanel,
+                    }}
+                />
+            }
         >
             {forms.map((form) => (
                 <FormRow key={form.form} form={form} />
