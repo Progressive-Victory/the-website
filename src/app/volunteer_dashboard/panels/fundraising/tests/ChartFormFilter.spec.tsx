@@ -1,4 +1,4 @@
-import { ChartFormFilter } from './ChartFormFilter'
+import { ChartFormFilter } from '../ChartFormFilter'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'

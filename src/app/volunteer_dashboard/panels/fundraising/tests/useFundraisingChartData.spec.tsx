@@ -1,7 +1,7 @@
 import {
     useChartFormOptions,
     useFundraisingChartData,
-} from './useFundraisingChartData'
+} from '../useFundraisingChartData'
 import { buildChartBuckets } from '@/components/common/charts/timeBuckets'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'

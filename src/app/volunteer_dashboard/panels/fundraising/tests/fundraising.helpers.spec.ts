@@ -7,7 +7,7 @@ import {
     getComparisonRange,
     getRaisedKickerLabel,
     startOfDay,
-} from './fundraising.helpers'
+} from '../fundraising.helpers'
 import { describe, expect, it } from 'vitest'
 
 const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0) =>

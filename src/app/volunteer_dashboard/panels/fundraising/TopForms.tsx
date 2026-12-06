@@ -8,8 +8,8 @@ import {
 } from './useFundraisingDateRange'
 import {
     ActivityCard,
+    ActivityCardListBody,
     ActivityCardRowTitle,
-    ActivityCardViewAllRow,
 } from '@/components/common/activity_card'
 import { ListRowLabel } from '@/components/common/list'
 import rowStyles from '@/components/common/list/ListRow.module.css'
@@ -82,14 +82,7 @@ export function TopForms({
         <ActivityCard
             title="Top Forms"
             icon={FaFileInvoiceDollar}
-            rowCount={TOP_FORMS_COUNT}
-            loading={isLoadingFreshData(formsQuery)}
-            error={loadErrorDetail(formsQuery)}
-            errorTitle="Could not load forms"
-            onRetry={() => void formsQuery.refetch()}
-            emptyTitle="No donations in this range"
-            emptyHint="No form raised money between these dates. Try a longer date range."
-            footer={<ActivityCardViewAllRow label="View all forms" />}
+            footer={{ variant: 'viewAll', label: 'View all forms' }}
             headerRight={
                 <FundraisingDateRangeDropdown
                     dateRange={dateRange}
@@ -104,9 +97,19 @@ export function TopForms({
                 />
             }
         >
-            {forms.map((form) => (
-                <FormRow key={form.form} form={form} />
-            ))}
+            <ActivityCardListBody
+                rowCount={TOP_FORMS_COUNT}
+                loading={isLoadingFreshData(formsQuery)}
+                error={loadErrorDetail(formsQuery)}
+                errorTitle="Could not load forms"
+                onRetry={() => void formsQuery.refetch()}
+                emptyTitle="No donations in this range"
+                emptyHint="No form raised money between these dates. Try a longer date range."
+            >
+                {forms.map((form) => (
+                    <FormRow key={form.form} form={form} />
+                ))}
+            </ActivityCardListBody>
         </ActivityCard>
     )
 }

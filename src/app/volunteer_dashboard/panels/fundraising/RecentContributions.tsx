@@ -8,8 +8,8 @@ import styles from './page.module.css'
 import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
 import {
     ActivityCard,
+    ActivityCardListBody,
     ActivityCardRowTitle,
-    ActivityCardViewAllRow,
 } from '@/components/common/activity_card'
 import { NavigationRow } from '@/components/common/list'
 import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
@@ -120,26 +120,28 @@ export function RecentContributions() {
         <ActivityCard
             title="Recent Contributions"
             icon={FaMoneyBills}
-            rowCount={RECENT_COUNT}
-            loading={loading}
-            error={loadError}
-            errorTitle="Could not load contributions"
-            onRetry={() => void recentQuery.refetch()}
-            emptyTitle="No contributions yet"
-            emptyHint="New contributions will show up here as soon as they come in."
-            footer={
-                <ActivityCardViewAllRow
-                    label="View all contributions"
-                    href={CONTRIBUTIONS_HREF}
-                />
-            }
+            footer={{
+                variant: 'viewAll',
+                label: 'View all contributions',
+                href: CONTRIBUTIONS_HREF,
+            }}
         >
-            {contributions.map((contribution) => (
-                <ContributionRow
-                    key={contribution.lineitemId}
-                    contribution={contribution}
-                />
-            ))}
+            <ActivityCardListBody
+                rowCount={RECENT_COUNT}
+                loading={loading}
+                error={loadError}
+                errorTitle="Could not load contributions"
+                onRetry={() => void recentQuery.refetch()}
+                emptyTitle="No contributions yet"
+                emptyHint="New contributions will show up here as soon as they come in."
+            >
+                {contributions.map((contribution) => (
+                    <ContributionRow
+                        key={contribution.lineitemId}
+                        contribution={contribution}
+                    />
+                ))}
+            </ActivityCardListBody>
         </ActivityCard>
     )
 }

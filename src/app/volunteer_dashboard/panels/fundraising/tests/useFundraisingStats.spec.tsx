@@ -1,5 +1,5 @@
-import { endOfDay } from './fundraising.helpers'
-import { useFundraisingStats } from './useFundraisingStats'
+import { endOfDay } from '../fundraising.helpers'
+import { useFundraisingStats } from '../useFundraisingStats'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'

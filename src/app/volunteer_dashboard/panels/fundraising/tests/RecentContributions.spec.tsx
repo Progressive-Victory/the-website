@@ -1,4 +1,4 @@
-import { RecentContributions } from './RecentContributions'
+import { RecentContributions } from '../RecentContributions'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import type { ActBlueDonationPacket } from 'pv-contracts/data'

@@ -11,8 +11,8 @@ import {
 import { joinName } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import {
     ActivityCard,
+    ActivityCardListBody,
     ActivityCardRowTitle,
-    ActivityCardViewAllRow,
 } from '@/components/common/activity_card'
 import { NavigationRow } from '@/components/common/list'
 import { useActblueQueries } from '@/queries'
@@ -97,19 +97,11 @@ export function TopDonors({
         <ActivityCard
             title="Top Donors"
             icon={FaDollarSign}
-            rowCount={TOP_DONORS_COUNT}
-            loading={isLoadingFreshData(donorsQuery)}
-            error={loadErrorDetail(donorsQuery)}
-            errorTitle="Could not load donors"
-            onRetry={() => void donorsQuery.refetch()}
-            emptyTitle="No donations in this range"
-            emptyHint="No one gave between these dates. Try a longer date range."
-            footer={
-                <ActivityCardViewAllRow
-                    label="View all donors"
-                    href={DONORS_HREF}
-                />
-            }
+            footer={{
+                variant: 'viewAll',
+                label: 'View all donors',
+                href: DONORS_HREF,
+            }}
             headerRight={
                 <>
                     <ChartFormFilter
@@ -131,9 +123,19 @@ export function TopDonors({
                 </>
             }
         >
-            {donors.map((donor) => (
-                <DonorRow key={donor.email} donor={donor} />
-            ))}
+            <ActivityCardListBody
+                rowCount={TOP_DONORS_COUNT}
+                loading={isLoadingFreshData(donorsQuery)}
+                error={loadErrorDetail(donorsQuery)}
+                errorTitle="Could not load donors"
+                onRetry={() => void donorsQuery.refetch()}
+                emptyTitle="No donations in this range"
+                emptyHint="No one gave between these dates. Try a longer date range."
+            >
+                {donors.map((donor) => (
+                    <DonorRow key={donor.email} donor={donor} />
+                ))}
+            </ActivityCardListBody>
         </ActivityCard>
     )
 }

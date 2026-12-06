@@ -24,8 +24,8 @@ import {
 } from '@/components/Map/util'
 import skeleton from '@/components/common/Skeleton.module.css'
 import {
-    ActivityCardFrame,
-    ActivityCardOverlayBody,
+    ActivityCard,
+    ActivityCardContentBody,
 } from '@/components/common/activity_card'
 import { cn } from '@/util'
 import { getBrandColor } from '@/util/theme'
@@ -181,7 +181,7 @@ export function DonorMapActivity() {
     )
 
     return (
-        <ActivityCardFrame
+        <ActivityCard
             title={title}
             icon={FaMapLocationDot}
             headerRight={
@@ -196,50 +196,9 @@ export function DonorMapActivity() {
                     <MapModeMenu view={view} onChange={setView} />
                 </>
             }
-        >
-            <ActivityCardOverlayBody
-                rowCount={MAP_CARD_ROWS}
-                icon={FaMapLocationDot}
-                error={
-                    loadErrorDetail(usMapQuery) ?? loadErrorDetail(countsQuery)
-                }
-                errorTitle="Could not load map"
-                onRetry={() => {
-                    if (usMapQuery.isError) void usMapQuery.refetch()
-                    if (countsQuery.isError) void countsQuery.refetch()
-                }}
-                overlayClassName={styles.activityMapGridBody}
-                overlay={
-                    map ? (
-                        <StateGridMap
-                            shapes={map.shapes}
-                            canvas={map.canvas}
-                            className={styles.activityMap}
-                            showGrid={false}
-                            callouts={SMALL_STATE_CALLOUTS}
-                            counts={countsQuery}
-                            totalLabel={totalLabel}
-                            colorBuckets={colorBuckets}
-                            colorFor={
-                                view.mode === 'members'
-                                    ? refcodeColor
-                                    : undefined
-                            }
-                            onReadoutChange={setReadout}
-                            fit
-                            pinLeft={PINNED_LEFT}
-                        />
-                    ) : (
-                        <div
-                            className={cn(
-                                styles.activityMapPlaceholder,
-                                skeleton.bar
-                            )}
-                            aria-busy
-                        />
-                    )
-                }
-                footer={
+            footer={{
+                variant: 'custom',
+                children: (
                     <p className={styles.activityMapFooter} aria-live="polite">
                         <span
                             className={cn(
@@ -284,8 +243,48 @@ export function DonorMapActivity() {
                             </>
                         )}
                     </p>
+                ),
+            }}
+        >
+            <ActivityCardContentBody
+                rowCount={MAP_CARD_ROWS}
+                error={
+                    loadErrorDetail(usMapQuery) ?? loadErrorDetail(countsQuery)
                 }
-            />
-        </ActivityCardFrame>
+                errorTitle="Could not load map"
+                onRetry={() => {
+                    if (usMapQuery.isError) void usMapQuery.refetch()
+                    if (countsQuery.isError) void countsQuery.refetch()
+                }}
+                className={styles.activityMapGridBody}
+            >
+                {map ? (
+                    <StateGridMap
+                        shapes={map.shapes}
+                        canvas={map.canvas}
+                        className={styles.activityMap}
+                        showGrid={false}
+                        callouts={SMALL_STATE_CALLOUTS}
+                        counts={countsQuery}
+                        totalLabel={totalLabel}
+                        colorBuckets={colorBuckets}
+                        colorFor={
+                            view.mode === 'members' ? refcodeColor : undefined
+                        }
+                        onReadoutChange={setReadout}
+                        fit
+                        pinLeft={PINNED_LEFT}
+                    />
+                ) : (
+                    <div
+                        className={cn(
+                            styles.activityMapPlaceholder,
+                            skeleton.bar
+                        )}
+                        aria-busy
+                    />
+                )}
+            </ActivityCardContentBody>
+        </ActivityCard>
     )
 }

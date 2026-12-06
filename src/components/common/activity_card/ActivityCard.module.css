@@ -1,0 +1,257 @@
+/* Matches the Dashboard card, with a header band. */
+.card {
+    overflow: hidden;
+    border-radius: 1.1rem;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+
+    & > section {
+        margin-block: 0;
+    }
+
+    &:has(.headerRight [aria-expanded='true']) {
+        position: relative;
+        z-index: 2;
+        overflow: visible;
+
+        & .header {
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+        }
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 0.9rem 0.8rem;
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    background: rgba(15, 23, 42, 0.03);
+}
+
+/* Pushed to the right end of the header band. */
+.headerRight {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-left: auto;
+    margin-block: -0.5rem;
+}
+
+.title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: rgba(9, 34, 58, 0.9);
+}
+
+.tileIcon {
+    --icon-tile-size: 2.15rem;
+
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-tile-size);
+    height: var(--icon-tile-size);
+    border-radius: 0.72rem;
+    background: rgba(15, 23, 42, 0.06);
+    color: rgba(15, 23, 42, 0.72);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.footer {
+    --list-radius: 1px;
+
+    border-top: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+/* As tall as the 'viewAll' row, so both footer variants line up. */
+.footerCustom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: calc(1lh + 1.3rem);
+    padding: 0.65rem 0.9rem;
+    font-size: 0.92rem;
+}
+
+/* The navigation row's own chevron is replaced by a smaller one in the label. */
+.viewAll svg {
+    display: none;
+}
+
+/* Beats the list row's padding and its last-row min-height (.row:last-child). */
+.viewAll.viewAll.viewAll {
+    min-height: calc(1lh + 1.3rem);
+    padding-block: 0.65rem;
+}
+
+.viewAllLabel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(9, 34, 58, 0.85);
+}
+
+.viewAllLabel .viewAllChevron {
+    width: 0.38rem;
+    height: 0.38rem;
+}
+
+.viewAll:hover .viewAllChevron,
+.viewAll:focus-visible .viewAllChevron {
+    opacity: 0.85;
+}
+
+/* Nowhere to go yet: says so in red on hover. */
+.viewAllPendingText {
+    display: none;
+}
+
+.viewAllPending:hover,
+.viewAllPending:focus-visible {
+    & .viewAllLabel {
+        color: #dc2626;
+    }
+
+    & .viewAllDefaultText {
+        display: none;
+    }
+
+    & .viewAllPendingText {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* The X inside the pending text replaces the chevron. */
+    & .viewAllChevron {
+        display: none;
+    }
+}
+
+/* BodyVariants: flatten the List's own card so the rows sit directly in the card. */
+.list.list {
+    --list-radius: 1px;
+    gap: 0;
+
+    & > * {
+        padding: 0;
+        outline: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+/* The fixed row slots; the error, empty and content views sit on top. */
+.rows {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Holds a row's height without showing anything. */
+.spacerRow {
+    visibility: hidden;
+}
+
+.rowTitle {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.9rem;
+}
+
+.state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+}
+
+.stateIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-bottom: 0.3rem;
+    border-radius: 9999px;
+}
+
+.stateIconNeutral {
+    color: rgba(15, 23, 42, 0.4);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+.stateTitle {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: rgba(9, 34, 58, 0.82);
+
+    &.stateTitleError {
+        color: #ce3728;
+    }
+}
+
+.stateHint {
+    max-width: 18rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgba(15, 23, 42, 0.5);
+}
+
+.retry {
+    display: flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    border-radius: 0.5rem;
+    border: none;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    color: rgba(15, 23, 42, 0.7);
+    background-color: rgba(15, 23, 42, 0.06);
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        transform 140ms ease;
+
+    &:hover {
+        color: rgba(2, 132, 199, 1);
+        background-color: rgba(14, 165, 233, 0.14);
+    }
+
+    &:active {
+        transform: scale(0.96);
+    }
+}

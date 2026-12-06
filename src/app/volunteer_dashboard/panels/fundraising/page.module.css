@@ -567,19 +567,15 @@
     border-radius: 9999px;
 }
 
-/* The Member Map card's footer: the member count, in the list cards' "View
-   all" row slot (same height and centering; the rows above draw the divider). */
+/* The Donor Map card's footer readout: the count (total, or the hovered or
+   selected state); the card's custom footer sizes and centers it. */
 .activityMapFooter {
     -webkit-user-select: none;
     user-select: none;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 0.45rem;
-    box-sizing: border-box;
-    height: calc(1lh + 1.3rem);
     margin: 0;
-    padding: 0.65rem 0.9rem;
     font-size: 0.82rem;
     white-space: nowrap;
 
