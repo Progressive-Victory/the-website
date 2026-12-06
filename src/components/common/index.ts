@@ -4,6 +4,7 @@ import { Message } from './twitter_card_element/Card'
 
 export { Button, Logo, Message }
 
+export * from './activity_card'
 export * from './CollapsibleSection'
 export * from './DiscordAvatar'
 export * from './ElectionStatusBadge'

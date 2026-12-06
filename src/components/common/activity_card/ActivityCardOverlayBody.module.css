@@ -1,0 +1,9 @@
+/* Content laid over an activity card's empty row slots (e.g. a map), so the
+   card keeps a list card's height. */
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.9rem;
+}

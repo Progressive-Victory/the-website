@@ -6,9 +6,14 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getFundraisingDonors = vi.fn()
+const getFundraisingForms = vi.fn().mockResolvedValue([])
 
 vi.mock('@/queries', () => ({
-    useActblueQueries: () => ({ ready: true, getFundraisingDonors }),
+    useActblueQueries: () => ({
+        ready: true,
+        getFundraisingDonors,
+        getFundraisingForms,
+    }),
 }))
 
 function TopDonorsWithPanel() {

@@ -9,6 +9,13 @@ export function loadErrorMessage(
         : null
 }
 
+export function loadErrorDetail(query: {
+    isError: boolean
+    error: unknown
+}): string | null {
+    return query.isError ? parseErrorMessage(query.error) : null
+}
+
 // Data kept from the previous range belongs to a different period, so treat
 // it as still loading instead of showing it as the new range's numbers.
 export function isLoadingFreshData(query: {

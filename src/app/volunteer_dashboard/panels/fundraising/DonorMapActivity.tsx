@@ -1,8 +1,7 @@
-import { ActivityCardFrame, ActivityCardOverlayBody } from './ActivityCard'
 import { ChartFormFilter } from './ChartFormFilter'
-import { LoadError } from './LoadError'
 import { MapModeMenu, type MapView } from './MapModeMenu'
 import styles from './page.module.css'
+import { loadErrorDetail } from './queryStatus'
 import { useChartFormOptions } from './useFundraisingChartData'
 import { SMALL_STATE_CALLOUTS } from '@/app/state_map/StateCallouts'
 import {
@@ -24,6 +23,10 @@ import {
     type CountBucket,
 } from '@/components/Map/util'
 import skeleton from '@/components/common/Skeleton.module.css'
+import {
+    ActivityCardFrame,
+    ActivityCardOverlayBody,
+} from '@/components/common/activity_card'
 import { cn } from '@/util'
 import { getBrandColor } from '@/util/theme'
 import { useMemo, useState } from 'react'
@@ -196,6 +199,15 @@ export function DonorMapActivity() {
         >
             <ActivityCardOverlayBody
                 rowCount={MAP_CARD_ROWS}
+                icon={FaMapLocationDot}
+                error={
+                    loadErrorDetail(usMapQuery) ?? loadErrorDetail(countsQuery)
+                }
+                errorTitle="Could not load map"
+                onRetry={() => {
+                    if (usMapQuery.isError) void usMapQuery.refetch()
+                    if (countsQuery.isError) void countsQuery.refetch()
+                }}
                 overlayClassName={styles.activityMapGridBody}
                 overlay={
                     map ? (
@@ -221,19 +233,10 @@ export function DonorMapActivity() {
                         <div
                             className={cn(
                                 styles.activityMapPlaceholder,
-                                !usMapQuery.isError && skeleton.bar
+                                skeleton.bar
                             )}
-                            aria-busy={!usMapQuery.isError}
-                        >
-                            <LoadError
-                                message={
-                                    usMapQuery.isError
-                                        ? "Couldn't load the US map"
-                                        : null
-                                }
-                                onRetry={() => void usMapQuery.refetch()}
-                            />
-                        </div>
+                            aria-busy
+                        />
                     )
                 }
                 footer={

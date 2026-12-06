@@ -1,15 +1,20 @@
-import { ActivityCard, ViewAllRow } from './ActivityCard'
+import { ChartFormFilter } from './ChartFormFilter'
 import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { formatCurrency } from './fundraising.helpers'
 import styles from './page.module.css'
-import { isLoadingFreshData, loadErrorMessage } from './queryStatus'
+import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
+import { useChartFormOptions } from './useFundraisingChartData'
 import {
     useFundraisingDateRange,
     type FundraisingDateRange,
 } from './useFundraisingDateRange'
 import { joinName } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
-import { ListRowLabel } from '@/components/common/list'
-import rowStyles from '@/components/common/list/ListRow.module.css'
+import {
+    ActivityCard,
+    ActivityCardRowTitle,
+    ActivityCardViewAllRow,
+} from '@/components/common/activity_card'
+import { NavigationRow } from '@/components/common/list'
 import { useActblueQueries } from '@/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ActBlueFundraisingDonorsResponse } from 'pv-contracts/responses'
@@ -28,23 +33,26 @@ function DonorRow({
 }) {
     const count = donor.contributionCount
     return (
-        <div className={rowStyles.row}>
-            <ListRowLabel
-                label={joinName(donor.firstName, donor.lastName) ?? donor.email}
-                sublabel={
-                    <>
-                        <strong className={styles.recentAmount}>
-                            {formatCurrency(donor.dollarsRaised)}
-                        </strong>
-                        {' given • '}
-                        <strong className={styles.recentAmount}>
-                            {count.toLocaleString()}
-                        </strong>
-                        {count === 1 ? ' contribution' : ' contributions'}
-                    </>
-                }
-            />
-        </div>
+        <NavigationRow
+            href={`${DONORS_HREF}?email=${encodeURIComponent(donor.email)}`}
+            label={
+                <ActivityCardRowTitle>
+                    {joinName(donor.firstName, donor.lastName) ?? donor.email}
+                </ActivityCardRowTitle>
+            }
+            sublabel={
+                <>
+                    <strong className={styles.recentAmount}>
+                        {formatCurrency(donor.dollarsRaised)}
+                    </strong>
+                    {' given • '}
+                    <strong className={styles.recentAmount}>
+                        {count.toLocaleString()}
+                    </strong>
+                    {count === 1 ? ' contribution' : ' contributions'}
+                </>
+            }
+        />
     )
 }
 
@@ -60,18 +68,22 @@ export function TopDonors({
     const dateRange = useFundraisingDateRange()
     const [matchPanel, setMatchPanel] = useState(true)
     const { startDate, endDate } = matchPanel ? panelRange : dateRange
+    const [selectedForms, setSelectedForms] = useState<string[]>([])
+    const formOptions = useChartFormOptions(startDate, endDate, selectedForms)
 
     const donorsQuery = useQuery({
         queryKey: [
             '/actblue/fundraising/donors',
             startDate ?? null,
             endDate ?? null,
+            selectedForms,
             TOP_DONORS_COUNT,
         ],
         queryFn: ({ signal }) =>
             actblueQueries.getFundraisingDonors({
                 startDate: startDate?.toISOString(),
                 endDate: endDate?.toISOString(),
+                forms: selectedForms.length > 0 ? selectedForms : undefined,
                 limit: TOP_DONORS_COUNT,
                 signal,
             }),
@@ -87,23 +99,36 @@ export function TopDonors({
             icon={FaDollarSign}
             rowCount={TOP_DONORS_COUNT}
             loading={isLoadingFreshData(donorsQuery)}
-            error={loadErrorMessage("Couldn't load top donors", donorsQuery)}
+            error={loadErrorDetail(donorsQuery)}
+            errorTitle="Could not load donors"
             onRetry={() => void donorsQuery.refetch()}
             emptyTitle="No donations in this range"
             emptyHint="No one gave between these dates. Try a longer date range."
-            footer={<ViewAllRow label="View all donors" href={DONORS_HREF} />}
-            headerRight={
-                <FundraisingDateRangeDropdown
-                    dateRange={dateRange}
-                    allTimeFirst={allTimeFirst}
-                    leadingIcon={<FiCalendar size={14} />}
-                    fitToViewport={false}
-                    match={{
-                        source: panelRange,
-                        active: matchPanel,
-                        onChange: setMatchPanel,
-                    }}
+            footer={
+                <ActivityCardViewAllRow
+                    label="View all donors"
+                    href={DONORS_HREF}
                 />
+            }
+            headerRight={
+                <>
+                    <ChartFormFilter
+                        options={formOptions}
+                        selected={selectedForms}
+                        onChange={setSelectedForms}
+                    />
+                    <FundraisingDateRangeDropdown
+                        dateRange={dateRange}
+                        allTimeFirst={allTimeFirst}
+                        leadingIcon={<FiCalendar size={14} />}
+                        fitToViewport={false}
+                        match={{
+                            source: panelRange,
+                            active: matchPanel,
+                            onChange: setMatchPanel,
+                        }}
+                    />
+                </>
             }
         >
             {donors.map((donor) => (

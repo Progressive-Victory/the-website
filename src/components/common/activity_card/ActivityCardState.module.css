@@ -1,0 +1,73 @@
+.state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-bottom: 0.3rem;
+    border-radius: 9999px;
+}
+
+.iconNeutral {
+    color: rgba(15, 23, 42, 0.4);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+.title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: rgba(9, 34, 58, 0.82);
+
+    &.titleError {
+        color: #ce3728;
+    }
+}
+
+.hint {
+    max-width: 18rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgba(15, 23, 42, 0.5);
+}
+
+.retry {
+    display: flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    border-radius: 0.5rem;
+    border: none;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    color: rgba(15, 23, 42, 0.7);
+    background-color: rgba(15, 23, 42, 0.06);
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        transform 140ms ease;
+
+    &:hover {
+        color: rgba(2, 132, 199, 1);
+        background-color: rgba(14, 165, 233, 0.14);
+    }
+
+    &:active {
+        transform: scale(0.96);
+    }
+}

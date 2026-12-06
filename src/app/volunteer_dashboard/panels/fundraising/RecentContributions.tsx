@@ -1,4 +1,3 @@
-import { ActivityCard, ViewAllRow } from './ActivityCard'
 import { HoverTooltip } from './HoverTooltip'
 import {
     formatCurrency,
@@ -6,7 +5,12 @@ import {
     formatTimeAgo,
 } from './fundraising.helpers'
 import styles from './page.module.css'
-import { isLoadingFreshData, loadErrorMessage } from './queryStatus'
+import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
+import {
+    ActivityCard,
+    ActivityCardRowTitle,
+    ActivityCardViewAllRow,
+} from '@/components/common/activity_card'
 import { NavigationRow } from '@/components/common/list'
 import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
 import { useActblueQueries } from '@/queries'
@@ -41,7 +45,11 @@ function ContributionRow({
     return (
         <NavigationRow
             href={`${CONTRIBUTIONS_HREF}?lineitemId=${contribution.lineitemId}`}
-            label={`${contribution.firstName} ${contribution.lastName}`}
+            label={
+                <ActivityCardRowTitle>
+                    {`${contribution.firstName} ${contribution.lastName}`}
+                </ActivityCardRowTitle>
+            }
             sublabel={
                 <>
                     <strong className={styles.recentAmount}>{amount}</strong>
@@ -106,10 +114,7 @@ export function RecentContributions() {
 
     const loading = isLoadingFreshData(recentQuery)
     const contributions = recentQuery.data?.data ?? []
-    const loadError = loadErrorMessage(
-        "Couldn't load recent contributions",
-        recentQuery
-    )
+    const loadError = loadErrorDetail(recentQuery)
 
     return (
         <ActivityCard
@@ -118,11 +123,12 @@ export function RecentContributions() {
             rowCount={RECENT_COUNT}
             loading={loading}
             error={loadError}
+            errorTitle="Could not load contributions"
             onRetry={() => void recentQuery.refetch()}
             emptyTitle="No contributions yet"
             emptyHint="New contributions will show up here as soon as they come in."
             footer={
-                <ViewAllRow
+                <ActivityCardViewAllRow
                     label="View all contributions"
                     href={CONTRIBUTIONS_HREF}
                 />

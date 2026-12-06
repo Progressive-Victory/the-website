@@ -1,12 +1,16 @@
-import { ActivityCard, ViewAllRow } from './ActivityCard'
 import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { formatCurrency } from './fundraising.helpers'
 import styles from './page.module.css'
-import { isLoadingFreshData, loadErrorMessage } from './queryStatus'
+import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
 import {
     useFundraisingDateRange,
     type FundraisingDateRange,
 } from './useFundraisingDateRange'
+import {
+    ActivityCard,
+    ActivityCardRowTitle,
+    ActivityCardViewAllRow,
+} from '@/components/common/activity_card'
 import { ListRowLabel } from '@/components/common/list'
 import rowStyles from '@/components/common/list/ListRow.module.css'
 import { useActblueQueries } from '@/queries'
@@ -23,7 +27,7 @@ function FormRow({ form }: { form: ActBlueFundraisingFormsResponse[number] }) {
     return (
         <div className={rowStyles.row}>
             <ListRowLabel
-                label={form.form}
+                label={<ActivityCardRowTitle>{form.form}</ActivityCardRowTitle>}
                 sublabel={
                     <>
                         <strong className={styles.recentAmount}>
@@ -80,11 +84,12 @@ export function TopForms({
             icon={FaFileInvoiceDollar}
             rowCount={TOP_FORMS_COUNT}
             loading={isLoadingFreshData(formsQuery)}
-            error={loadErrorMessage("Couldn't load top forms", formsQuery)}
+            error={loadErrorDetail(formsQuery)}
+            errorTitle="Could not load forms"
             onRetry={() => void formsQuery.refetch()}
             emptyTitle="No donations in this range"
             emptyHint="No form raised money between these dates. Try a longer date range."
-            footer={<ViewAllRow label="View all forms" />}
+            footer={<ActivityCardViewAllRow label="View all forms" />}
             headerRight={
                 <FundraisingDateRangeDropdown
                     dateRange={dateRange}

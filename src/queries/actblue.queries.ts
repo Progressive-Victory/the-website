@@ -68,14 +68,15 @@ export function useActblueQueries() {
         getFundraisingDonors: (options?: {
             startDate?: string
             endDate?: string
+            forms?: string[]
             limit?: number
             signal?: AbortSignal
         }) => {
-            const { startDate, endDate, limit, signal } = options ?? {}
+            const { startDate, endDate, forms, limit, signal } = options ?? {}
             return onGet(
                 '/actblue/fundraising/donors',
                 zActBlueFundraisingDonorsResponse,
-                { query: { startDate, endDate, limit }, signal }
+                { query: { startDate, endDate, forms, limit }, signal }
             )
         },
         // Read-only POST: the bucket list is too long to fit in a URL.
