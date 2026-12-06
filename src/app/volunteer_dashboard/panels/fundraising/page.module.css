@@ -415,6 +415,10 @@
     margin: 1.1rem 1.3rem 0;
     position: relative;
     z-index: 1;
+
+    &:has(.activityCardHeaderRight [aria-expanded='true']) {
+        z-index: 2;
+    }
 }
 
 @media (max-width: 53rem) {
@@ -464,6 +468,7 @@
     gap: 0.5rem;
     min-width: 0;
     margin-left: auto;
+    margin-block: -0.5rem;
 }
 
 .activityCardTitle {

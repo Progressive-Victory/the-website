@@ -308,7 +308,10 @@ export default function Page() {
                                 allTimeFirst={allTimeFirst}
                             />
                             <DonorMapActivity />
-                            <TopDonors />
+                            <TopDonors
+                                panelRange={controller}
+                                allTimeFirst={allTimeFirst}
+                            />
                         </div>
 
                         <div className={styles.grid}>

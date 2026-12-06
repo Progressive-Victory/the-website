@@ -17,6 +17,7 @@ import {
 } from 'pv-contracts/requests'
 import {
     zPaginatedResponse,
+    zActBlueFundraisingDonorsResponse,
     zActBlueFundraisingFormsResponse,
     zActBlueFundraisingStatsResponse,
     zActBlueFundraisingTimeseriesResponse,
@@ -61,6 +62,19 @@ export function useActblueQueries() {
             return onGet(
                 '/actblue/fundraising/forms',
                 zActBlueFundraisingFormsResponse,
+                { query: { startDate, endDate, limit }, signal }
+            )
+        },
+        getFundraisingDonors: (options?: {
+            startDate?: string
+            endDate?: string
+            limit?: number
+            signal?: AbortSignal
+        }) => {
+            const { startDate, endDate, limit, signal } = options ?? {}
+            return onGet(
+                '/actblue/fundraising/donors',
+                zActBlueFundraisingDonorsResponse,
                 { query: { startDate, endDate, limit }, signal }
             )
         },
