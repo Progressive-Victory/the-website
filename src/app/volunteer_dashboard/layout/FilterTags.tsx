@@ -17,6 +17,8 @@ export interface FilterTag {
     icon: ReactNode
     color: string
     width?: string
+    /** Set false to show the whole label, letting it use some of the padding. */
+    truncate?: boolean
     /** Key of the tag to activate when this tag is clicked while already active */
     activeRedirect: string
     /** Key of the tag to activate when scrolling left on the container */
@@ -126,7 +128,8 @@ function TagButton({
                 <div
                     className={cn(
                         styles.labelWrapper,
-                        isActive && styles.labelWrapperActive
+                        isActive && styles.labelWrapperActive,
+                        tag.truncate === false && styles.labelWrapperFull
                     )}
                     style={{ width: isActive ? `${labelWidth}px` : 0 }}
                 >

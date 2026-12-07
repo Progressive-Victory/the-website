@@ -4,12 +4,17 @@ import styles from './page.module.css'
 import { DonorView } from './panel_views/DonorView'
 import { HistoryView } from './panel_views/HistoryView'
 import { MemberView } from './panel_views/MemberView'
+import { FilterSubmenu } from '@/app/volunteer_dashboard/layout/FilterSubmenu'
 import {
     FilterTags,
     FilterTag,
 } from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { useActiveMatchedUsers } from '@/app/volunteer_dashboard/panels/membership/hooks'
+import {
+    LAPSED_ELIGIBILITY_OPTIONS,
+    MEMBERSHIP_TIER_OPTIONS,
+} from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
 import { DiscordAvatar, ListContext } from '@/components/common'
 import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
@@ -57,15 +62,7 @@ import {
     zUpdateUserRequest,
 } from 'pv-contracts/requests'
 import { PaginatedResponse } from 'pv-contracts/responses'
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    type Key,
-    type ReactElement,
-    type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
     FaUsers,
     FaUserTag,
@@ -126,78 +123,11 @@ const userFilterOptions = [
     { key: 'verified', label: 'Verified', icon: <MdVerified /> },
 ]
 
-const MEMBERSHIP_TIER_OPTIONS: { value: MembershipTier; label: string }[] = [
-    { value: 'Dues Paying Member', label: 'Dues Paying Members' },
-    { value: 'Premium Member', label: 'Premium Members' },
-    { value: 'Signature Member', label: 'Signature Members' },
-    { value: 'Inner Circle Member', label: 'Inner Circle Members' },
-]
-
-const LAPSED_ELIGIBILITY_OPTIONS = [
-    { value: true, label: 'Eligible' },
-    { value: false, label: 'Ineligible' },
-]
-
 const currentYear = new Date().getFullYear()
 const birthYears = Array.from(
     { length: currentYear - 1899 },
     (_, index) => currentYear - index
 )
-
-interface FilterSubmenuProps<T> {
-    label: string
-    icon: ReactElement
-    active: boolean
-    options: T[]
-    emptyMessage?: string
-    optionKey: (option: T) => Key
-    optionLabel: (option: T) => ReactNode
-    isSelected: (option: T) => boolean
-    onSelect: (option?: T) => void
-    closeDropdown: () => void
-}
-
-function FilterSubmenu<T>({
-    label,
-    icon,
-    active,
-    options,
-    emptyMessage,
-    optionKey,
-    optionLabel,
-    isSelected,
-    onSelect,
-    closeDropdown,
-}: FilterSubmenuProps<T>) {
-    return (
-        <DropdownOverlayButton
-            icon={icon}
-            selected={active}
-            menu={({ closeMenu }) => (
-                <div className={styles.nestedFilterMenu}>
-                    {emptyMessage && !options.length && (
-                        <p className={styles.emptyFilterMenu}>{emptyMessage}</p>
-                    )}
-                    {options.map((option) => (
-                        <DropdownOverlayButton
-                            key={optionKey(option)}
-                            checked={isSelected(option)}
-                            onCheckedChange={(checked) => {
-                                onSelect(checked ? option : undefined)
-                                closeMenu()
-                                closeDropdown()
-                            }}
-                        >
-                            {optionLabel(option)}
-                        </DropdownOverlayButton>
-                    ))}
-                </div>
-            )}
-        >
-            {label}
-        </DropdownOverlayButton>
-    )
-}
 
 export default function Page() {
     const queryClient = useQueryClient()

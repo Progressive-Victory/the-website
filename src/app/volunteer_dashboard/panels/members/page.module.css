@@ -81,13 +81,6 @@
     min-width: 12rem;
 }
 
-.nestedFilterMenu {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    min-width: 12rem;
-}
-
 .emptyFilterMenu {
     margin: 0;
     padding: 0.5rem 0.6rem;
