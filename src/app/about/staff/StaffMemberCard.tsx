@@ -3,6 +3,7 @@
 import styles from './staffMemberCard.module.css'
 import { ExpandableText } from '@/components/common/text/ExpandableText'
 import { motion } from 'motion/react'
+import Image from 'next/image'
 
 const mobileCharacterLimit = 100
 
@@ -35,11 +36,13 @@ export function StaffMemberCard({
                 <div className={styles.staffColumn}>
                     <div className={styles.staffCard}>
                         <div className={styles.staffImageContainer}>
-                            <img
+                            <Image
                                 className={styles.staffImage}
                                 src={imageUrl}
                                 alt="Staff Member"
-                            ></img>
+                                width={500}
+                                height={500}
+                            ></Image>
                         </div>
                         <div className={styles.staffContainer}>
                             <div className={styles.staffMember}>
