@@ -3,6 +3,10 @@
 import styles from './page.module.css'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import {
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuEmpty,
+    DropdownMenuList,
     List,
     ListBreak,
     ListRow,
@@ -19,6 +23,7 @@ import {
     SidebarListFilters,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
+import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds } from '@/models'
 import { dateService } from '@/services'
 import { cn, parseErrorMessage } from '@/util'
@@ -31,6 +36,8 @@ import {
 } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
 import { useEffect, useState } from 'react'
+import { FaUserCheck, FaUserTag } from 'react-icons/fa'
+import { FaAddressCard, FaDollarSign, FaMoneyBills } from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
 
 const CONTRIBUTION_FIELD_OPTIONS = [
@@ -47,6 +54,63 @@ const CONTRIBUTION_SORT_FIELD_OPTIONS = [
     { value: 'firstname', label: 'First Name' },
     { value: 'lastname', label: 'Last Name' },
     { value: 'paid_at', label: 'Paid At' },
+]
+
+function emptyFilterMenu(
+    label: string,
+    message: string,
+    align: 'start' | 'auto' = 'start'
+) {
+    return (
+        <DropdownMenu narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuHeader title={label} />
+            <DropdownMenuList>
+                <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
+            </DropdownMenuList>
+        </DropdownMenu>
+    )
+}
+
+const CONTRIBUTION_FILTER_TAGS: FilterTagConfig[] = [
+    {
+        key: 'members',
+        label: 'My Lists',
+        icon: <FaUserTag />,
+        color: '#5997E0',
+        width: '11.65rem',
+        menu: emptyFilterMenu('My Lists', 'No saved lists yet'),
+    },
+    {
+        key: 'server',
+        label: 'Donor Matched',
+        icon: <FaUserCheck />,
+        color: '#62A46C',
+        width: '11.65rem',
+    },
+    {
+        key: 'donors',
+        label: 'Donors',
+        icon: <FaDollarSign />,
+        color: '#7674B3',
+        width: '11.65rem',
+        menu: emptyFilterMenu('Donors', 'No donor filters yet'),
+    },
+    {
+        key: 'dues',
+        label: 'Membership',
+        icon: <FaAddressCard />,
+        color: '#C65882',
+        width: '11.65rem',
+        menu: emptyFilterMenu('Membership', 'No membership filters yet'),
+    },
+    {
+        key: 'all',
+        label: 'All Contributions',
+        icon: <FaMoneyBills />,
+        color: '#3A3A3C',
+        width: '11.65rem',
+        menu: emptyFilterMenu('Filter by', 'No filters yet', 'auto'),
+    },
 ]
 
 const dollarFormat = new Intl.NumberFormat('en-US', {
@@ -143,6 +207,7 @@ export default function Page() {
         navVal ? +navVal : null
     )
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
+    const [activeFilterTag, setActiveFilterTag] = useState('all')
 
     const {
         query: searchQuery,
@@ -203,7 +268,7 @@ export default function Page() {
             <Panel
                 includeSidebar
                 largeTitle
-                sidebarWidth="24rem"
+                sidebarWidth="25.5rem"
                 sidebarClassName={styles.sidebarBg}
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Contributions"
@@ -219,6 +284,11 @@ export default function Page() {
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: CONTRIBUTION_FILTER_TAGS,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <IoEllipsisVertical size={20} />,

@@ -4,7 +4,11 @@ import { Member } from '../membership.types'
 import { FieldHistory, FieldHistoryProps } from './FieldHistory'
 import styles from './SourceMenu.module.css'
 import tags from './Tags.module.css'
-import { DropdownOverlay } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuCustom,
+    DropdownMenuHeader,
+} from '@/components/common'
 import { cn } from '@/util'
 import { CSSProperties, ReactNode } from 'react'
 import { FiCheck } from 'react-icons/fi'
@@ -92,11 +96,9 @@ export const SourceMenu = ({
         new Set(rows.flatMap((row) => row.matchKey ?? [])).size === 1
 
     return (
-        <DropdownOverlay
-            label={title}
+        <DropdownMenu
             onClose={onClose}
             className={styles.sourceOverlay}
-            bodyClassName={styles.sourceOverlayBody}
             align="start"
             style={
                 {
@@ -104,58 +106,57 @@ export const SourceMenu = ({
                     '--source-label-width': labelWidth,
                 } as CSSProperties
             }
-            body={
-                <>
-                    {rows.map((row, index) => {
-                        const identicalTo = row.matchKey
-                            ? rows
-                                  .slice(0, index)
-                                  .find(
-                                      (earlier) =>
-                                          earlier.matchKey === row.matchKey
-                                  )
-                            : undefined
+        >
+            <DropdownMenuHeader title={title} />
+            <DropdownMenuCustom className={styles.sourceOverlayBody}>
+                {rows.map((row, index) => {
+                    const identicalTo = row.matchKey
+                        ? rows
+                              .slice(0, index)
+                              .find(
+                                  (earlier) => earlier.matchKey === row.matchKey
+                              )
+                        : undefined
 
-                        return (
-                            <div key={row.label} className={styles.sourceRow}>
-                                <SourceCheck
-                                    selected={displayedLabel === row.label}
+                    return (
+                        <div key={row.label} className={styles.sourceRow}>
+                            <SourceCheck
+                                selected={displayedLabel === row.label}
+                            />
+                            <span className={styles.sourceLabel}>
+                                {row.label}
+                            </span>
+                            {identicalTo ? (
+                                <IdenticalTag
+                                    source={
+                                        allIdentical
+                                            ? undefined
+                                            : identicalTo.label
+                                    }
                                 />
-                                <span className={styles.sourceLabel}>
-                                    {row.label}
-                                </span>
-                                {identicalTo ? (
-                                    <IdenticalTag
-                                        source={
-                                            allIdentical
-                                                ? undefined
-                                                : identicalTo.label
-                                        }
-                                    />
-                                ) : (
-                                    <SourceValueTag
-                                        value={
-                                            row.value
-                                                ? format(row.value)
-                                                : undefined
-                                        }
-                                        confirmed={
-                                            (confirmedSource ??
-                                                displayedLabel) === row.label
-                                                ? confirmed
-                                                : undefined
-                                        }
-                                    />
-                                )}
-                            </div>
-                        )
-                    })}
-                    {showUnlinked && unlinked}
-                    {!showUnlinked && history && (
-                        <FieldHistory member={member} {...history} />
-                    )}
-                </>
-            }
-        />
+                            ) : (
+                                <SourceValueTag
+                                    value={
+                                        row.value
+                                            ? format(row.value)
+                                            : undefined
+                                    }
+                                    confirmed={
+                                        (confirmedSource ?? displayedLabel) ===
+                                        row.label
+                                            ? confirmed
+                                            : undefined
+                                    }
+                                />
+                            )}
+                        </div>
+                    )
+                })}
+                {showUnlinked && unlinked}
+                {!showUnlinked && history && (
+                    <FieldHistory member={member} {...history} />
+                )}
+            </DropdownMenuCustom>
+        </DropdownMenu>
     )
 }

@@ -223,6 +223,12 @@
     object-fit: cover;
 }
 
+/* Opaque so the blue header doesn't tint the translucent avatar skeleton. */
+.accountAvatar.accountAvatar,
+.accountAvatarSolo.accountAvatarSolo {
+    background-color: #ececee;
+}
+
 .accountCompact {
     background-color: transparent;
     padding: 0;

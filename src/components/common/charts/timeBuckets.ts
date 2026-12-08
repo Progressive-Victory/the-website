@@ -1,7 +1,23 @@
 import type { ChartGranularity } from './DualAxisBarLineChart'
-import { inReportingZone, reportingDate } from '@/util/reportingTime'
+import {
+    addDays,
+    endOfDay,
+    inReportingZone,
+    reportingDate,
+    startOfDay,
+} from '@/util/reportingTime'
 
 export type ChartGranularityMode = 'auto' | ChartGranularity
+
+export const CHART_GRANULARITY_LABELS: Record<ChartGranularityMode, string> = {
+    auto: 'Auto',
+    year: 'Years',
+    quarter: 'Quarters',
+    month: 'Months',
+    week: 'Weeks',
+    day: 'Days',
+    hour: 'Hours',
+}
 
 export interface ChartBucket {
     key: string
@@ -21,14 +37,6 @@ function clampToNoon(date: Date) {
     )
 }
 
-function startOfDayDate(d: Date) {
-    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0)
-}
-
-function endOfDayDate(d: Date) {
-    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
-}
-
 function clampMin(d: Date, lower?: Date) {
     if (lower && d.getTime() < lower.getTime()) return inReportingZone(lower)
     return d
@@ -36,12 +44,6 @@ function clampMin(d: Date, lower?: Date) {
 
 function clampMax(d: Date, upper?: Date) {
     if (upper && d.getTime() > upper.getTime()) return inReportingZone(upper)
-    return d
-}
-
-function addDays(date: Date, days: number) {
-    const d = inReportingZone(date)
-    d.setDate(d.getDate() + days)
     return d
 }
 
@@ -59,8 +61,8 @@ export function daysBetweenInclusive(start: Date, end: Date) {
 // Steps through real elapsed hours rather than clock hours, so DST days get
 // 23 or 25 bars instead of a duplicated or missing hour.
 function buildHourBuckets(start: Date, end: Date): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
     const buckets: ChartBucket[] = []
     const hourMs = 60 * 60 * 1000
 
@@ -95,8 +97,8 @@ function buildDayBuckets(
     end: Date,
     maxBuckets = 365
 ): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
     const totalDays = daysBetweenInclusive(start, end)
     const count = Math.min(totalDays, maxBuckets)
     const effectiveStart =
@@ -104,8 +106,8 @@ function buildDayBuckets(
     const buckets: ChartBucket[] = []
     for (let idx = 0; idx < count; idx += 1) {
         const d = addDays(effectiveStart, idx)
-        const bStart = clampMin(startOfDayDate(d), rangeStart)
-        const bEnd = clampMax(endOfDayDate(d), rangeEnd)
+        const bStart = clampMin(startOfDay(d), rangeStart)
+        const bEnd = clampMax(endOfDay(d), rangeEnd)
         buckets.push({
             key: `d-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
             label: d.toLocaleDateString('en-US', {
@@ -126,8 +128,8 @@ function buildWeekBuckets(
     end: Date,
     maxBuckets = 104
 ): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
     const totalDays = daysBetweenInclusive(start, end)
     const weekCount = Math.ceil(totalDays / 7)
     const count = Math.min(weekCount, maxBuckets)
@@ -137,8 +139,8 @@ function buildWeekBuckets(
     for (let idx = 0; idx < count; idx += 1) {
         const d = addDays(effectiveStart, idx * 7)
         const lastDay = addDays(effectiveStart, (idx + 1) * 7 - 1)
-        const bStart = clampMin(startOfDayDate(d), rangeStart)
-        const bEnd = clampMax(endOfDayDate(lastDay), rangeEnd)
+        const bStart = clampMin(startOfDay(d), rangeStart)
+        const bEnd = clampMax(endOfDay(lastDay), rangeEnd)
         buckets.push({
             key: `w-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
             label: d.toLocaleDateString('en-US', {
@@ -159,8 +161,8 @@ function buildMonthBuckets(
     end: Date,
     maxBuckets = 60
 ): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
     const startMonth = reportingDate(start.getFullYear(), start.getMonth(), 1)
     const endMonth = reportingDate(end.getFullYear(), end.getMonth(), 1)
     const monthCount =
@@ -177,8 +179,8 @@ function buildMonthBuckets(
             1
         )
         const bucketEndDay = reportingDate(d.getFullYear(), d.getMonth() + 1, 0)
-        const bStart = clampMin(startOfDayDate(d), rangeStart)
-        const bEnd = clampMax(endOfDayDate(bucketEndDay), rangeEnd)
+        const bStart = clampMin(startOfDay(d), rangeStart)
+        const bEnd = clampMax(endOfDay(bucketEndDay), rangeEnd)
         buckets.push({
             key: `m-${d.getFullYear()}-${d.getMonth() + 1}`,
             label: d.toLocaleDateString('en-US', { month: 'short' }),
@@ -196,8 +198,8 @@ function buildQuarterBuckets(
     end: Date,
     maxBuckets = 40
 ): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
 
     const startQuarterMonth = Math.floor(start.getMonth() / 3) * 3
     const startQuarter = reportingDate(
@@ -231,8 +233,8 @@ function buildQuarterBuckets(
             d.getMonth() + 3,
             0
         )
-        const bStart = clampMin(startOfDayDate(d), rangeStart)
-        const bEnd = clampMax(endOfDayDate(quarterEndDay), rangeEnd)
+        const bStart = clampMin(startOfDay(d), rangeStart)
+        const bEnd = clampMax(endOfDay(quarterEndDay), rangeEnd)
         const q = Math.floor(d.getMonth() / 3) + 1
 
         buckets.push({
@@ -249,16 +251,16 @@ function buildQuarterBuckets(
 }
 
 function buildYearBuckets(start: Date, end: Date): ChartBucket[] {
-    const rangeStart = startOfDayDate(start)
-    const rangeEnd = endOfDayDate(end)
+    const rangeStart = startOfDay(start)
+    const rangeEnd = endOfDay(end)
     const startYear = start.getFullYear()
     const endYear = end.getFullYear()
     const buckets: ChartBucket[] = []
     for (let yr = startYear; yr <= endYear; yr += 1) {
         const d = reportingDate(yr, 0, 1)
         const last = reportingDate(yr, 11, 31)
-        const bStart = clampMin(startOfDayDate(d), rangeStart)
-        const bEnd = clampMax(endOfDayDate(last), rangeEnd)
+        const bStart = clampMin(startOfDay(d), rangeStart)
+        const bEnd = clampMax(endOfDay(last), rangeEnd)
         buckets.push({
             key: `y-${yr}`,
             label: String(yr),

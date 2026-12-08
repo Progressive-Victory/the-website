@@ -1,7 +1,14 @@
 'use client'
 
 import styles from './JurisdictionField.module.css'
-import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
+    DropdownMenuItem,
+    DropdownMenuList,
+} from '@/components/common'
 import { useListEditing } from '@/components/common/list/ListContext'
 import type { ListRowIndicator } from '@/components/common/list/ListRow'
 import { DropdownRow } from '@/components/common/list/rows/DropdownRow'
@@ -113,65 +120,65 @@ export function OfficeField({
                 validator ? validator(String(next ?? '')) : true
             }
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Select Office"
-                    onClose={closeDropdown}
+                <DropdownMenu
                     onClick={(event) => {
                         event.preventDefault()
                         event.stopPropagation()
                     }}
                     narrowLayoutMode="trigger"
                     className={styles.overlay}
-                    footerButtonLabel="Confirm"
-                    footerButtonClassName={styles.confirmButton}
-                    footerButtonDisabled={!hasChange}
-                    footerButtonOnClick={() => confirm(closeDropdown)}
-                    body={
-                        <div className={styles.options}>
-                            {officeOptions.map((option) => (
-                                <DropdownOverlayButton
-                                    key={option}
-                                    selected={
-                                        !otherSelected && office === option
-                                    }
-                                    onClick={() => {
-                                        setOtherSelected(false)
-                                        onValueChange(option)
-                                        closeDropdown()
-                                    }}
-                                >
-                                    {option}
-                                </DropdownOverlayButton>
-                            ))}
-                            {otherSelected ? (
-                                <input
-                                    ref={otherInputRef}
-                                    type="text"
-                                    aria-label="Other office"
-                                    placeholder="Custom Office"
-                                    value={otherValue}
-                                    onChange={(event) =>
-                                        setOtherValue(
-                                            event.target.value.slice(0, 100)
-                                        )
-                                    }
-                                    onKeyDown={(
-                                        event: KeyboardEvent<HTMLInputElement>
-                                    ) => {
-                                        if (event.key !== 'Enter') return
-                                        event.preventDefault()
-                                        confirm(closeDropdown)
-                                    }}
-                                    className={styles.otherInput}
-                                />
-                            ) : (
-                                <DropdownOverlayButton onClick={selectOther}>
-                                    Other
-                                </DropdownOverlayButton>
-                            )}
-                        </div>
-                    }
-                />
+                >
+                    <DropdownMenuHeader title="Select Office" />
+                    <DropdownMenuList>
+                        {officeOptions.map((option) => (
+                            <DropdownMenuItem
+                                key={option}
+                                selected={!otherSelected && office === option}
+                                onSelect={() => {
+                                    setOtherSelected(false)
+                                    onValueChange(option)
+                                }}
+                            >
+                                {option}
+                            </DropdownMenuItem>
+                        ))}
+                        {otherSelected ? (
+                            <input
+                                ref={otherInputRef}
+                                type="text"
+                                aria-label="Other office"
+                                placeholder="Custom Office"
+                                value={otherValue}
+                                onChange={(event) =>
+                                    setOtherValue(
+                                        event.target.value.slice(0, 100)
+                                    )
+                                }
+                                onKeyDown={(
+                                    event: KeyboardEvent<HTMLInputElement>
+                                ) => {
+                                    if (event.key !== 'Enter') return
+                                    event.preventDefault()
+                                    confirm(closeDropdown)
+                                }}
+                                className={styles.otherInput}
+                            />
+                        ) : (
+                            <DropdownMenuItem onClick={selectOther}>
+                                Other
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuList>
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.confirmButton}
+                            disabled={!hasChange}
+                            onClick={() => confirm(closeDropdown)}
+                        >
+                            Confirm
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
+                </DropdownMenu>
             )}
         />
     )

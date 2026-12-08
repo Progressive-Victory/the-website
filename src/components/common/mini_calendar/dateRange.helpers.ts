@@ -1,11 +1,3 @@
-export function isSameDay(a: Date, b: Date) {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    )
-}
-
 export function isoToDateInput(iso: string): string {
     if (!iso) return ''
     const d = new Date(iso)

@@ -2,7 +2,12 @@
 
 import styles from './EditableSelectTag.module.css'
 import tags from './Tags.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuCustom,
+} from '@/components/common'
 import { cn } from '@/util'
 import { FiChevronDown } from 'react-icons/fi'
 
@@ -63,39 +68,40 @@ export const EditableSelectTag = <T extends string>({
                 dirty && styles.editSelectDirty
             )}
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    label={menuLabel}
-                    onClose={closeDropdown}
+                <DropdownMenu
                     className={styles.editSelectOverlay}
-                    bodyClassName={styles.editSelectMenu}
                     align="start"
-                    body={choices.map((choice) => (
-                        <button
-                            key={choice ?? 'none'}
-                            type="button"
-                            aria-pressed={choice === value}
-                            className={styles.editSelectOption}
-                            onClick={() => {
-                                onSelect(choice)
-                                closeDropdown()
-                            }}
-                        >
-                            <span
-                                className={cn(
-                                    tags.tag,
-                                    variantClasses.tag,
-                                    choice == null
-                                        ? tags.tagGray
-                                        : optionClass[choice]
-                                )}
+                >
+                    <DropdownMenuHeader title={menuLabel} />
+                    <DropdownMenuCustom className={styles.editSelectMenu}>
+                        {choices.map((choice) => (
+                            <button
+                                key={choice ?? 'none'}
+                                type="button"
+                                aria-pressed={choice === value}
+                                className={styles.editSelectOption}
+                                onClick={() => {
+                                    onSelect(choice)
+                                    closeDropdown()
+                                }}
                             >
-                                {choice == null
-                                    ? fallback
-                                    : optionLabel(choice)}
-                            </span>
-                        </button>
-                    ))}
-                />
+                                <span
+                                    className={cn(
+                                        tags.tag,
+                                        variantClasses.tag,
+                                        choice == null
+                                            ? tags.tagGray
+                                            : optionClass[choice]
+                                    )}
+                                >
+                                    {choice == null
+                                        ? fallback
+                                        : optionLabel(choice)}
+                                </span>
+                            </button>
+                        ))}
+                    </DropdownMenuCustom>
+                </DropdownMenu>
             )}
         >
             <span className={variantClasses.label}>

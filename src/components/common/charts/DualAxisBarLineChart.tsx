@@ -9,7 +9,7 @@ import {
     type PlotGeometry,
 } from './chartMath.helpers'
 import skeleton from '@/components/common/Skeleton.module.css'
-import { cn } from '@/util'
+import { cn, formatCount, formatCountAxis } from '@/util'
 import {
     useEffect,
     useLayoutEffect,
@@ -130,25 +130,6 @@ const BAR_GAP = 2
 const BAR_MAX_WIDTH = 18
 const BAR_MIN_WIDTH = 2
 const GROUP_GAP_RATIO = 0.28
-
-function formatCount(value: number): string {
-    if (!Number.isFinite(value)) return '—'
-    return value.toLocaleString('en-US')
-}
-
-function formatCountAxis(value: number): string {
-    if (!Number.isFinite(value)) return ''
-    const rounded = Math.round(value)
-    if (rounded >= 1_000_000) {
-        return `${(rounded / 1_000_000).toLocaleString('en-US', {
-            maximumFractionDigits: 1,
-        })}M`
-    }
-    if (rounded >= 10_000) {
-        return `${Math.round(rounded / 1000).toLocaleString('en-US')}k`
-    }
-    return rounded.toLocaleString('en-US')
-}
 
 // A month of days, each with a one-time and a recurring bar, as percents of
 // the plot height. Fixed so the placeholder doesn't jump between renders.
