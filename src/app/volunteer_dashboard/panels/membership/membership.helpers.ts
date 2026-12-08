@@ -26,6 +26,21 @@ import { MembershipsResponsePacket } from 'pv-contracts/responses'
 export const joinName = (firstName?: string | null, lastName?: string | null) =>
     [firstName, lastName].filter(Boolean).join(' ').trim() || undefined
 
+export const MEMBERSHIP_TIER_OPTIONS: {
+    value: MembershipTier
+    label: string
+}[] = [
+    { value: 'Dues Paying Member', label: 'Dues Paying Members' },
+    { value: 'Premium Member', label: 'Premium Members' },
+    { value: 'Signature Member', label: 'Signature Members' },
+    { value: 'Inner Circle Member', label: 'Inner Circle Members' },
+]
+
+export const LAPSED_ELIGIBILITY_OPTIONS = [
+    { value: true, label: 'Eligible' },
+    { value: false, label: 'Ineligible' },
+]
+
 export const formatUserAddress = (address?: UserAddress) =>
     [
         [address?.addressLine1, address?.addressLine2]

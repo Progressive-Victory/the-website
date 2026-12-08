@@ -1,7 +1,14 @@
 'use client'
 
 import styles from './JurisdictionField.module.css'
-import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
+    DropdownMenuItem,
+    DropdownMenuList,
+} from '@/components/common'
 import { useListEditing } from '@/components/common/list/ListContext'
 import { DropdownRow } from '@/components/common/list/rows/DropdownRow'
 import {
@@ -155,35 +162,38 @@ export function JurisdictionField({
                 validator ? validator(String(next ?? '')) : true
             }
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Select jurisdiction"
-                    onClose={closeDropdown}
+                <DropdownMenu
                     onClick={(event) => {
                         event.preventDefault()
                         event.stopPropagation()
                     }}
                     narrowLayoutMode="trigger"
                     className={styles.overlay}
-                    footerButtonLabel="Confirm"
-                    footerButtonClassName={styles.confirmButton}
-                    footerButtonDisabled={!hasChange}
-                    footerButtonOnClick={() => confirm(closeDropdown)}
-                    body={
-                        <JurisdictionOptions
-                            jurisdiction={jurisdiction}
-                            selectedType={selectedType}
-                            setSelectedType={setSelectedType}
-                            districtValue={districtValue}
-                            setDistrictValue={setDistrictValue}
-                            otherInputRef={otherInputRef}
-                            onConfirm={() => confirm(closeDropdown)}
-                            onSelectGeneral={(type) => {
-                                onValueChange(type)
-                                closeDropdown()
-                            }}
-                        />
-                    }
-                />
+                >
+                    <DropdownMenuHeader title="Select jurisdiction" />
+                    <JurisdictionOptions
+                        jurisdiction={jurisdiction}
+                        selectedType={selectedType}
+                        setSelectedType={setSelectedType}
+                        districtValue={districtValue}
+                        setDistrictValue={setDistrictValue}
+                        otherInputRef={otherInputRef}
+                        onConfirm={() => confirm(closeDropdown)}
+                        onSelectGeneral={(type) => {
+                            onValueChange(type)
+                            closeDropdown()
+                        }}
+                    />
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.confirmButton}
+                            disabled={!hasChange}
+                            onClick={() => confirm(closeDropdown)}
+                        >
+                            Confirm
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
+                </DropdownMenu>
             )}
         />
     )
@@ -238,9 +248,9 @@ function JurisdictionOptions({
     }
 
     return (
-        <div className={styles.options}>
+        <DropdownMenuList>
             {generalJurisdiction.options.map((type) => (
-                <DropdownOverlayButton
+                <DropdownMenuItem
                     key={type}
                     selected={selectedType === type}
                     onClick={() => {
@@ -251,7 +261,7 @@ function JurisdictionOptions({
                     }}
                 >
                     {type}
-                </DropdownOverlayButton>
+                </DropdownMenuItem>
             ))}
             {districtJurisdiction.options.map((type) => (
                 <DistrictOption
@@ -278,11 +288,9 @@ function JurisdictionOptions({
                     className={styles.otherInput}
                 />
             ) : (
-                <DropdownOverlayButton onClick={selectOther}>
-                    Other
-                </DropdownOverlayButton>
+                <DropdownMenuItem onClick={selectOther}>Other</DropdownMenuItem>
             )}
-        </div>
+        </DropdownMenuList>
     )
 }
 
@@ -305,13 +313,13 @@ function DistrictOption({
 }: DistrictOptionProps) {
     return (
         <div className={styles.option}>
-            <DropdownOverlayButton
+            <DropdownMenuItem
                 className={styles.optionButton}
                 selected={selected}
                 onClick={() => !selected && onSelect()}
             >
                 {type}
-            </DropdownOverlayButton>
+            </DropdownMenuItem>
             {selected && (
                 <input
                     autoFocus

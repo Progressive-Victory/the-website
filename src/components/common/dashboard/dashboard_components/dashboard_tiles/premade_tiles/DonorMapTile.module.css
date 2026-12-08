@@ -1,0 +1,63 @@
+/* "TOTAL MEMBERS 1,234" (or the hovered/selected state) in the map header. */
+.mapReadout {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.mapReadoutLabel {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: rgba(15, 23, 42, 0.5);
+
+    &.mapReadoutSelected {
+        color: #ce3728;
+    }
+}
+
+.mapReadoutValue {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(9, 34, 58, 0.9);
+}
+
+/* The state map inside the Member Map card; tighter than its own page. */
+.stateMap.stateMap {
+    /* Fill the card edge to edge; the card is sized by its dashboard tile. */
+    --state-map-max-width: none;
+
+    gap: 0.6rem;
+    padding: 0.75rem 0 0;
+}
+
+/* Holds the US map's space while the SVG downloads (or shows its error).
+   Same proportions as the map (set inline from MAP_CANVAS). */
+.mapPlaceholder.mapPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+    padding: 1rem;
+    border-radius: 0.75rem;
+}
+
+/* Member Map card filling a dashboard tile: header and legend at their natural
+   height, the map (or its placeholder) takes the rest. */
+.memberMapCardFill {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    & .mapPlaceholder {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}

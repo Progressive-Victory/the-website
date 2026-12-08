@@ -37,6 +37,29 @@ export function inReportingZone(
     return new TZDate(new Date(value).getTime(), REPORTING_TIME_ZONE)
 }
 
+export function startOfDay(d: Date): Date {
+    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0)
+}
+
+export function endOfDay(d: Date): Date {
+    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
+}
+
+export function addDays(date: Date, days: number) {
+    const d = inReportingZone(date)
+    d.setDate(d.getDate() + days)
+    return d
+}
+
+/** Full date and time in the reporting time zone, e.g. for tooltips. */
+export function formatReportingDateTime(date: Date): string {
+    return date.toLocaleString('en-US', {
+        timeZone: REPORTING_TIME_ZONE,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    })
+}
+
 /**
  * A reporting-zone date as a plain browser Date with the same wall-clock time,
  * for components (like the date picker) that work in the browser's zone.

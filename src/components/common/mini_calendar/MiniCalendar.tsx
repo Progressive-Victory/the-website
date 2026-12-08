@@ -8,19 +8,11 @@ import {
     normalizeMaxDateTs,
     normalizeMinDateTs,
 } from './miniCalendar.helpers'
-import { cn } from '@/util'
+import { cn, isSameDay } from '@/util'
 import { useState } from 'react'
 import { FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 
 const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-
-function isSameDay(a: Date, b: Date) {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    )
-}
 
 export interface MiniCalendarProps {
     month: Date

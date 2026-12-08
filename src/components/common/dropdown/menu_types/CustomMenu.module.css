@@ -1,0 +1,19 @@
+.custom {
+    display: grid;
+    gap: 0.55rem;
+    align-items: stretch;
+}
+
+.field {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0 0.15rem;
+}
+
+.fieldLabel {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(15, 23, 42, 0.58);
+}

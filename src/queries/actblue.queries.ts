@@ -17,6 +17,7 @@ import {
 } from 'pv-contracts/requests'
 import {
     zPaginatedResponse,
+    zActBlueFundraisingDonorsResponse,
     zActBlueFundraisingFormsResponse,
     zActBlueFundraisingStatsResponse,
     zActBlueFundraisingTimeseriesResponse,
@@ -62,6 +63,20 @@ export function useActblueQueries() {
                 '/actblue/fundraising/forms',
                 zActBlueFundraisingFormsResponse,
                 { query: { startDate, endDate, limit }, signal }
+            )
+        },
+        getFundraisingDonors: (options?: {
+            startDate?: string
+            endDate?: string
+            forms?: string[]
+            limit?: number
+            signal?: AbortSignal
+        }) => {
+            const { startDate, endDate, forms, limit, signal } = options ?? {}
+            return onGet(
+                '/actblue/fundraising/donors',
+                zActBlueFundraisingDonorsResponse,
+                { query: { startDate, endDate, forms, limit }, signal }
             )
         },
         // Read-only POST: the bucket list is too long to fit in a URL.

@@ -1,7 +1,7 @@
 'use client'
 
 import styles from './chartToolbar.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import { DropdownButton, DropdownMenu } from '@/components/common/dropdown'
 import {
     SidebarHeaderButton,
     type SidebarHeaderButtonMenu,
@@ -47,16 +47,11 @@ export function ChartToolbar({
                             title={action.label}
                             disabled={action.disabled}
                             menu={({ closeDropdown }) => (
-                                <DropdownOverlay
-                                    body={
-                                        typeof action.menu === 'function'
-                                            ? action.menu({
-                                                  close: closeDropdown,
-                                              })
-                                            : action.menu
-                                    }
-                                    onClose={closeDropdown}
-                                />
+                                <DropdownMenu>
+                                    {typeof action.menu === 'function'
+                                        ? action.menu({ close: closeDropdown })
+                                        : action.menu}
+                                </DropdownMenu>
                             )}
                         >
                             {action.icon}

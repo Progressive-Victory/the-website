@@ -283,6 +283,7 @@ interface NavDrawerProps {
     session: TokenClaims | null
     discordUserId: string | undefined
     avatarImageId: string | undefined
+    avatarLoading: boolean
     onLogin: () => Promise<void>
 }
 
@@ -295,6 +296,7 @@ function NavDrawer({
     session,
     discordUserId,
     avatarImageId,
+    avatarLoading,
     onLogin,
 }: NavDrawerProps) {
     const showSubnav = mobileSubnavItem !== null
@@ -464,6 +466,7 @@ function NavDrawer({
                                                     }
                                                     imageId={avatarImageId}
                                                     buttonVariant="long"
+                                                    loading
                                                     disabled
                                                 />
                                             </motion.div>
@@ -495,6 +498,7 @@ function NavDrawer({
                                                         discordUserId
                                                     }
                                                     imageId={avatarImageId}
+                                                    loading={avatarLoading}
                                                 />
                                             </motion.div>
                                         )}
@@ -617,7 +621,7 @@ export function Header() {
         null
     )
 
-    const { data: discordUsers } = useQuery({
+    const discordUsersQuery = useQuery({
         queryKey: [`/discordUsers/${session?.userId}`],
         queryFn:
             session?.discordUserId != null && ready
@@ -629,9 +633,13 @@ export function Header() {
                       )
                 : skipToken,
     })
+    const discordUsers = discordUsersQuery.data
 
     const discordUserId = discordUsers?.[0]?.id
     const avatarImageId = discordUsers?.[0]?.image
+    const avatarLoading =
+        isSessionLoading ||
+        (session?.discordUserId != null && discordUsersQuery.isPending)
 
     const resolvedNavitems = useMemo(() => {
         const discordId = discordUsers?.[0]?.id
@@ -867,6 +875,7 @@ export function Header() {
                             href="/account"
                             discordUserId={discordUserId}
                             imageId={avatarImageId}
+                            loading
                             disabled
                         />
                     ) : !session ? (
@@ -880,6 +889,7 @@ export function Header() {
                             href="/account"
                             discordUserId={discordUserId}
                             imageId={avatarImageId}
+                            loading={avatarLoading}
                         />
                     )}
                 </div>
@@ -1000,6 +1010,7 @@ export function Header() {
                 session={session}
                 discordUserId={discordUserId}
                 avatarImageId={avatarImageId}
+                avatarLoading={avatarLoading}
                 onLogin={onLogin}
             />
         </>

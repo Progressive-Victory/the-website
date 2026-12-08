@@ -7,6 +7,10 @@ import {
     type SidebarListFooterProps,
     type SidebarListSearchProps,
 } from './sidebar_list/SidebarList'
+import {
+    SidebarFilterTags,
+    type SidebarFilterTagsConfig,
+} from './sidebar_list/filter_tags/SidebarFilterTags'
 import { NavigationStack } from '@/components/common/navigation_stack'
 import {
     NavigationStackWidthContext,
@@ -28,6 +32,7 @@ import { useRef, useState } from 'react'
 export interface SidebarListConfig {
     search?: SidebarListSearchProps
     filters?: SidebarListFiltersConfig
+    filterTags?: SidebarFilterTagsConfig
     footer?: SidebarListFooterProps
 }
 
@@ -166,10 +171,26 @@ export function Panel({
                     filterContent={searchFilterContent}
                 />
             ))
-        return { resolvedSidebarFooter, resolvedSidebarSearch }
+        const filterTags = sidebarList?.filterTags
+        const resolvedSidebarBody = filterTags ? (
+            <div className={styles.sidebarContent} data-dropdown-boundary>
+                <SidebarFilterTags {...filterTags} />
+                {sidebarBody}
+            </div>
+        ) : (
+            sidebarBody
+        )
+        return {
+            resolvedSidebarFooter,
+            resolvedSidebarSearch,
+            resolvedSidebarBody,
+        }
     }
-    const { resolvedSidebarFooter, resolvedSidebarSearch } =
-        resolveSidebarSlots()
+    const {
+        resolvedSidebarFooter,
+        resolvedSidebarSearch,
+        resolvedSidebarBody,
+    } = resolveSidebarSlots()
     const renderPanel = () => (
         <NavigationStackWidthContext.Provider value={contentWidth}>
             <div
@@ -233,7 +254,7 @@ export function Panel({
                                 }}
                                 footer={resolvedSidebarFooter}
                             >
-                                {sidebarBody}
+                                {resolvedSidebarBody}
                             </Sidebar>
                         }
                         detail={

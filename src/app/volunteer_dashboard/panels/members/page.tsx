@@ -4,15 +4,23 @@ import styles from './page.module.css'
 import { DonorView } from './panel_views/DonorView'
 import { HistoryView } from './panel_views/HistoryView'
 import { MemberView } from './panel_views/MemberView'
-import {
-    FilterTags,
-    FilterTag,
-} from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { useActiveMatchedUsers } from '@/app/volunteer_dashboard/panels/membership/hooks'
+import {
+    LAPSED_ELIGIBILITY_OPTIONS,
+    MEMBERSHIP_TIER_OPTIONS,
+} from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
-import { DiscordAvatar, ListContext } from '@/components/common'
-import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
+import {
+    DiscordAvatar,
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuEmpty,
+    DropdownMenuItem,
+    DropdownMenuList,
+    DropdownMenuOptions,
+    ListContext,
+} from '@/components/common'
 import { FormState } from '@/components/common/forms'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
@@ -22,6 +30,7 @@ import {
     SidebarListFilters,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
+import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { TabBar, TabSpec } from '@/components/common/tab_bar/TabBar'
 import { FetchError, PermissionIds, stateOptions } from '@/models'
 import {
@@ -57,15 +66,7 @@ import {
     zUpdateUserRequest,
 } from 'pv-contracts/requests'
 import { PaginatedResponse } from 'pv-contracts/responses'
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    type Key,
-    type ReactElement,
-    type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
     FaUsers,
     FaUserTag,
@@ -126,78 +127,11 @@ const userFilterOptions = [
     { key: 'verified', label: 'Verified', icon: <MdVerified /> },
 ]
 
-const MEMBERSHIP_TIER_OPTIONS: { value: MembershipTier; label: string }[] = [
-    { value: 'Dues Paying Member', label: 'Dues Paying Members' },
-    { value: 'Premium Member', label: 'Premium Members' },
-    { value: 'Signature Member', label: 'Signature Members' },
-    { value: 'Inner Circle Member', label: 'Inner Circle Members' },
-]
-
-const LAPSED_ELIGIBILITY_OPTIONS = [
-    { value: true, label: 'Eligible' },
-    { value: false, label: 'Ineligible' },
-]
-
 const currentYear = new Date().getFullYear()
 const birthYears = Array.from(
     { length: currentYear - 1899 },
     (_, index) => currentYear - index
 )
-
-interface FilterSubmenuProps<T> {
-    label: string
-    icon: ReactElement
-    active: boolean
-    options: T[]
-    emptyMessage?: string
-    optionKey: (option: T) => Key
-    optionLabel: (option: T) => ReactNode
-    isSelected: (option: T) => boolean
-    onSelect: (option?: T) => void
-    closeDropdown: () => void
-}
-
-function FilterSubmenu<T>({
-    label,
-    icon,
-    active,
-    options,
-    emptyMessage,
-    optionKey,
-    optionLabel,
-    isSelected,
-    onSelect,
-    closeDropdown,
-}: FilterSubmenuProps<T>) {
-    return (
-        <DropdownOverlayButton
-            icon={icon}
-            selected={active}
-            menu={({ closeMenu }) => (
-                <div className={styles.nestedFilterMenu}>
-                    {emptyMessage && !options.length && (
-                        <p className={styles.emptyFilterMenu}>{emptyMessage}</p>
-                    )}
-                    {options.map((option) => (
-                        <DropdownOverlayButton
-                            key={optionKey(option)}
-                            checked={isSelected(option)}
-                            onCheckedChange={(checked) => {
-                                onSelect(checked ? option : undefined)
-                                closeMenu()
-                                closeDropdown()
-                            }}
-                        >
-                            {optionLabel(option)}
-                        </DropdownOverlayButton>
-                    ))}
-                </div>
-            )}
-        >
-            {label}
-        </DropdownOverlayButton>
-    )
-}
 
 export default function Page() {
     const queryClient = useQueryClient()
@@ -222,302 +156,6 @@ export default function Page() {
     const [selectedBirthYear, setSelectedBirthYear] = useState<number>()
     const [selectedPosition, setSelectedPosition] = useState<Position>()
     const [selectedRole, setSelectedRole] = useState<Role>()
-
-    const getFilterLabel = () => {
-        const selectedStateLabel = stateOptions.find(
-            (state) => state.value === selectedState
-        )?.label
-        return (
-            [
-                selectedStateLabel,
-                selectedBirthYear,
-                selectedPosition?.name,
-                selectedRole?.name,
-            ]
-                .filter(Boolean)
-                .join(` ${DOT_SEPARATOR} `) || 'All Users'
-        )
-    }
-
-    const renderFilterIcon = () =>
-        selectedState ? (
-            <FaMapMarkerAlt />
-        ) : selectedBirthYear ? (
-            <FaBirthdayCake />
-        ) : selectedPosition ? (
-            <FaSitemap />
-        ) : selectedRole ? (
-            <FaUserShield />
-        ) : (
-            <FaUsers />
-        )
-
-    const memberFilterTags: FilterTag[] = [
-        {
-            key: 'members',
-            label: 'My Lists',
-            icon: <FaUserTag />,
-            color: '#5997E0',
-            width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="My Lists"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    align="start"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <p className={styles.emptyFilterMenu}>
-                                No saved lists yet
-                            </p>
-                        </div>
-                    }
-                />
-            ),
-        },
-        {
-            key: 'server',
-            label: 'Server Members',
-            icon: <FaClipboardUser />,
-            color: '#62A46C',
-            width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-        },
-        {
-            key: 'donors',
-            label: 'Donors',
-            icon: <FaDollarSign />,
-            color: '#7674B3',
-            width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Donors"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    align="start"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <p className={styles.emptyFilterMenu}>
-                                No donor filters yet
-                            </p>
-                        </div>
-                    }
-                />
-            ),
-        },
-        {
-            key: 'dues',
-            label:
-                MEMBERSHIP_TIER_OPTIONS.find(
-                    (option) => option.value === selectedMembershipTier
-                )?.label ??
-                LAPSED_ELIGIBILITY_OPTIONS.find(
-                    (option) => option.value === selectedLapsedEligibility
-                )?.label ??
-                'Membership',
-            icon: <FaAddressCard />,
-            color: '#C65882',
-            width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Membership"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    align="start"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <DropdownOverlayButton
-                                checked={
-                                    selectedMembershipTier === undefined &&
-                                    selectedLapsedEligibility === undefined
-                                }
-                                onClick={() => {
-                                    setSelectedMembershipTier(undefined)
-                                    setSelectedLapsedEligibility(undefined)
-                                    onSearch({ ...search, page: 0 })
-                                    closeDropdown()
-                                }}
-                            >
-                                All
-                            </DropdownOverlayButton>
-                            <FilterSubmenu
-                                label="Tier"
-                                icon={<FaLayerGroup />}
-                                active={selectedMembershipTier !== undefined}
-                                options={MEMBERSHIP_TIER_OPTIONS}
-                                optionKey={(tier) => tier.value}
-                                optionLabel={(tier) => tier.label}
-                                isSelected={(tier) =>
-                                    selectedMembershipTier === tier.value
-                                }
-                                onSelect={(tier) => {
-                                    setSelectedLapsedEligibility(undefined)
-                                    setSelectedMembershipTier(tier?.value)
-                                    onSearch({ ...search, page: 0 })
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Eligibility"
-                                icon={<FaUserClock />}
-                                active={selectedLapsedEligibility !== undefined}
-                                options={LAPSED_ELIGIBILITY_OPTIONS}
-                                optionKey={(option) => String(option.value)}
-                                optionLabel={(option) => option.label}
-                                isSelected={(option) =>
-                                    selectedLapsedEligibility === option.value
-                                }
-                                onSelect={(option) => {
-                                    setSelectedMembershipTier(undefined)
-                                    setSelectedLapsedEligibility(option?.value)
-                                    onSearch({ ...search, page: 0 })
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                        </div>
-                    }
-                />
-            ),
-        },
-        {
-            key: 'all',
-            label: getFilterLabel(),
-            icon: renderFilterIcon(),
-            color: '#3A3A3C',
-            width: '8.4rem',
-            activeRedirect: 'members',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Filter by"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    body={
-                        <div className={styles.filterMenu}>
-                            {userFilterOptions.map((option) => (
-                                <DropdownOverlayButton
-                                    key={option.key}
-                                    icon={option.icon}
-                                >
-                                    {option.label}
-                                </DropdownOverlayButton>
-                            ))}
-                            <FilterSubmenu
-                                label="Age"
-                                icon={<FaBirthdayCake />}
-                                active={selectedBirthYear !== undefined}
-                                options={birthYears}
-                                optionKey={(year) => year}
-                                optionLabel={(year) => year}
-                                isSelected={(year) =>
-                                    selectedBirthYear === year
-                                }
-                                onSelect={(year) => {
-                                    setSelectedState(undefined)
-                                    setSelectedPosition(undefined)
-                                    setSelectedBirthYear(year)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="State"
-                                icon={<FaMapMarkerAlt />}
-                                active={selectedState !== undefined}
-                                options={stateOptions}
-                                optionKey={(state) => state.value}
-                                optionLabel={(state) => state.label}
-                                isSelected={(state) =>
-                                    selectedState === state.value
-                                }
-                                onSelect={(state) => {
-                                    setSelectedBirthYear(undefined)
-                                    setSelectedPosition(undefined)
-                                    setSelectedState(state?.value)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Position"
-                                icon={<FaSitemap />}
-                                active={selectedPosition !== undefined}
-                                options={
-                                    positionHierarchy.data?.positions ?? []
-                                }
-                                emptyMessage="No positions available"
-                                optionKey={(position) => position.id}
-                                optionLabel={(position) => position.name}
-                                isSelected={(position) =>
-                                    selectedPosition?.id === position.id
-                                }
-                                onSelect={(position) => {
-                                    setSelectedBirthYear(undefined)
-                                    setSelectedState(undefined)
-                                    setSelectedPosition(position)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Role"
-                                icon={<FaUserShield />}
-                                active={selectedRole !== undefined}
-                                options={roles}
-                                emptyMessage="No roles available"
-                                optionKey={(role) => role.id}
-                                optionLabel={(role) => role.name}
-                                isSelected={(role) =>
-                                    selectedRole?.id === role.id
-                                }
-                                onSelect={handleRoleFilterChange}
-                                closeDropdown={closeDropdown}
-                            />
-                        </div>
-                    }
-                />
-            ),
-        },
-    ]
-
-    const handleRoleFilterChange = (role?: Role) => {
-        setSelectedRole(role)
-        const rest = Object.fromEntries(
-            Object.entries(search).filter(([key]) => key !== 'roleIds')
-        )
-        const roleFilter: Record<string, number[]> = {}
-        if (role) roleFilter.roleIds = [role.id]
-        onSearch({ ...rest, page: 0, ...roleFilter })
-    }
-
-    const handleFilterTagChange = (key: string) => {
-        setActiveFilterTag(key)
-        // # TODO others blank on purpose waiting for API side logic to be implemented.
-        const rest = Object.fromEntries(
-            Object.entries(search).filter(
-                ([k]) =>
-                    ![
-                        'isMember',
-                        'isDonor',
-                        'isDuesPaying',
-                        'isServerMember',
-                    ].includes(k)
-            )
-        )
-        const tagFilters: Record<string, (string | number | boolean)[]> = {}
-        tagFilters.isDonor = [key === 'donors']
-        tagFilters.isDuesPaying = [key === 'dues']
-        onSearch({ ...rest, page: 0, ...tagFilters })
-    }
 
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
 
@@ -554,6 +192,241 @@ export default function Page() {
     })
 
     const roles = rolesQuery.data?.data ?? []
+
+    const handleRoleFilterChange = (role?: Role) => {
+        setSelectedRole(role)
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(([key]) => key !== 'roleIds')
+        )
+        const roleFilter: Record<string, number[]> = {}
+        if (role) roleFilter.roleIds = [role.id]
+        onSearch({ ...rest, page: 0, ...roleFilter })
+    }
+
+    const getFilterLabel = () => {
+        const selectedStateLabel = stateOptions.find(
+            (state) => state.value === selectedState
+        )?.label
+        return (
+            [
+                selectedStateLabel,
+                selectedBirthYear,
+                selectedPosition?.name,
+                selectedRole?.name,
+            ]
+                .filter(Boolean)
+                .join(` ${DOT_SEPARATOR} `) || 'All Users'
+        )
+    }
+
+    const renderFilterIcon = () =>
+        selectedState ? (
+            <FaMapMarkerAlt />
+        ) : selectedBirthYear ? (
+            <FaBirthdayCake />
+        ) : selectedPosition ? (
+            <FaSitemap />
+        ) : selectedRole ? (
+            <FaUserShield />
+        ) : (
+            <FaUsers />
+        )
+
+    const memberFilterTags: FilterTagConfig[] = [
+        {
+            key: 'members',
+            label: 'My Lists',
+            icon: <FaUserTag />,
+            color: '#5997E0',
+            width: '11.65rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="My Lists" />
+                    <DropdownMenuList>
+                        <DropdownMenuEmpty>
+                            No saved lists yet
+                        </DropdownMenuEmpty>
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+        {
+            key: 'server',
+            label: 'Server Members',
+            icon: <FaClipboardUser />,
+            color: '#62A46C',
+            width: '11.65rem',
+        },
+        {
+            key: 'donors',
+            label: 'Donors',
+            icon: <FaDollarSign />,
+            color: '#7674B3',
+            width: '11.65rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Donors" />
+                    <DropdownMenuList>
+                        <DropdownMenuEmpty>
+                            No donor filters yet
+                        </DropdownMenuEmpty>
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+        {
+            key: 'dues',
+            label:
+                MEMBERSHIP_TIER_OPTIONS.find(
+                    (option) => option.value === selectedMembershipTier
+                )?.label ??
+                LAPSED_ELIGIBILITY_OPTIONS.find(
+                    (option) => option.value === selectedLapsedEligibility
+                )?.label ??
+                'Membership',
+            icon: <FaAddressCard />,
+            color: '#C65882',
+            width: '11.65rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Membership" />
+                    <DropdownMenuList>
+                        <DropdownMenuItem
+                            checked={
+                                selectedMembershipTier === undefined &&
+                                selectedLapsedEligibility === undefined
+                            }
+                            onSelect={() => {
+                                setSelectedMembershipTier(undefined)
+                                setSelectedLapsedEligibility(undefined)
+                                onSearch({ ...search, page: 0 })
+                            }}
+                        >
+                            All
+                        </DropdownMenuItem>
+                        <DropdownMenuOptions
+                            label="Tier"
+                            icon={<FaLayerGroup />}
+                            options={MEMBERSHIP_TIER_OPTIONS}
+                            value={selectedMembershipTier}
+                            getKey={(tier) => tier.value}
+                            getLabel={(tier) => tier.label}
+                            onChange={(tier) => {
+                                setSelectedLapsedEligibility(undefined)
+                                setSelectedMembershipTier(tier?.value)
+                                onSearch({ ...search, page: 0 })
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Eligibility"
+                            icon={<FaUserClock />}
+                            options={LAPSED_ELIGIBILITY_OPTIONS}
+                            value={selectedLapsedEligibility?.toString()}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) => {
+                                setSelectedMembershipTier(undefined)
+                                setSelectedLapsedEligibility(option?.value)
+                                onSearch({ ...search, page: 0 })
+                            }}
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+        {
+            key: 'all',
+            label: getFilterLabel(),
+            icon: renderFilterIcon(),
+            color: '#3A3A3C',
+            width: '8.4rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
+                    <DropdownMenuList>
+                        {userFilterOptions.map((option) => (
+                            <DropdownMenuItem
+                                key={option.key}
+                                icon={option.icon}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                        <DropdownMenuOptions
+                            label="Age"
+                            icon={<FaBirthdayCake />}
+                            options={birthYears}
+                            value={selectedBirthYear}
+                            getKey={(year) => year}
+                            getLabel={(year) => year}
+                            onChange={(year) => {
+                                setSelectedState(undefined)
+                                setSelectedPosition(undefined)
+                                setSelectedBirthYear(year)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="State"
+                            icon={<FaMapMarkerAlt />}
+                            options={stateOptions}
+                            value={selectedState}
+                            getKey={(state) => state.value}
+                            getLabel={(state) => state.label}
+                            onChange={(state) => {
+                                setSelectedBirthYear(undefined)
+                                setSelectedPosition(undefined)
+                                setSelectedState(state?.value)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Position"
+                            icon={<FaSitemap />}
+                            options={positionHierarchy.data?.positions ?? []}
+                            emptyMessage="No positions available"
+                            value={selectedPosition?.id}
+                            getKey={(position) => position.id}
+                            getLabel={(position) => position.name}
+                            onChange={(position) => {
+                                setSelectedBirthYear(undefined)
+                                setSelectedState(undefined)
+                                setSelectedPosition(position)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Role"
+                            icon={<FaUserShield />}
+                            options={roles}
+                            emptyMessage="No roles available"
+                            value={selectedRole?.id}
+                            getKey={(role) => role.id}
+                            getLabel={(role) => role.name}
+                            onChange={handleRoleFilterChange}
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+    ]
+
+    const handleFilterTagChange = (key: string) => {
+        setActiveFilterTag(key)
+        // # TODO others blank on purpose waiting for API side logic to be implemented.
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(
+                ([k]) =>
+                    ![
+                        'isMember',
+                        'isDonor',
+                        'isDuesPaying',
+                        'isServerMember',
+                    ].includes(k)
+            )
+        )
+        const tagFilters: Record<string, (string | number | boolean)[]> = {}
+        tagFilters.isDonor = [key === 'donors']
+        tagFilters.isDuesPaying = [key === 'dues']
+        onSearch({ ...rest, page: 0, ...tagFilters })
+    }
 
     const isMembershipTag = activeFilterTag === 'dues'
     const activeMembers = useActiveMatchedUsers(isMembershipTag, {
@@ -1062,66 +935,60 @@ export default function Page() {
                     search: { search, onSearch },
                     footer: sidebarFooterProperties(),
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: memberFilterTags,
+                        activeTag: activeFilterTag,
+                        onChange: handleFilterTagChange,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <IoEllipsisVertical size={20} />,
                     menu: () => <SidebarListFilters {...sidebarFilters} />,
                 }}
                 sidebarBody={
-                    <>
-                        <div className={styles.filterTagsWrapper}>
-                            <FilterTags
-                                tags={memberFilterTags}
-                                activeTag={activeFilterTag}
-                                onChange={handleFilterTagChange}
-                            />
-                        </div>
-                        <SidebarBody<User | UserProfile>
-                            items={users}
-                            pinnedItems={pinnedUsers}
-                            isLoading={listQuery.isPending}
-                            skeleton={{
-                                icon: (
-                                    <DiscordAvatar
-                                        discordUserId={undefined}
-                                        imageId={undefined}
-                                        size={40}
-                                        loading
-                                    />
-                                ),
-                                subtitle: true,
-                            }}
-                            error={listQuery.error}
-                            selectedKey={selectedId}
-                            renderItem={(user) => ({
-                                key: user.id,
-                                label: makeTitle(user),
-                                subtitle: user.discordUsers?.[0]?.username
-                                    ? `@${user.discordUsers[0].username}`
-                                    : 'NOT FOUND',
-                                labelPill: user.preferredPronouns?.trim() ?? '',
-                                tagLabel:
-                                    user.id === loggedInUser.data?.id
-                                        ? 'You'
-                                        : undefined,
-                                icon: (
-                                    <DiscordAvatar
-                                        discordUserId={
-                                            user.discordUsers?.[0]?.id
-                                        }
-                                        imageId={user.discordUsers?.[0]?.image}
-                                        size={40}
-                                    />
-                                ),
-                                href: `/volunteer_dashboard/panels/members?userId=${user.id}`,
-                                onClick: (event) => {
-                                    event.preventDefault()
-                                    handleSelectItem(user)
-                                    setSidebarMobileVisible(false)
-                                },
-                            })}
-                        />
-                    </>
+                    <SidebarBody<User | UserProfile>
+                        items={users}
+                        pinnedItems={pinnedUsers}
+                        isLoading={listQuery.isPending}
+                        skeleton={{
+                            icon: (
+                                <DiscordAvatar
+                                    discordUserId={undefined}
+                                    imageId={undefined}
+                                    size={40}
+                                    loading
+                                />
+                            ),
+                            subtitle: true,
+                        }}
+                        error={listQuery.error}
+                        selectedKey={selectedId}
+                        renderItem={(user) => ({
+                            key: user.id,
+                            label: makeTitle(user),
+                            subtitle: user.discordUsers?.[0]?.username
+                                ? `@${user.discordUsers[0].username}`
+                                : 'NOT FOUND',
+                            labelPill: user.preferredPronouns?.trim() ?? '',
+                            tagLabel:
+                                user.id === loggedInUser.data?.id
+                                    ? 'You'
+                                    : undefined,
+                            icon: (
+                                <DiscordAvatar
+                                    discordUserId={user.discordUsers?.[0]?.id}
+                                    imageId={user.discordUsers?.[0]?.image}
+                                    size={40}
+                                />
+                            ),
+                            href: `/volunteer_dashboard/panels/members?userId=${user.id}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                handleSelectItem(user)
+                                setSidebarMobileVisible(false)
+                            },
+                        })}
+                    />
                 }
             >
                 {renderDetails()}
