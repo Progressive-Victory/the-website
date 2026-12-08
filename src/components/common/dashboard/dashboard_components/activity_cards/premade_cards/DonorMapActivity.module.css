@@ -1,0 +1,79 @@
+/* The footer readout: the count (total, or the hovered or selected state); the
+   card's custom footer sizes and centers it. */
+.activityMapFooter {
+    -webkit-user-select: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 0.82rem;
+    white-space: nowrap;
+
+    & > * {
+        line-height: 1;
+    }
+}
+
+/* The map card's faint grid across the whole body, in the same evenly divided
+   cells as the map's own grid (turned off here). The pattern starts each cell
+   with a line, so the first line would sit on the left and top edges; it's
+   clipped off, leaving lines only between cells. */
+.activityMapGridBody::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, rgba(9, 34, 58, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(9, 34, 58, 0.06) 1px, transparent 1px);
+    background-size: 2.5% 4%;
+    clip-path: inset(1px 0 0 1px);
+}
+
+.activityMap.activityMap {
+    --state-map-max-width: none;
+    --state-map-pin-offset: 0px;
+
+    /* Right-aligned, so spare width (the map is sized by the card's height)
+       goes on the left rather than between the callouts and the card edge;
+       Alaska, Hawaii and Puerto Rico stay pinned left (pinLeft). */
+    align-items: flex-end;
+    gap: 0;
+    padding: 0;
+}
+
+.activityMapPlaceholder.activityMapPlaceholder {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    border-radius: 0.75rem;
+}
+
+.mapReadoutLabel {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: rgba(15, 23, 42, 0.5);
+
+    &.mapReadoutSelected {
+        color: #ce3728;
+    }
+}
+
+.mapReadoutSeparator {
+    color: rgba(15, 23, 42, 0.34);
+}
+
+.mapReadoutValue {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(9, 34, 58, 0.9);
+}
