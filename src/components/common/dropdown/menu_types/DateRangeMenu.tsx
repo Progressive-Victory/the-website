@@ -1,9 +1,9 @@
 'use client'
 
-import { DateRangePicker } from '../mini_calendar'
-import { useDropdown } from './DropdownButton'
-import { DropdownMenu, type DropdownMenuProps } from './DropdownMenu'
-import styles from './DropdownMenuDateRange.module.css'
+import { DateRangePicker } from '../../mini_calendar'
+import { DropdownMenuFooter, DropdownMenuFooterButton } from '../DropdownMenu'
+import { matchPreset, sameRange } from '../dropdown.helpers'
+import styles from './DateRangeMenu.module.css'
 import { cn } from '@/util'
 import { useState, type ReactNode } from 'react'
 import { FiCheck } from 'react-icons/fi'
@@ -11,11 +11,10 @@ import { FiCheck } from 'react-icons/fi'
 /*
  * How To Use:
  *
- * DropdownMenuDateRange is a preset DropdownMenu for picking a date range:
- * presets on the left, a calendar on the right and a Select button. The
- * range being picked is kept inside the menu, so the caller only holds the
- * applied range and receives the new one in `onApply`. Use it as the `menu`
- * of a DropdownButton.
+ * DropdownMenuDateRange is a menu type for picking a date range: presets on
+ * the left, a calendar on the right and a Select footer. The range being
+ * picked is kept inside it, so the caller only holds the applied range and
+ * receives the new one in `onApply`. Put it inside a DropdownMenu.
  *
  *
  *
@@ -32,8 +31,7 @@ import { FiCheck } from 'react-icons/fi'
  *   preset's range.
  * - toCalendarDate / fromCalendarStart / fromCalendarEnd: Convert between
  *   stored dates and the calendar's local days, e.g. for another time zone.
- * - label, className, align, narrowLayoutMode, fitToViewport: Passed to
- *   DropdownMenu.
+ * - className: Applied to the presets + calendar grid.
  *
  *
  *
@@ -42,14 +40,17 @@ import { FiCheck } from 'react-icons/fi'
  * <DropdownButton
  *     label={rangeLabel}
  *     menu={
- *         <DropdownMenuDateRange
- *             value={{ start, end, preset }}
- *             presets={[
- *                 { key: 'Today', getRange: () => [startOfToday, endOfToday] },
- *                 { key: 'All Time', getRange: () => [null, null] },
- *             ]}
- *             onApply={setRange}
- *         />
+ *         <DropdownMenu>
+ *             <DropdownMenuHeader title="Select date range" />
+ *             <DropdownMenuDateRange
+ *                 value={{ start, end, preset }}
+ *                 presets={[
+ *                     { key: 'Today', getRange: () => [startOfToday, endOfToday] },
+ *                     { key: 'All Time', getRange: () => [null, null] },
+ *                 ]}
+ *                 onApply={setRange}
+ *             />
+ *         </DropdownMenu>
  *     }
  * />
  *
@@ -67,10 +68,7 @@ export interface DateRangePreset<P extends string = string> {
     getRange: () => [Date | null, Date | null]
 }
 
-export interface DropdownMenuDateRangeProps<P extends string> extends Pick<
-    DropdownMenuProps,
-    'label' | 'className' | 'align' | 'narrowLayoutMode' | 'fitToViewport'
-> {
+export interface DropdownMenuDateRangeProps<P extends string> {
     value: DateRangeValue<P>
     presets: readonly DateRangePreset<P>[]
     onApply: (value: DateRangeValue<P>) => void
@@ -81,34 +79,10 @@ export interface DropdownMenuDateRangeProps<P extends string> extends Pick<
     toCalendarDate?: (date: Date) => Date
     fromCalendarStart?: (date: Date) => Date
     fromCalendarEnd?: (date: Date) => Date
+    className?: string
 }
-
-const sameDate = (a: Date | null, b: Date | null) =>
-    a === null || b === null ? a === b : a.getTime() === b.getTime()
-
-const sameRange = <P extends string>(
-    a: DateRangeValue<P>,
-    b: DateRangeValue<P>
-) =>
-    a.preset === b.preset &&
-    sameDate(a.start, b.start) &&
-    sameDate(a.end, b.end)
 
 const identity = (date: Date) => date
-
-function matchPreset<P extends string>(
-    presets: readonly DateRangePreset<P>[],
-    start: Date | null,
-    end: Date | null
-): P | null {
-    if (!start || !end) return null
-
-    const match = presets.find((preset) => {
-        const [presetStart, presetEnd] = preset.getRange()
-        return sameDate(start, presetStart) && sameDate(end, presetEnd)
-    })
-    return match?.key ?? null
-}
 
 export function DropdownMenuDateRange<P extends string>({
     value,
@@ -121,11 +95,8 @@ export function DropdownMenuDateRange<P extends string>({
     toCalendarDate = identity,
     fromCalendarStart = identity,
     fromCalendarEnd = identity,
-    label = 'Select date range',
     className,
-    ...menuProps
 }: DropdownMenuDateRangeProps<P>) {
-    const dropdown = useDropdown()
     const [draft, setDraft] = useState(value)
 
     const isComplete =
@@ -145,62 +116,56 @@ export function DropdownMenuDateRange<P extends string>({
         setDraft({ start, end, preset })
     }
 
-    const apply = () => {
-        if (!canApply) return
-        onApply(draft)
-        dropdown?.close()
-    }
-
     return (
-        <DropdownMenu
-            {...menuProps}
-            className={cn(styles.menu, className)}
-            label={label}
-            bodyClassName={styles.body}
-            footerButtonLabel={
-                draft.start && !draft.end ? 'Select End Date' : 'Select'
-            }
-            footerButtonDisabled={!canApply}
-            footerButtonOnClick={apply}
-        >
-            <div className={styles.presets}>
-                {presets.map((preset) => {
-                    const isApplied = value.preset === preset.key
-                    const isDraft = draft.preset === preset.key
-                    return (
-                        <button
-                            key={preset.key}
-                            type="button"
-                            className={cn(
-                                styles.preset,
-                                isApplied && styles.presetApplied,
-                                isDraft && styles.presetDraft
-                            )}
-                            onClick={() => {
-                                const [start, end] = preset.getRange()
-                                setDraft({ start, end, preset: preset.key })
-                            }}
-                            aria-pressed={isDraft}
-                            aria-current={isApplied ? 'true' : undefined}
-                        >
-                            <span>{preset.label ?? preset.key}</span>
-                            <span
-                                className={styles.presetCheck}
-                                aria-hidden="true"
+        <>
+            <div className={cn(styles.body, className)}>
+                <div className={styles.presets}>
+                    {presets.map((preset) => {
+                        const isApplied = value.preset === preset.key
+                        const isDraft = draft.preset === preset.key
+                        return (
+                            <button
+                                key={preset.key}
+                                type="button"
+                                className={cn(
+                                    styles.preset,
+                                    isApplied && styles.presetApplied,
+                                    isDraft && styles.presetDraft
+                                )}
+                                onClick={() => {
+                                    const [start, end] = preset.getRange()
+                                    setDraft({ start, end, preset: preset.key })
+                                }}
+                                aria-pressed={isDraft}
+                                aria-current={isApplied ? 'true' : undefined}
                             >
-                                {isApplied && <FiCheck size={14} />}
-                            </span>
-                        </button>
-                    )
-                })}
-            </div>
+                                <span>{preset.label ?? preset.key}</span>
+                                <span
+                                    className={styles.presetCheck}
+                                    aria-hidden="true"
+                                >
+                                    {isApplied && <FiCheck size={14} />}
+                                </span>
+                            </button>
+                        )
+                    })}
+                </div>
 
-            <DateRangePicker
-                startDate={calendarStart && toCalendarDate(calendarStart)}
-                endDate={calendarEnd && toCalendarDate(calendarEnd)}
-                maxDate={maxDate}
-                onRangeChange={pickDates}
-            />
-        </DropdownMenu>
+                <DateRangePicker
+                    startDate={calendarStart && toCalendarDate(calendarStart)}
+                    endDate={calendarEnd && toCalendarDate(calendarEnd)}
+                    maxDate={maxDate}
+                    onRangeChange={pickDates}
+                />
+            </div>
+            <DropdownMenuFooter>
+                <DropdownMenuFooterButton
+                    disabled={!canApply}
+                    onSelect={() => onApply(draft)}
+                >
+                    {draft.start && !draft.end ? 'Select End Date' : 'Select'}
+                </DropdownMenuFooterButton>
+            </DropdownMenuFooter>
+        </>
     )
 }

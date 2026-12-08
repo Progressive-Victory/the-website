@@ -4,6 +4,7 @@ import styles from './page.module.css'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import {
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuEmpty,
     DropdownMenuList,
     List,
@@ -61,7 +62,8 @@ function emptyFilterMenu(
     align: 'start' | 'auto' = 'start'
 ) {
     return (
-        <DropdownMenu label={label} narrowLayoutMode="trigger" align={align}>
+        <DropdownMenu narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuHeader title={label} />
             <DropdownMenuList>
                 <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
             </DropdownMenuList>

@@ -9,7 +9,11 @@ import {
 import { formatPhone } from '../membership.helpers'
 import { Member } from '../membership.types'
 import styles from './UserMatch.module.css'
-import { DropdownMenu } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuCustom,
+    DropdownMenuHeader,
+} from '@/components/common'
 import { useLinkDonorToUser, useUnlinkDonorFromUser } from '@/queries'
 import { cn } from '@/util'
 import Link from 'next/link'
@@ -177,50 +181,59 @@ export const MatchedUserMenu = ({
 
     return (
         <DropdownMenu
-            label="Matched User"
             onClose={closeDropdown}
             className={styles.matchedOverlay}
             align="start"
         >
-            <div className={styles.matchContainer}>
-                <div className={styles.matchEntry}>
-                    <Link
-                        href={`/volunteer_dashboard/panels/members?userId=${userId}`}
-                        className={cn(
-                            styles.matchEntryMain,
-                            styles.matchEntryLink
-                        )}
-                    >
-                        <span className={styles.matchEntryName}>
-                            {member.userName ?? `User ${userId}`}
-                        </span>
-                        {member.userEmail && (
-                            <span className={styles.matchEntryDetail}>
-                                {member.userEmail}
+            <DropdownMenuHeader title="Matched User" />
+            <DropdownMenuCustom>
+                <div className={styles.matchContainer}>
+                    <div className={styles.matchEntry}>
+                        <Link
+                            href={`/volunteer_dashboard/panels/members?userId=${userId}`}
+                            className={cn(
+                                styles.matchEntryMain,
+                                styles.matchEntryLink
+                            )}
+                        >
+                            <span className={styles.matchEntryName}>
+                                {member.userName ?? `User ${userId}`}
                             </span>
-                        )}
-                    </Link>
-                    <button
-                        type="button"
-                        className={cn(styles.matchButton, styles.unmatchButton)}
-                        disabled={unlinkMutation.isPending}
-                        onClick={() =>
-                            unlinkMutation.mutate(
-                                {
-                                    donorEmail: member.packet.donor.email,
-                                    userId,
-                                },
-                                { onSuccess: closeDropdown }
-                            )
-                        }
-                    >
-                        {unlinkMutation.isPending ? 'Unlinking…' : 'Unmatch'}
-                    </button>
+                            {member.userEmail && (
+                                <span className={styles.matchEntryDetail}>
+                                    {member.userEmail}
+                                </span>
+                            )}
+                        </Link>
+                        <button
+                            type="button"
+                            className={cn(
+                                styles.matchButton,
+                                styles.unmatchButton
+                            )}
+                            disabled={unlinkMutation.isPending}
+                            onClick={() =>
+                                unlinkMutation.mutate(
+                                    {
+                                        donorEmail: member.packet.donor.email,
+                                        userId,
+                                    },
+                                    { onSuccess: closeDropdown }
+                                )
+                            }
+                        >
+                            {unlinkMutation.isPending
+                                ? 'Unlinking…'
+                                : 'Unmatch'}
+                        </button>
+                    </div>
                 </div>
-            </div>
-            {unlinkMutation.isError && (
-                <div className={styles.matchEmpty}>Failed to unlink user</div>
-            )}
+                {unlinkMutation.isError && (
+                    <div className={styles.matchEmpty}>
+                        Failed to unlink user
+                    </div>
+                )}
+            </DropdownMenuCustom>
         </DropdownMenu>
     )
 }

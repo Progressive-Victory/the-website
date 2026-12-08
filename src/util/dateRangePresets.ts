@@ -1,12 +1,18 @@
-import type { ChartGranularityMode } from '@/components/common/charts/timeBuckets'
-import type { DateRangePreset } from '@/components/common/dropdown'
 import {
+    formatRangeDate,
+    formatRangeDates,
+    isSameDate,
+    isSameDay,
+} from './dates'
+import {
+    addDays,
+    endOfDay,
     inReportingZone,
-    REPORTING_TIME_ZONE,
     reportingDate,
-} from '@/util/reportingTime'
+    startOfDay,
+} from './reportingTime'
 
-export const PRESETS = [
+export const DATE_PRESETS = [
     'All Time',
     'Year To Date',
     'Month To Date',
@@ -17,95 +23,9 @@ export const PRESETS = [
     'Yesterday',
 ] as const
 
-export type Preset = (typeof PRESETS)[number]
+export type DatePreset = (typeof DATE_PRESETS)[number]
 
-export const CHART_GRANULARITY_LABELS: Record<ChartGranularityMode, string> = {
-    auto: 'Auto',
-    year: 'Years',
-    quarter: 'Quarters',
-    month: 'Months',
-    week: 'Weeks',
-    day: 'Days',
-    hour: 'Hours',
-}
-
-export function formatCurrency(value?: number) {
-    if (value == null || !Number.isFinite(value)) return '—'
-    return value.toLocaleString('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })
-}
-
-export function formatCount(value?: number) {
-    if (value == null || !Number.isFinite(value)) return '—'
-    return value.toLocaleString('en-US')
-}
-
-export function formatCurrencyAxis(value: number, step: number): string {
-    if (!Number.isFinite(value)) return ''
-    let digits = 0
-    if (step < 1) digits = 2
-    else if (step < 10 && !Number.isInteger(step)) digits = 1
-
-    if (value >= 1_000_000) {
-        return `$${(value / 1_000_000).toLocaleString('en-US', {
-            maximumFractionDigits: 1,
-        })}M`
-    }
-
-    if (value >= 10_000) {
-        return `$${Math.round(value / 1000).toLocaleString('en-US')}k`
-    }
-
-    return value.toLocaleString('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    })
-}
-
-export function formatCountAxis(value: number): string {
-    if (!Number.isFinite(value)) return ''
-    const rounded = Math.round(value)
-    if (rounded >= 1_000_000) {
-        return `${(rounded / 1_000_000).toLocaleString('en-US', {
-            maximumFractionDigits: 1,
-        })}M`
-    }
-    if (rounded >= 10_000) {
-        return `${Math.round(rounded / 1000).toLocaleString('en-US')}k`
-    }
-    return rounded.toLocaleString('en-US')
-}
-
-export function formatDonationCountLabel(value?: number) {
-    return `${formatCount(value)} ${value === 1 ? 'donation' : 'donations'}`
-}
-
-export function startOfDay(d: Date): Date {
-    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0)
-}
-
-export function endOfDay(d: Date): Date {
-    return reportingDate(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
-}
-
-function isSameDate(a: Date | null, b: Date | null): boolean {
-    if (a === null || b === null) return a === b
-    return a.getTime() === b.getTime()
-}
-
-export function addDays(date: Date, days: number) {
-    const d = inReportingZone(date)
-    d.setDate(d.getDate() + days)
-    return d
-}
-
-export function getPresetRange(preset: Preset): [Date | null, Date | null] {
+export function getPresetRange(preset: DatePreset): [Date | null, Date | null] {
     const today = inReportingZone()
 
     switch (preset) {
@@ -154,12 +74,13 @@ export function getPresetRange(preset: Preset): [Date | null, Date | null] {
     }
 }
 
-export const FUNDRAISING_DATE_PRESETS: DateRangePreset<Preset>[] = PRESETS.map(
-    (key) => ({ key, getRange: () => getPresetRange(key) })
-)
+export const DATE_PRESET_OPTIONS = DATE_PRESETS.map((key) => ({
+    key,
+    getRange: () => getPresetRange(key),
+}))
 
 export function getResolvedPresetRange(
-    preset: Preset,
+    preset: DatePreset,
     allTimeFirst?: Date | null
 ): [Date | null, Date | null] {
     let [start, end] = getPresetRange(preset)
@@ -177,10 +98,10 @@ export function inferPresetFromRange(
     start: Date | null,
     end: Date | null,
     allTimeFirst?: Date | null
-): Preset | null {
+): DatePreset | null {
     if (!start || !end) return null
 
-    for (const preset of PRESETS) {
+    for (const preset of DATE_PRESETS) {
         const [presetStart, presetEnd] = getResolvedPresetRange(
             preset,
             allTimeFirst
@@ -194,7 +115,7 @@ export function inferPresetFromRange(
 }
 
 export function isXToDatePreset(
-    preset: Preset | null
+    preset: DatePreset | null
 ): preset is 'Year To Date' | 'Month To Date' | 'Week To Date' | 'Today' {
     return (
         preset === 'Year To Date' ||
@@ -202,17 +123,6 @@ export function isXToDatePreset(
         preset === 'Week To Date' ||
         preset === 'Today'
     )
-}
-
-export function getXToDatePeriodName(
-    preset: Preset | null,
-    granularityMode: ChartGranularityMode
-): string {
-    if (preset === 'Year To Date') return 'Year'
-    if (preset === 'Month To Date') return 'Month'
-    if (preset === 'Week To Date') return 'Week'
-    if (preset === 'Today' && granularityMode === 'hour') return 'Hour'
-    return 'Date'
 }
 
 export function getExtendedEndForXToDatePreset(
@@ -243,29 +153,13 @@ export function getExtendedEndForXToDatePreset(
     return endOfDay(weekEnd)
 }
 
-export function formatRangeDate(date: Date): string {
-    return date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    })
-}
+export type DateRangeKind = 'preset' | 'all' | 'both' | 'from' | 'until'
 
-export function isSameDay(a: Date, b: Date) {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    )
-}
-
-type RangeKind = 'preset' | 'all' | 'both' | 'from' | 'until'
-
-function getRangeKind(
-    committedPreset: Preset | null,
+export function getDateRangeKind(
+    committedPreset: DatePreset | null,
     startDate: Date | null,
     endDate: Date | null
-): RangeKind {
+): DateRangeKind {
     switch (true) {
         case !!committedPreset:
             return 'preset'
@@ -281,11 +175,11 @@ function getRangeKind(
 }
 
 export function getSelectedRangeLabel(
-    committedPreset: Preset | null,
+    committedPreset: DatePreset | null,
     startDate: Date | null,
     endDate: Date | null
 ) {
-    const kind = getRangeKind(committedPreset, startDate, endDate)
+    const kind = getDateRangeKind(committedPreset, startDate, endDate)
     switch (kind) {
         case 'preset':
             return committedPreset!
@@ -304,36 +198,6 @@ export function getSelectedRangeLabel(
             return _exhaustive
         }
     }
-}
-
-export function getRaisedKickerLabel(
-    committedPreset: Preset | null,
-    startDate: Date | null,
-    endDate: Date | null
-) {
-    const kind = getRangeKind(committedPreset, startDate, endDate)
-    switch (kind) {
-        case 'preset':
-            return `Total Raised ${committedPreset!}`
-        case 'both':
-            return `Total Raised ${formatRangeDate(startDate!)} - ${formatRangeDate(endDate!)}`
-        case 'from':
-            return `Total Raised From ${formatRangeDate(startDate!)}`
-        case 'until':
-            return `Total Raised Until ${formatRangeDate(endDate!)}`
-        case 'all':
-            return 'Total Raised All Time'
-        default: {
-            const _exhaustive: never = kind
-            return _exhaustive
-        }
-    }
-}
-
-export function getPercentage(part: number, total: number): number | null {
-    if (!Number.isFinite(total) || total <= 0) return null
-    const pct = Math.round((part / total) * 100)
-    return Number.isFinite(pct) ? pct : null
 }
 
 type ShiftUnit = 'month' | 'year'
@@ -368,7 +232,7 @@ const shiftRange = (unit: ShiftUnit) => (range: DateRange) => ({
 const weekdayIndex = (date: Date) => (date.getDay() + 6) % 7
 
 const PRESET_COMPARISON: Partial<
-    Record<Preset, (range: DateRange) => DateRange>
+    Record<DatePreset, (range: DateRange) => DateRange>
 > = {
     Today: shiftRange('month'),
     Yesterday: shiftRange('month'),
@@ -400,7 +264,7 @@ const PRESET_COMPARISON: Partial<
  * comparison.
  */
 export function getComparisonRange(
-    preset: Preset | null,
+    preset: DatePreset | null,
     start: Date | null,
     end: Date | null
 ): DateRange | null {
@@ -410,12 +274,6 @@ export function getComparisonRange(
         return null
 
     return compare({ start, end })
-}
-
-export function formatRangeDates(start: Date, end: Date): string {
-    return isSameDay(start, end)
-        ? formatRangeDate(start)
-        : `${formatRangeDate(start)} – ${formatRangeDate(end)}`
 }
 
 export function formatComparisonLabel(
@@ -460,44 +318,12 @@ export function getComparisonChange(
     return comparison.current.amount - comparison.previous.amount
 }
 
-const TIME_AGO_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['year', 365 * 24 * 60 * 60],
-    ['month', 30 * 24 * 60 * 60],
-    ['week', 7 * 24 * 60 * 60],
-    ['day', 24 * 60 * 60],
-    ['hour', 60 * 60],
-    ['minute', 60],
-]
-
-const timeAgoFormat = new Intl.RelativeTimeFormat('en-US', {
-    numeric: 'always',
-})
-
-/** "just now", "5 minutes ago", "9 hours ago", "1 day ago", "3 weeks ago". */
-export function formatTimeAgo(date: Date, now: Date = new Date()): string {
-    const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000)
-    const match = TIME_AGO_UNITS.find(([, size]) => seconds >= size)
-    if (!match) return 'just now'
-
-    const [unit, size] = match
-    return timeAgoFormat.format(-Math.floor(seconds / size), unit)
-}
-
-/** Full date and time in the reporting time zone, e.g. for tooltips. */
-export function formatReportingDateTime(date: Date): string {
-    return date.toLocaleString('en-US', {
-        timeZone: REPORTING_TIME_ZONE,
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    })
-}
-
 /**
  * The range to highlight in the date picker. All Time is stored without dates,
  * so show first donation → today once the first donation date is known.
  */
 export function getPickerRange(
-    draftPreset: Preset | null,
+    draftPreset: DatePreset | null,
     draftStartDate: Date | null,
     draftEndDate: Date | null,
     allTimeFirst?: Date | null

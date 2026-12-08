@@ -1,11 +1,9 @@
-.menu {
+.body {
     --presetColMin: 12.5rem;
     --presetColMax: 14rem;
     --calendarWidth: 15.5rem;
     --popBodyGap: 0.85rem;
-}
 
-.body {
     display: grid;
     grid-template-columns: minmax(var(--presetColMin), var(--presetColMax)) var(
             --calendarWidth

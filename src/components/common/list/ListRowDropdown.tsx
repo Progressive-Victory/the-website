@@ -2,6 +2,7 @@ import styles from './ListRow.module.css'
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuItem,
     DropdownMenuList,
 } from '@/components/common/dropdown'
@@ -32,10 +33,10 @@ export function DropdownEditor({
             className={styles.dropdownTrigger}
             menu={
                 <DropdownMenu
-                    label={placeholder}
                     narrowLayoutMode="trigger"
                     className={styles.dropdownOverlay}
                 >
+                    <DropdownMenuHeader title={placeholder} />
                     <DropdownMenuList className={styles.dropdownOptions}>
                         {options.map((option) => (
                             <DropdownMenuItem

@@ -8,7 +8,11 @@ import {
 import { MemberMenuProps, MembershipTier } from '../membership.types'
 import tags from './Tags.module.css'
 import styles from './TierHistoryMenu.module.css'
-import { DropdownMenu } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuCustom,
+    DropdownMenuHeader,
+} from '@/components/common'
 import { cn } from '@/util'
 
 const tierTagClass: Record<MembershipTier, string> = {
@@ -39,60 +43,58 @@ const HistoryMenu = ({
     changeNoun: string
     segments: ReturnType<typeof buildTierTimeline>
 }) => (
-    <DropdownMenu
-        label={label}
-        onClose={closeDropdown}
-        className={styles.tierHistoryOverlay}
-        bodyClassName={styles.tierHistoryBody}
-    >
-        {segments.length === 0 ? (
-            <span className={styles.tierHistoryEmpty}>
-                No recurring contributions found
-            </span>
-        ) : (
-            <>
-                <span className={styles.tierHistorySummary}>
-                    {segments.length} {changeNoun}
-                    {segments.length === 1 ? '' : 's'}
+    <DropdownMenu onClose={closeDropdown} className={styles.tierHistoryOverlay}>
+        <DropdownMenuHeader title={label} />
+        <DropdownMenuCustom className={styles.tierHistoryBody}>
+            {segments.length === 0 ? (
+                <span className={styles.tierHistoryEmpty}>
+                    No recurring contributions found
                 </span>
-                <div className={styles.listBox}>
-                    {segments.map((segment) => (
-                        <div
-                            key={`${segment.tier ?? 'none'}-${segment.from}`}
-                            className={styles.tierRow}
-                        >
-                            <span className={styles.tierMeta}>
-                                <span
-                                    className={cn(
-                                        tags.tag,
-                                        tags.tagTier,
-                                        segment.tier
-                                            ? tierTagClass[segment.tier]
-                                            : tags.tagGhost
-                                    )}
-                                >
-                                    {segment.tier ?? 'Not A Member'}
+            ) : (
+                <>
+                    <span className={styles.tierHistorySummary}>
+                        {segments.length} {changeNoun}
+                        {segments.length === 1 ? '' : 's'}
+                    </span>
+                    <div className={styles.listBox}>
+                        {segments.map((segment) => (
+                            <div
+                                key={`${segment.tier ?? 'none'}-${segment.from}`}
+                                className={styles.tierRow}
+                            >
+                                <span className={styles.tierMeta}>
+                                    <span
+                                        className={cn(
+                                            tags.tag,
+                                            tags.tagTier,
+                                            segment.tier
+                                                ? tierTagClass[segment.tier]
+                                                : tags.tagGhost
+                                        )}
+                                    >
+                                        {segment.tier ?? 'Not A Member'}
+                                    </span>
+                                    <span className={styles.tierRange}>
+                                        {formatDate(segment.from)}
+                                        {segment.to !== segment.from &&
+                                            ` – ${formatDate(segment.to)}`}
+                                    </span>
+                                    <span className={styles.tierPayments}>
+                                        {segment.payments} payment
+                                        {segment.payments === 1 ? '' : 's'}
+                                    </span>
                                 </span>
-                                <span className={styles.tierRange}>
-                                    {formatDate(segment.from)}
-                                    {segment.to !== segment.from &&
-                                        ` – ${formatDate(segment.to)}`}
+                                <span className={styles.tierAmount}>
+                                    {formatAmount(segment.minAmount)}
+                                    {segment.maxAmount !== segment.minAmount &&
+                                        ` – ${formatAmount(segment.maxAmount)}`}
                                 </span>
-                                <span className={styles.tierPayments}>
-                                    {segment.payments} payment
-                                    {segment.payments === 1 ? '' : 's'}
-                                </span>
-                            </span>
-                            <span className={styles.tierAmount}>
-                                {formatAmount(segment.minAmount)}
-                                {segment.maxAmount !== segment.minAmount &&
-                                    ` – ${formatAmount(segment.maxAmount)}`}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-            </>
-        )}
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </DropdownMenuCustom>
     </DropdownMenu>
 )
 

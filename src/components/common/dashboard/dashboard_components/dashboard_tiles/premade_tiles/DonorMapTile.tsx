@@ -1,4 +1,3 @@
-import optionStyles from '../TileOptionsMenu.module.css'
 import styles from './DonorMapTile.module.css'
 import {
     StateGridMap,
@@ -17,7 +16,9 @@ import type { DashboardTileSize } from '@/components/common/dashboard/dashboard.
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuCustom,
+    DropdownMenuField,
 } from '@/components/common/dropdown'
 import { LoadError } from '@/components/common/load_error/LoadError'
 import { ToggleGroup } from '@/components/common/toggle/Toggle'
@@ -65,10 +66,10 @@ export function MemberMapCard({
     const usMapQuery = useUsMap()
 
     const optionsMenu = (
-        <DropdownMenu className={optionStyles.menu} label="Map Options">
-            <DropdownMenuCustom className={optionStyles.body}>
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>State labels</span>
+        <DropdownMenu>
+            <DropdownMenuHeader title="Map Options" />
+            <DropdownMenuCustom>
+                <DropdownMenuField label="State labels">
                     <ToggleGroup<boolean>
                         ariaLabel="State labels"
                         orientation="horizontal"
@@ -76,9 +77,8 @@ export function MemberMapCard({
                         options={SHOW_HIDE}
                         onChange={setShowLabels}
                     />
-                </div>
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>Grid lines</span>
+                </DropdownMenuField>
+                <DropdownMenuField label="Grid lines">
                     <ToggleGroup<boolean>
                         ariaLabel="Grid lines"
                         orientation="horizontal"
@@ -86,7 +86,7 @@ export function MemberMapCard({
                         options={SHOW_HIDE}
                         onChange={setShowGrid}
                     />
-                </div>
+                </DropdownMenuField>
             </DropdownMenuCustom>
         </DropdownMenu>
     )
@@ -115,14 +115,12 @@ export function MemberMapCard({
                             </span>
                         </p>
                     )}
-                    <div className={optionStyles.control}>
-                        <DropdownButton
-                            type="button"
-                            label="Map Options"
-                            buttonVariant="minimal"
-                            menu={optionsMenu}
-                        />
-                    </div>
+                    <DropdownButton
+                        type="button"
+                        label="Map Options"
+                        buttonVariant="minimal"
+                        menu={optionsMenu}
+                    />
                 </div>
             </div>
 

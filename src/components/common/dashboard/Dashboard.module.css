@@ -1,8 +1,7 @@
-.dashboard {
+.pinned {
     --dashboard-gap: 0.75rem;
 
     position: relative;
-    margin: 0.5rem 1.3rem 0;
     padding: 1rem;
     border-radius: 1.1rem;
     z-index: 20;
@@ -45,8 +44,7 @@
 }
 
 @media (max-width: 53rem) {
-    .dashboard {
-        margin: 0.5rem 1rem 0;
+    .pinned {
         padding: 0.88rem;
     }
 
@@ -58,4 +56,66 @@
     .controls {
         width: 100%;
     }
+}
+
+/* Holds the grid's bands. The grid measures itself through this container, so
+   row heights can be worked out from the column width. */
+.container {
+    --gap: var(--dashboard-gap, 0.75rem);
+    /* Space between rows; defaults to --gap. Panels can set
+       --dashboard-row-gap to space rows differently from columns. */
+    --row-gap: var(--dashboard-row-gap, var(--gap));
+    --cols: var(--dashboard-columns, 4);
+
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--row-gap);
+    width: 100%;
+}
+
+/* Narrow screens: two columns. Wider tiles are capped at the column count. */
+@container (max-width: 46rem) {
+    .grid {
+        --cols: 2;
+    }
+}
+
+/* One band of tiles. Fixed-size bands have rows of exactly one unit, so a tile
+   is always exactly its preset size. */
+.grid {
+    --column-width: calc(
+        (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)
+    );
+    /* Sized so a 2-column, 4-row tile fits the member map card (map plus its
+       header and legend). */
+    --row-height: calc(var(--column-width) * 0.36 + 1.1rem);
+
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-rows: var(--row-height);
+    grid-auto-flow: row dense;
+    gap: var(--row-gap) var(--gap);
+}
+
+/* A band of content-height tiles (stat, fullAuto): rows fit their content. */
+.grid.contentHeightBand {
+    grid-auto-rows: auto;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    grid-column: span min(var(--tile-columns), var(--cols));
+    grid-row: span var(--tile-rows);
+}
+
+/* The tile's content (a widget, chart or map card) fills it. Doubled class
+   so it beats the cards' own margins. */
+.tile.tile > * {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
 }

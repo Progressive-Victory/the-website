@@ -1,54 +1,82 @@
-import styles from './ChartFormFilter.module.css'
+import styles from './MultiSelectFilter.module.css'
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuItem,
     DropdownMenuList,
 } from '@/components/common/dropdown'
-import menuStyles from '@/components/common/dropdown/DropdownMenu.module.css'
 import { cn } from '@/util'
 import { FaPlus } from 'react-icons/fa'
 import { FiX } from 'react-icons/fi'
 
-interface ChartFormFilterProps {
-    /** Every form, in display order. */
+/*
+ * How To Use:
+ *
+ * MultiSelectFilter shows one removable chip per selected value, then a
+ * "Filter By" button that opens a checklist of every option. With values
+ * selected, the button shrinks to a round + next to the chips. It hides the
+ * button when there's nothing to pick.
+ *
+ *
+ *
+ * MultiSelectFilterProps:
+ * - title: Heading of the checklist, e.g. "Contribution Forms".
+ * - options: Every value, in display order.
+ * - selected: Selected values; empty usually means "all".
+ * - onChange: Called with the new selection (chip removed, item toggled, or
+ *             cleared from the checklist header).
+ * - triggerLabel: Text on the button while nothing is selected.
+ *
+ *
+ *
+ * Example usage:
+ *
+ * <MultiSelectFilter
+ *     title="Contribution Forms"
+ *     options={formOptions}
+ *     selected={selectedForms}
+ *     onChange={setSelectedForms}
+ * />
+ *
+ */
+
+export interface MultiSelectFilterProps {
+    title: string
     options: string[]
-    /** Selected forms; empty means all forms. */
     selected: string[]
-    onChange: (forms: string[]) => void
+    onChange: (selected: string[]) => void
+    triggerLabel?: string
 }
 
-/**
- * Next to Chart Options: one removable tag per selected form, then a
- * "Filter By" button that opens the form checklist. The selection filters
- * the panel's totals and chart.
- */
-export function ChartFormFilter({
+export function MultiSelectFilter({
+    title,
     options,
     selected,
     onChange,
-}: ChartFormFilterProps) {
-    const toggle = (form: string) =>
+    triggerLabel = 'Filter By',
+}: MultiSelectFilterProps) {
+    const toggle = (value: string) =>
         onChange(
-            selected.includes(form)
-                ? selected.filter((value) => value !== form)
-                : [...selected, form]
+            selected.includes(value)
+                ? selected.filter((item) => item !== value)
+                : [...selected, value]
         )
 
     const hasSelection = selected.length > 0
 
     return (
-        <div className={styles.formFilter}>
-            {selected.map((form) => (
+        <div className={styles.container}>
+            {selected.map((value) => (
                 <button
-                    key={form}
+                    key={value}
                     type="button"
-                    className={styles.chartFormChip}
-                    onClick={() => toggle(form)}
-                    aria-label={`Remove form filter: ${form}`}
-                    title={form}
+                    className={styles.chip}
+                    onClick={() => toggle(value)}
+                    aria-label={`Remove filter: ${value}`}
+                    title={value}
                 >
-                    <span className={styles.chartFormChipLabel}>{form}</span>
+                    <span className={styles.chipLabel}>{value}</span>
                     <FiX size={12} aria-hidden="true" />
                 </button>
             ))}
@@ -56,64 +84,45 @@ export function ChartFormFilter({
                 <DropdownButton
                     buttonVariant="plain"
                     className={cn(
-                        styles.chartFormChip,
-                        styles.chartFormChipAll,
-                        hasSelection && styles.chartFormAddRound
+                        styles.chip,
+                        styles.chipTrigger,
+                        hasSelection && styles.chipTriggerRound
                     )}
-                    aria-label={hasSelection ? 'Add form filter' : undefined}
+                    aria-label={hasSelection ? 'Add filter' : undefined}
                     menu={({ closeDropdown }) => (
                         <DropdownMenu
-                            className={styles.chartFormMenu}
-                            header={
-                                <>
-                                    <span className={menuStyles.title}>
-                                        Contribution Forms
-                                    </span>
-                                    <span
-                                        className={styles.chartFormMenuActions}
-                                    >
-                                        {selected.length > 0 && (
-                                            <button
-                                                type="button"
-                                                className={
-                                                    styles.chartFormClear
-                                                }
-                                                onClick={() => onChange([])}
-                                            >
-                                                Clear
-                                            </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            className={menuStyles.closeButton}
-                                            onClick={closeDropdown}
-                                            aria-label="Close overlay"
-                                        >
-                                            <FiX size={16} aria-hidden="true" />
-                                        </button>
-                                    </span>
-                                </>
-                            }
+                            className={styles.menu}
                             onClose={closeDropdown}
                         >
-                            <DropdownMenuList className={styles.chartFormList}>
-                                {options.map((form) => (
-                                    <DropdownMenuItem
-                                        key={form}
-                                        role="menuitemcheckbox"
-                                        aria-checked={selected.includes(form)}
-                                        checked={selected.includes(form)}
-                                        keepOpen
-                                        onSelect={() => toggle(form)}
+                            <DropdownMenuHeader title={title}>
+                                {hasSelection && (
+                                    <button
+                                        type="button"
+                                        className={styles.clearButton}
+                                        onClick={() => onChange([])}
                                     >
-                                        {form}
+                                        Clear
+                                    </button>
+                                )}
+                            </DropdownMenuHeader>
+                            <DropdownMenuList className={styles.list}>
+                                {options.map((value) => (
+                                    <DropdownMenuItem
+                                        key={value}
+                                        role="menuitemcheckbox"
+                                        aria-checked={selected.includes(value)}
+                                        checked={selected.includes(value)}
+                                        keepOpen
+                                        onSelect={() => toggle(value)}
+                                    >
+                                        {value}
                                     </DropdownMenuItem>
                                 ))}
                             </DropdownMenuList>
                         </DropdownMenu>
                     )}
                 >
-                    {!hasSelection && 'Filter By'}
+                    {!hasSelection && triggerLabel}
                     <FaPlus size={10} aria-hidden="true" />
                 </DropdownButton>
             )}

@@ -12,6 +12,7 @@ import {
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuDateRange,
 } from '@/components/common/dropdown'
 import { ListRowLabel } from '@/components/common/list'
@@ -90,7 +91,8 @@ export function TopForms() {
                     label={shownRange.selectedRangeLabel}
                     leadingIcon={<FiCalendar size={14} />}
                     menu={
-                        <DropdownMenu label="Select date range">
+                        <DropdownMenu>
+                            <DropdownMenuHeader title="Select date range" />
                             <DropdownMenuDateRange
                                 {...getDateRangeMenuProps(
                                     shownRange,

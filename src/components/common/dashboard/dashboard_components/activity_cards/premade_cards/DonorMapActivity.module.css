@@ -77,3 +77,14 @@
     font-variant-numeric: tabular-nums;
     color: rgba(9, 34, 58, 0.9);
 }
+
+.mapModeControl {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.mapModeMenu {
+    width: 16rem;
+}

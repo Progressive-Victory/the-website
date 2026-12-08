@@ -3,6 +3,9 @@
 import styles from './JurisdictionField.module.css'
 import {
     DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
     DropdownMenuItem,
     DropdownMenuList,
 } from '@/components/common'
@@ -160,18 +163,14 @@ export function JurisdictionField({
             }
             menu={({ closeDropdown }) => (
                 <DropdownMenu
-                    label="Select jurisdiction"
                     onClick={(event) => {
                         event.preventDefault()
                         event.stopPropagation()
                     }}
                     narrowLayoutMode="trigger"
                     className={styles.overlay}
-                    footerButtonLabel="Confirm"
-                    footerButtonClassName={styles.confirmButton}
-                    footerButtonDisabled={!hasChange}
-                    footerButtonOnClick={() => confirm(closeDropdown)}
                 >
+                    <DropdownMenuHeader title="Select jurisdiction" />
                     <JurisdictionOptions
                         jurisdiction={jurisdiction}
                         selectedType={selectedType}
@@ -185,6 +184,15 @@ export function JurisdictionField({
                             closeDropdown()
                         }}
                     />
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.confirmButton}
+                            disabled={!hasChange}
+                            onClick={() => confirm(closeDropdown)}
+                        >
+                            Confirm
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
                 </DropdownMenu>
             )}
         />

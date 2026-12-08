@@ -8,7 +8,11 @@ import {
 } from './ListContext'
 import styles from './ListRow.module.css'
 import skeleton from '@/components/common/Skeleton.module.css'
-import { DropdownButton, DropdownMenu } from '@/components/common/dropdown'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuCustom,
+} from '@/components/common/dropdown'
 import { cn } from '@/util'
 import { useId, type ReactNode } from 'react'
 import { HiOutlineInformationCircle } from 'react-icons/hi2'
@@ -217,9 +221,11 @@ function ListRowMenuButton({
                 aria-label={title}
                 menu={({ closeDropdown }) => (
                     <DropdownMenu>
-                        {typeof details === 'function'
-                            ? details({ closeDropdown })
-                            : details}
+                        <DropdownMenuCustom>
+                            {typeof details === 'function'
+                                ? details({ closeDropdown })
+                                : details}
+                        </DropdownMenuCustom>
                     </DropdownMenu>
                 )}
             >

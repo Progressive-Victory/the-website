@@ -32,6 +32,10 @@ import { SearchModal } from '@/app/volunteer_dashboard/layout/SearchModal'
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuCustom,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
     DropdownMenuItem,
     SearchBar,
     ToggleGroup,
@@ -338,49 +342,54 @@ function TableOptionsMenu({
         <DropdownButton
             buttonVariant="minimal"
             label="Table Options"
-            menu={({ closeDropdown }) => (
-                <DropdownMenu
-                    className={styles.tableOptionsBox}
-                    label="Table Options"
-                    bodyClassName={styles.tableOptionsBody}
-                    footerButtonLabel="Restore Defaults"
-                    footerButtonClassName={styles.restoreDefaultsButton}
-                    footerButtonOnClick={() => {
-                        onRestoreDefaults()
-                        closeDropdown()
-                    }}
-                >
-                    <TableOptionRow
-                        config={eligibilityOptionRow}
-                        value={options.eligibility}
-                        onChange={(value) => setOption('eligibility', value)}
-                    />
-                    <TableOptionRow
-                        config={activityOptionRow}
-                        value={options.activity}
-                        onChange={(value) => setOption('activity', value)}
-                    />
-                    <TableOptionRow
-                        config={tierOptionRow}
-                        value={options.tier}
-                        onChange={(value) => setOption('tier', value)}
-                        className={styles.tableOptionRowWide}
-                    />
-                    <TableOptionRow
-                        config={matchedOptionRow}
-                        value={options.matched}
-                        onChange={(value) => setOption('matched', value)}
-                    />
-                    {tableOptionRows.map((config) => (
+            menu={
+                <DropdownMenu className={styles.tableOptionsBox}>
+                    <DropdownMenuHeader title="Table Options" />
+                    <DropdownMenuCustom className={styles.tableOptionsBody}>
                         <TableOptionRow
-                            key={config.key}
-                            config={config}
-                            value={options[config.key]}
-                            onChange={(value) => setOption(config.key, value)}
+                            config={eligibilityOptionRow}
+                            value={options.eligibility}
+                            onChange={(value) =>
+                                setOption('eligibility', value)
+                            }
                         />
-                    ))}
+                        <TableOptionRow
+                            config={activityOptionRow}
+                            value={options.activity}
+                            onChange={(value) => setOption('activity', value)}
+                        />
+                        <TableOptionRow
+                            config={tierOptionRow}
+                            value={options.tier}
+                            onChange={(value) => setOption('tier', value)}
+                            className={styles.tableOptionRowWide}
+                        />
+                        <TableOptionRow
+                            config={matchedOptionRow}
+                            value={options.matched}
+                            onChange={(value) => setOption('matched', value)}
+                        />
+                        {tableOptionRows.map((config) => (
+                            <TableOptionRow
+                                key={config.key}
+                                config={config}
+                                value={options[config.key]}
+                                onChange={(value) =>
+                                    setOption(config.key, value)
+                                }
+                            />
+                        ))}
+                    </DropdownMenuCustom>
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.restoreDefaultsButton}
+                            onSelect={onRestoreDefaults}
+                        >
+                            Restore Defaults
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
                 </DropdownMenu>
-            )}
+            }
         />
     )
 }

@@ -1,5 +1,3 @@
-import { ChartFormFilter } from '../../premade_controls/ChartFormFilter'
-import { MapModeMenu, type MapView } from '../../premade_controls/MapModeMenu'
 import { ActivityCard } from '../ActivityCard'
 import { ActivityCardCustomBody } from '../content_types/CustomBody'
 import styles from './DonorMapActivity.module.css'
@@ -13,6 +11,7 @@ import {
     useDonorCounts,
     useMemberRefcodeCounts,
     type MemberRefcodeCounts,
+    type MemberStatusFilter,
 } from '@/app/state_map/useMemberCounts'
 import { useUsMap } from '@/app/state_map/useUsMap'
 import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/fundraising.helpers'
@@ -24,6 +23,14 @@ import {
     type CountBucket,
 } from '@/components/Map/util'
 import skeleton from '@/components/common/Skeleton.module.css'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuItem,
+    DropdownMenuList,
+} from '@/components/common/dropdown'
+import { MultiSelectFilter } from '@/components/common/multi_select_filter/MultiSelectFilter'
 import { cn, loadErrorDetail } from '@/util'
 import { getBrandColor } from '@/util/theme'
 import { useMemo, useState } from 'react'
@@ -47,6 +54,19 @@ const MEMBER_TOTAL_LABELS = {
     all: 'Recurring',
     inactive: 'Inactive Recurring',
 } as const
+
+/** What the map shows. */
+type MapView =
+    { mode: 'donors' } | { mode: 'members'; status: MemberStatusFilter }
+
+const VIEW_OPTIONS: { view: MapView; label: string }[] = [
+    { view: { mode: 'donors' }, label: 'Donors' },
+    { view: { mode: 'members', status: 'active' }, label: 'State Refcodes' },
+]
+
+const sameView = (a: MapView, b: MapView) =>
+    a.mode === b.mode &&
+    (a.mode === 'donors' || a.status === (b as typeof a).status)
 
 /**
  * State Refcodes colors, shaded by each state's total monthly pledges. States
@@ -124,6 +144,44 @@ const describeView = (view: MapView) =>
         : { title: 'Refcode Map', totalLabel: MEMBER_TOTAL_LABELS[view.status] }
 
 /**
+ * "Map Options": Donors, or active recurring pvmember donations by State
+ * Refcode.
+ */
+function MapModeMenu({
+    view,
+    onChange,
+}: {
+    view: MapView
+    onChange: (view: MapView) => void
+}) {
+    return (
+        <div className={styles.mapModeControl}>
+            <DropdownButton
+                type="button"
+                label="Map Options"
+                buttonVariant="minimal"
+                menu={
+                    <DropdownMenu className={styles.mapModeMenu}>
+                        <DropdownMenuHeader title="Map Shows" />
+                        <DropdownMenuList>
+                            {VIEW_OPTIONS.map((option) => (
+                                <DropdownMenuItem
+                                    key={option.label}
+                                    checked={sameView(option.view, view)}
+                                    onSelect={() => onChange(option.view)}
+                                >
+                                    {option.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuList>
+                    </DropdownMenu>
+                }
+            />
+        </div>
+    )
+}
+
+/**
  * An activity card with a map as its body instead of rows, toggling between
  * where donors are (all time, filterable by form) and recurring pvmember
  * donations (all, active or inactive) by the state refcode they were made with. It's as
@@ -184,7 +242,8 @@ export function DonorMapActivity() {
             headerRight={
                 <>
                     {view.mode === 'donors' && (
-                        <ChartFormFilter
+                        <MultiSelectFilter
+                            title="Contribution Forms"
                             options={formOptions}
                             selected={selectedForms}
                             onChange={setSelectedForms}

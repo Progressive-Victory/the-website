@@ -2,6 +2,7 @@
 
 import {
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuItem,
     DropdownMenuList,
     DropdownMenuOptions,
@@ -174,11 +175,8 @@ function optionDropdown<T>(
     onSelect: (value: T | null) => void
 ) {
     return (
-        <DropdownMenu
-            label="Filter by"
-            narrowLayoutMode="trigger"
-            align="start"
-        >
+        <DropdownMenu narrowLayoutMode="trigger" align="start">
+            <DropdownMenuHeader title="Filter by" />
             <DropdownMenuList>
                 <DropdownMenuItem
                     checked={selected === null}
@@ -342,7 +340,8 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
             color: '#3A3A3C',
             width: '8.4rem',
             menu: (
-                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
                         <DropdownMenuOptions
                             label="PV Member"

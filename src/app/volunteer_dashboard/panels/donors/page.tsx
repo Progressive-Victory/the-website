@@ -3,7 +3,7 @@
 import { donorDetailLists } from './donorDetails'
 import styles from './page.module.css'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
-import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/useFundraisingChartData'
+import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/fundraising.helpers'
 import {
     LAPSED_ELIGIBILITY_OPTIONS,
     MEMBERSHIP_TIER_OPTIONS,
@@ -11,6 +11,7 @@ import {
 import type { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
 import {
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuEmpty,
     DropdownMenuItem,
     DropdownMenuList,
@@ -71,7 +72,8 @@ function emptyFilterMenu(
     align: 'start' | 'auto' = 'start'
 ) {
     return (
-        <DropdownMenu label={label} narrowLayoutMode="trigger" align={align}>
+        <DropdownMenu narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuHeader title={label} />
             <DropdownMenuList>
                 <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
             </DropdownMenuList>
@@ -110,11 +112,11 @@ function contributionFormTag(
         width: '11.65rem',
         menu: (
             <DropdownMenu
-                label="Contribution Form"
                 style={{ maxWidth: '14rem' }}
                 narrowLayoutMode="trigger"
                 align="start"
             >
+                <DropdownMenuHeader title="Contribution Form" />
                 <DropdownMenuList className={styles.formMenu}>
                     <DropdownMenuItem
                         checked={selected === undefined}
@@ -245,11 +247,8 @@ export default function Page() {
             color: '#C65882',
             width: '11.65rem',
             menu: (
-                <DropdownMenu
-                    label="Membership"
-                    narrowLayoutMode="trigger"
-                    align="start"
-                >
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Membership" />
                     <DropdownMenuList>
                         <DropdownMenuItem
                             checked={Object.values(membershipFilters).every(
@@ -321,7 +320,8 @@ export default function Page() {
             width: '8.4rem',
             truncate: false,
             menu: (
-                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
                         {DONOR_FILTER_SUBMENUS.map((submenu) => (
                             <DropdownMenuOptions

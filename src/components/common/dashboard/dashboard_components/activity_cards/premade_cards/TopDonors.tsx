@@ -1,4 +1,3 @@
-import { ChartFormFilter } from '../../premade_controls/ChartFormFilter'
 import { ActivityCard } from '../ActivityCard'
 import {
     ActivityCardListBody,
@@ -15,9 +14,11 @@ import { joinName } from '@/app/volunteer_dashboard/panels/membership/membership
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuDateRange,
 } from '@/components/common/dropdown'
 import { NavigationRow } from '@/components/common/list'
+import { MultiSelectFilter } from '@/components/common/multi_select_filter/MultiSelectFilter'
 import { useActblueQueries } from '@/queries'
 import { formatCurrency, isLoadingFreshData, loadErrorDetail } from '@/util'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -105,7 +106,8 @@ export function TopDonors() {
             }}
             headerRight={
                 <>
-                    <ChartFormFilter
+                    <MultiSelectFilter
+                        title="Contribution Forms"
                         options={formOptions}
                         selected={selectedForms}
                         onChange={setSelectedForms}
@@ -115,7 +117,8 @@ export function TopDonors() {
                         label={shownRange.selectedRangeLabel}
                         leadingIcon={<FiCalendar size={14} />}
                         menu={
-                            <DropdownMenu label="Select date range">
+                            <DropdownMenu>
+                                <DropdownMenuHeader title="Select date range" />
                                 <DropdownMenuDateRange
                                     {...getDateRangeMenuProps(
                                         shownRange,

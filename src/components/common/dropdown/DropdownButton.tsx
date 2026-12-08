@@ -1,7 +1,7 @@
 'use client'
 
 import styles from './DropdownButton.module.css'
-import { useDismiss } from './useDismiss'
+import { useDismiss } from './dropdown.helpers'
 import {
     createContext,
     forwardRef,

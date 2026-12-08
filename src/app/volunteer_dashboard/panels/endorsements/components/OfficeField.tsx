@@ -3,6 +3,9 @@
 import styles from './JurisdictionField.module.css'
 import {
     DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
     DropdownMenuItem,
     DropdownMenuList,
 } from '@/components/common'
@@ -118,18 +121,14 @@ export function OfficeField({
             }
             menu={({ closeDropdown }) => (
                 <DropdownMenu
-                    label="Select Office"
                     onClick={(event) => {
                         event.preventDefault()
                         event.stopPropagation()
                     }}
                     narrowLayoutMode="trigger"
                     className={styles.overlay}
-                    footerButtonLabel="Confirm"
-                    footerButtonClassName={styles.confirmButton}
-                    footerButtonDisabled={!hasChange}
-                    footerButtonOnClick={() => confirm(closeDropdown)}
                 >
+                    <DropdownMenuHeader title="Select Office" />
                     <DropdownMenuList>
                         {officeOptions.map((option) => (
                             <DropdownMenuItem
@@ -170,6 +169,15 @@ export function OfficeField({
                             </DropdownMenuItem>
                         )}
                     </DropdownMenuList>
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.confirmButton}
+                            disabled={!hasChange}
+                            onClick={() => confirm(closeDropdown)}
+                        >
+                            Confirm
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
                 </DropdownMenu>
             )}
         />

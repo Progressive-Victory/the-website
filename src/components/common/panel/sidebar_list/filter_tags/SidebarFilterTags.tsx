@@ -51,7 +51,8 @@ import { useState, type ReactNode, type WheelEvent } from 'react'
  *                     icon: <FaUsers />,
  *                     color: '#3A3A3C',
  *                     menu: (
- *                         <DropdownMenu label="Filter by">
+ *                         <DropdownMenu>
+ *                             <DropdownMenuHeader title="Filter by" />
  *                             <DropdownMenuList>...</DropdownMenuList>
  *                         </DropdownMenu>
  *                     ),

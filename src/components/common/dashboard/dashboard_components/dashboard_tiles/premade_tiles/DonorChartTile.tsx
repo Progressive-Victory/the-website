@@ -1,5 +1,3 @@
-import { ChartFormFilter } from '../../premade_controls/ChartFormFilter'
-import optionStyles from '../TileOptionsMenu.module.css'
 import {
     getXToDatePeriodName,
     useChartData,
@@ -24,9 +22,12 @@ import {
 import {
     DropdownButton,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuCustom,
+    DropdownMenuField,
 } from '@/components/common/dropdown'
 import { LoadError } from '@/components/common/load_error/LoadError'
+import { MultiSelectFilter } from '@/components/common/multi_select_filter/MultiSelectFilter'
 import { ToggleGroup } from '@/components/common/toggle/Toggle'
 import {
     formatCount,
@@ -104,15 +105,13 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
 
     const renderChartOptions = (closeDropdown: () => void) => (
         <DropdownMenu
-            className={optionStyles.menu}
-            label="Chart Options"
             onClose={() => {
                 closeDropdown()
             }}
         >
-            <DropdownMenuCustom className={optionStyles.body}>
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>Time scale</span>
+            <DropdownMenuHeader title="Chart Options" />
+            <DropdownMenuCustom>
+                <DropdownMenuField label="Time scale">
                     <ToggleGroup<ChartGranularityMode>
                         ariaLabel="Time scale"
                         orientation="horizontal"
@@ -137,18 +136,15 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                             }))}
                         onChange={setGranularityMode}
                     />
-                </div>
+                </DropdownMenuField>
 
                 {isXToDateSpanOptionRelevant && (
-                    <div className={optionStyles.row}>
-                        <span className={optionStyles.label}>
-                            Show{' '}
-                            {getXToDatePeriodName(
-                                committedPreset,
-                                granularityMode
-                            )}{' '}
-                            To Date
-                        </span>
+                    <DropdownMenuField
+                        label={`Show ${getXToDatePeriodName(
+                            committedPreset,
+                            granularityMode
+                        )} To Date`}
+                    >
                         <ToggleGroup<boolean>
                             ariaLabel="X-to-date span"
                             orientation="horizontal"
@@ -165,13 +161,10 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                             ]}
                             onChange={setShowFullXToDateSpan}
                         />
-                    </div>
+                    </DropdownMenuField>
                 )}
 
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>
-                        Contributions line
-                    </span>
+                <DropdownMenuField label="Contributions line">
                     <ToggleGroup<boolean>
                         ariaLabel="Contributions line"
                         orientation="horizontal"
@@ -188,14 +181,11 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                         ]}
                         onChange={setShowDonationsLine}
                     />
-                </div>
+                </DropdownMenuField>
 
                 {showDonationsLine && (
                     <>
-                        <div className={optionStyles.row}>
-                            <span className={optionStyles.label}>
-                                Line style
-                            </span>
+                        <DropdownMenuField label="Line style">
                             <ToggleGroup<boolean>
                                 ariaLabel="Line style"
                                 orientation="horizontal"
@@ -212,12 +202,9 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                                 ]}
                                 onChange={setSmoothLine}
                             />
-                        </div>
+                        </DropdownMenuField>
 
-                        <div className={optionStyles.row}>
-                            <span className={optionStyles.label}>
-                                Area fill
-                            </span>
+                        <DropdownMenuField label="Area fill">
                             <ToggleGroup<boolean>
                                 ariaLabel="Area fill"
                                 orientation="horizontal"
@@ -234,12 +221,11 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                                 ]}
                                 onChange={setShowAreaFill}
                             />
-                        </div>
+                        </DropdownMenuField>
                     </>
                 )}
 
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>Drag To Zoom</span>
+                <DropdownMenuField label="Drag To Zoom">
                     <ToggleGroup<boolean>
                         ariaLabel="Chart zoom"
                         orientation="horizontal"
@@ -256,10 +242,9 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                         ]}
                         onChange={setZoomEnabled}
                     />
-                </div>
+                </DropdownMenuField>
 
-                <div className={optionStyles.row}>
-                    <span className={optionStyles.label}>Bar layout</span>
+                <DropdownMenuField label="Bar layout">
                     <ToggleGroup<'grouped' | 'stacked'>
                         ariaLabel="Bar layout"
                         orientation="horizontal"
@@ -276,7 +261,7 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                         ]}
                         onChange={setChartBarDisplayMode}
                     />
-                </div>
+                </DropdownMenuField>
             </DropdownMenuCustom>
         </DropdownMenu>
     )
@@ -330,8 +315,9 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                     )
                 }
                 headerRight={
-                    <div className={optionStyles.control}>
-                        <ChartFormFilter
+                    <>
+                        <MultiSelectFilter
+                            title="Contribution Forms"
                             options={formOptions}
                             selected={selectedForms}
                             onChange={setSelectedForms}
@@ -344,7 +330,7 @@ export function FundraisingChart({ fill = false }: FundraisingChartProps) {
                                 renderChartOptions(closeDropdown)
                             }
                         />
-                    </div>
+                    </>
                 }
             />
         </div>

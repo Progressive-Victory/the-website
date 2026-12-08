@@ -1,4 +1,4 @@
-import styles from './page.module.css'
+import styles from './LoadError.module.css'
 
 export function LoadError({
     message,

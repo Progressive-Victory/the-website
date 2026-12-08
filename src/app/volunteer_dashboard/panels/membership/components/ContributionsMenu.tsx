@@ -9,7 +9,11 @@ import {
 import { ContributionRecord, MemberMenuProps } from '../membership.types'
 import styles from './ContributionsMenu.module.css'
 import tags from './Tags.module.css'
-import { DropdownMenu } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuCustom,
+    DropdownMenuHeader,
+} from '@/components/common'
 import { cn } from '@/util'
 import { useRouter } from 'next/navigation'
 
@@ -237,60 +241,64 @@ export const ContributionsMenu = ({
 
     return (
         <DropdownMenu
-            label="Contributions"
             onClose={closeDropdown}
             className={styles.contributionsOverlay}
-            bodyClassName={styles.contributionsBody}
         >
-            {elapsedMonths != null && earliestStart && mostRecentEnd && (
-                <span className={styles.contributionsSummary}>
-                    {elapsedMonths} month
-                    {elapsedMonths === 1 ? '' : 's'} elapsed (
-                    {formatContributionDate(earliestStart)} –{' '}
-                    {formatContributionDate(mostRecentEnd)}),{' '}
-                    {monthsWithAnyLineitem} with a lineitem
-                </span>
-            )}
-            {records.length === 0 ? (
-                <span className={styles.contributionsEmpty}>
-                    No contributions found
-                </span>
-            ) : (
-                <div className={styles.listBox}>
-                    {records.map((record) => (
-                        <ContributionRow
-                            key={record.orderNumber}
-                            record={record}
-                            onlyRecurring={onlyRecurring}
-                            onSelect={
-                                onlyRecurring && record.firstLineitemId != null
-                                    ? () => {
-                                          closeDropdown()
-                                          router.push(
-                                              `/volunteer_dashboard/panels/contributions?lineitemId=${record.firstLineitemId}`
-                                          )
-                                      }
-                                    : undefined
-                            }
-                        />
-                    ))}
-                </div>
-            )}
-            {monthRows.length > 0 && (
-                <>
-                    <span className={styles.contributionsSummary}>Months</span>
+            <DropdownMenuHeader title="Contributions" />
+            <DropdownMenuCustom className={styles.contributionsBody}>
+                {elapsedMonths != null && earliestStart && mostRecentEnd && (
+                    <span className={styles.contributionsSummary}>
+                        {elapsedMonths} month
+                        {elapsedMonths === 1 ? '' : 's'} elapsed (
+                        {formatContributionDate(earliestStart)} –{' '}
+                        {formatContributionDate(mostRecentEnd)}),{' '}
+                        {monthsWithAnyLineitem} with a lineitem
+                    </span>
+                )}
+                {records.length === 0 ? (
+                    <span className={styles.contributionsEmpty}>
+                        No contributions found
+                    </span>
+                ) : (
                     <div className={styles.listBox}>
-                        {monthRows.map((monthRow) => (
-                            <MonthRow
-                                key={monthRow.key}
-                                label={monthRow.label}
-                                items={lineitemsByMonth[monthRow.key] ?? []}
+                        {records.map((record) => (
+                            <ContributionRow
+                                key={record.orderNumber}
+                                record={record}
                                 onlyRecurring={onlyRecurring}
+                                onSelect={
+                                    onlyRecurring &&
+                                    record.firstLineitemId != null
+                                        ? () => {
+                                              closeDropdown()
+                                              router.push(
+                                                  `/volunteer_dashboard/panels/contributions?lineitemId=${record.firstLineitemId}`
+                                              )
+                                          }
+                                        : undefined
+                                }
                             />
                         ))}
                     </div>
-                </>
-            )}
+                )}
+                {monthRows.length > 0 && (
+                    <>
+                        <span className={styles.contributionsSummary}>
+                            Months
+                        </span>
+                        <div className={styles.listBox}>
+                            {monthRows.map((monthRow) => (
+                                <MonthRow
+                                    key={monthRow.key}
+                                    label={monthRow.label}
+                                    items={lineitemsByMonth[monthRow.key] ?? []}
+                                    onlyRecurring={onlyRecurring}
+                                />
+                            ))}
+                        </div>
+                    </>
+                )}
+            </DropdownMenuCustom>
         </DropdownMenu>
     )
 }

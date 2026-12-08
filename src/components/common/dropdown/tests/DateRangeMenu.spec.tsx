@@ -1,7 +1,7 @@
 import {
     DropdownMenuDateRange,
     type DateRangeValue,
-} from './DropdownMenuDateRange'
+} from '../menu_types/DateRangeMenu'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 

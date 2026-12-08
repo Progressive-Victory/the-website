@@ -1,6 +1,7 @@
 import type { Position } from '../api/domain/chart.types'
 import {
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuItem,
     DropdownMenuList,
     DropdownMenuOptions,
@@ -89,7 +90,8 @@ export function useChartFilterTags(
             color: '#3A3A3C',
             width: '8.4rem',
             menu: (
-                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
                         <DropdownMenuItem icon={<MdVerified />}>
                             Verified

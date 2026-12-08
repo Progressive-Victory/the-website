@@ -14,6 +14,7 @@ import { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/memb
 import {
     DiscordAvatar,
     DropdownMenu,
+    DropdownMenuHeader,
     DropdownMenuEmpty,
     DropdownMenuItem,
     DropdownMenuList,
@@ -239,11 +240,8 @@ export default function Page() {
             color: '#5997E0',
             width: '11.65rem',
             menu: (
-                <DropdownMenu
-                    label="My Lists"
-                    narrowLayoutMode="trigger"
-                    align="start"
-                >
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="My Lists" />
                     <DropdownMenuList>
                         <DropdownMenuEmpty>
                             No saved lists yet
@@ -266,11 +264,8 @@ export default function Page() {
             color: '#7674B3',
             width: '11.65rem',
             menu: (
-                <DropdownMenu
-                    label="Donors"
-                    narrowLayoutMode="trigger"
-                    align="start"
-                >
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Donors" />
                     <DropdownMenuList>
                         <DropdownMenuEmpty>
                             No donor filters yet
@@ -293,11 +288,8 @@ export default function Page() {
             color: '#C65882',
             width: '11.65rem',
             menu: (
-                <DropdownMenu
-                    label="Membership"
-                    narrowLayoutMode="trigger"
-                    align="start"
-                >
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Membership" />
                     <DropdownMenuList>
                         <DropdownMenuItem
                             checked={
@@ -349,7 +341,8 @@ export default function Page() {
             color: '#3A3A3C',
             width: '8.4rem',
             menu: (
-                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
                         {userFilterOptions.map((option) => (
                             <DropdownMenuItem
