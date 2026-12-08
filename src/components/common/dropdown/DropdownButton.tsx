@@ -1,9 +1,11 @@
 'use client'
 
 import styles from './DropdownButton.module.css'
+import { useDismiss } from './useDismiss'
 import {
+    createContext,
     forwardRef,
-    useEffect,
+    useContext,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -19,7 +21,7 @@ import { IoClose } from 'react-icons/io5'
  * It has predefined styling and functionality options built in as defaults
  * as well as avenues to customize said style and function.
  *
- * For best results use DropdownButton in conjunction with the DropdownOverlay.
+ * For best results use DropdownButton in conjunction with the DropdownMenu.
  *
  *
  *
@@ -27,7 +29,11 @@ import { IoClose } from 'react-icons/io5'
  * - label: The text label for the button.
  * - buttonVariant: Predefined style variant for button.
  * - className: Additional CSS class applied to the <button> element.
- * - menu: The dropdown menu content, this is where you put DropdownOverlay.
+ * - containerClassName: CSS class for the wrapper around the button and menu.
+ * - menu: The dropdown menu content, this is where you put DropdownMenu.
+ *   DropdownMenu and its items close the dropdown on their own, so a render
+ *   function ({ closeDropdown }) is only needed for your own close buttons.
+ * - open / onOpenChange: Optional, to control the open state from outside.
  *
  *
  * ButtonVariants:
@@ -47,13 +53,23 @@ import { IoClose } from 'react-icons/io5'
  * <DropdownButton
  *     label="Example"
  *     buttonVariant="long"
- *     menu={ <DropdownOverlay> }
+ *     menu={ <DropdownMenu> }
  * />
  *
  */
 
 export type DropdownButtonVariant =
     'long' | 'short' | 'minimal' | 'icon' | 'plain'
+
+interface DropdownContextValue {
+    close: () => void
+}
+
+export const DropdownContext = createContext<DropdownContextValue | null>(null)
+
+export function useDropdown() {
+    return useContext(DropdownContext)
+}
 
 interface DropdownVariantConfig {
     ariaHasPopup: 'menu' | 'dialog'
@@ -136,6 +152,9 @@ export interface DropdownButtonProps extends React.ButtonHTMLAttributes<HTMLButt
         | React.ReactNode
         | ((controls: { closeDropdown: () => void }) => React.ReactNode)
     buttonVariant?: DropdownButtonVariant
+    containerClassName?: string
+    open?: boolean
+    onOpenChange?: (open: boolean) => void
 }
 
 export const DropdownButton = forwardRef<
@@ -148,6 +167,9 @@ export const DropdownButton = forwardRef<
         leadingIcon,
         menu,
         buttonVariant = 'long',
+        containerClassName,
+        open,
+        onOpenChange,
         className,
         onClick,
         children,
@@ -155,49 +177,18 @@ export const DropdownButton = forwardRef<
     },
     ref
 ) {
-    const [isOpen, setIsOpen] = useState(false)
+    const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
     const containerRef = useRef<HTMLDivElement | null>(null)
+    const isOpen = open ?? uncontrolledOpen
 
-    const closeDropdown = () => {
-        setIsOpen(false)
+    const setIsOpen = (next: boolean) => {
+        if (open === undefined) setUncontrolledOpen(next)
+        onOpenChange?.(next)
     }
 
-    useEffect(() => {
-        if (!isOpen) return
+    const closeDropdown = () => setIsOpen(false)
 
-        const onDocumentMouseDown = (event: MouseEvent) => {
-            const container = containerRef.current
-            if (!container) return
-            if (
-                event.target instanceof Element &&
-                event.target.closest('[data-dropdown-overlay-portal]')
-            )
-                return
-
-            if (!container.contains(event.target as Node)) {
-                closeDropdown()
-            }
-        }
-
-        const onDocumentKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                closeDropdown()
-            }
-        }
-
-        // Pointerdown in capture phase: canvases that cancel pointerdown never fire mousedown.
-        document.addEventListener('pointerdown', onDocumentMouseDown, true)
-        document.addEventListener('keydown', onDocumentKeyDown)
-
-        return () => {
-            document.removeEventListener(
-                'pointerdown',
-                onDocumentMouseDown,
-                true
-            )
-            document.removeEventListener('keydown', onDocumentKeyDown)
-        }
-    }, [isOpen])
+    useDismiss(containerRef, isOpen, closeDropdown)
 
     const variant = getDropdownVariantConfig(buttonVariant)
 
@@ -205,12 +196,13 @@ export const DropdownButton = forwardRef<
         onClick?.(event)
         if (event.defaultPrevented) return
 
-        setIsOpen((current) => !current)
+        setIsOpen(!isOpen)
     }
 
     return (
         <div
             ref={containerRef}
+            className={containerClassName}
             style={{ position: 'relative', minWidth: 0, maxWidth: '100%' }}
         >
             <button
@@ -256,8 +248,13 @@ export const DropdownButton = forwardRef<
                     </>
                 )}
             </button>
-            {isOpen &&
-                (typeof menu === 'function' ? menu({ closeDropdown }) : menu)}
+            {isOpen && (
+                <DropdownContext.Provider value={{ close: closeDropdown }}>
+                    {typeof menu === 'function'
+                        ? menu({ closeDropdown })
+                        : menu}
+                </DropdownContext.Provider>
+            )}
         </div>
     )
 })

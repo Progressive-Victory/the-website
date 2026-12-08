@@ -53,7 +53,6 @@ import {
 import { OccupantsField } from './sidebar/OccupantsField'
 import { PermissionsField } from './sidebar/PermissionsField'
 import { PositionLinesField } from './sidebar/PositionLinesField'
-import { SidebarFilterTags } from './sidebar/SidebarFilterTags'
 import { SubordinatesField } from './sidebar/SubordinatesField'
 import {
     groupTypeOptions,
@@ -61,8 +60,12 @@ import {
     getPositionListChildren,
     positionListItem,
 } from './sidebar/positions.list'
+import { useChartFilterTags } from './sidebar/useChartFilterTags'
 import { BackButton } from '@/components/common/buttons'
-import { DropdownOverlayButton } from '@/components/common/dropdown'
+import {
+    DropdownMenuList,
+    DropdownMenuItem,
+} from '@/components/common/dropdown'
 import { Form, FormState } from '@/components/common/forms'
 import type { FormControls } from '@/components/common/forms/Form'
 import { ClonePlusIcon } from '@/components/common/icons/ClonePlusIcon'
@@ -407,6 +410,7 @@ export default function Page() {
 
     const { users: fetchedAssignedUsers, error: assignedUsersError } =
         useAssignedUsers(chartPositions)
+    const chartFilterTags = useChartFilterTags(chartPositions)
     const knownUsers = useMemo(
         () =>
             Array.from(
@@ -773,20 +777,20 @@ export default function Page() {
             label: 'Chart settings',
             icon: <FaGear size={20} />,
             menu: (
-                <div className={styles.filterMenu}>
-                    <DropdownOverlayButton
+                <DropdownMenuList>
+                    <DropdownMenuItem
                         icon={<FaGear />}
                         checked={showHitboxes}
                         onCheckedChange={setShowHitboxes}
                     >
                         Hitboxes
-                    </DropdownOverlayButton>
-                    <DropdownOverlayButton
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
                         icon={<FaGear />}
                         menu={({ closeMenu }) => (
-                            <div className={styles.filterMenu}>
+                            <DropdownMenuList>
                                 {directionModes.map((mode) => (
-                                    <DropdownOverlayButton
+                                    <DropdownMenuItem
                                         key={mode}
                                         checked={mode === directionChevrons}
                                         onCheckedChange={() => {
@@ -795,14 +799,14 @@ export default function Page() {
                                         }}
                                     >
                                         {directionLabels[mode]}
-                                    </DropdownOverlayButton>
+                                    </DropdownMenuItem>
                                 ))}
-                            </div>
+                            </DropdownMenuList>
                         )}
                     >
                         Direction lines
-                    </DropdownOverlayButton>
-                </div>
+                    </DropdownMenuItem>
+                </DropdownMenuList>
             ),
         },
     ]
@@ -863,9 +867,6 @@ export default function Page() {
                 data-nav-direction={sidebarNav.direction}
                 hidden={showPositionDetails || !!selectedLine || multiSelected}
             >
-                <div className={styles.filterTagsWrapper}>
-                    <SidebarFilterTags positions={chartPositions} />
-                </div>
                 <SidebarBody<Position>
                     items={positions}
                     isLoading={isLoading}
@@ -1458,34 +1459,29 @@ export default function Page() {
                             : {
                                   search: { search, onSearch },
                                   filters: sidebarFilters,
+                                  filterTags: chartFilterTags,
                               }
                     }
                     prominentHeaderButton={{
                         icon: <IoEllipsisVertical size={20} />,
                         label: 'More options',
-                        menu: ({ close }) => (
-                            <>
-                                <DropdownOverlayButton
+                        menu: (
+                            <DropdownMenuList>
+                                <DropdownMenuItem
                                     icon={<FaRegPenToSquare size={16} />}
                                     disabled={busy}
-                                    onClick={() => {
-                                        handleCreate(blankPosition)
-                                        close()
-                                    }}
+                                    onSelect={() => handleCreate(blankPosition)}
                                 >
                                     Create Position
-                                </DropdownOverlayButton>
-                                <DropdownOverlayButton
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
                                     icon={<FaFolderPlus size={16} />}
                                     disabled={busy}
-                                    onClick={() => {
-                                        handleCreate(blankGroup)
-                                        close()
-                                    }}
+                                    onSelect={() => handleCreate(blankGroup)}
                                 >
                                     Create Group
-                                </DropdownOverlayButton>
-                            </>
+                                </DropdownMenuItem>
+                            </DropdownMenuList>
                         ),
                     }}
                     sidebarBody={renderSidebarBody()}

@@ -3,7 +3,7 @@
 import { FormField, FormFieldProps, useConfigure } from './FormField'
 import formFieldStyles from './FormField.module.css'
 import styles from './PickerWheelField.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import { DropdownButton, DropdownMenu } from '@/components/common/dropdown'
 import {
     PickerWheel,
     type PickerWheelProps,
@@ -52,7 +52,7 @@ export function PickerWheelField<T>(props: PickerWheelFieldProps<T>) {
                 className={styles.trigger}
                 onClick={() => setDraft(value ?? props.options[0]?.value)}
                 menu={({ closeDropdown }) => (
-                    <DropdownOverlay
+                    <DropdownMenu
                         label={placeholder}
                         onClose={closeDropdown}
                         onClick={(event) => {
@@ -68,23 +68,22 @@ export function PickerWheelField<T>(props: PickerWheelFieldProps<T>) {
                             onChange(draft)
                             closeDropdown()
                         }}
-                        body={
-                            <PickerWheel
-                                id={props.id}
-                                aria-label={props.label}
-                                options={props.options}
-                                value={draft}
-                                onChange={setDraft}
-                                onPick={(picked) => {
-                                    if (picked !== value) onChange(picked)
-                                    closeDropdown()
-                                }}
-                                visibleCount={props.visibleCount}
-                                itemHeight={props.itemHeight}
-                                className={styles.wheel}
-                            />
-                        }
-                    />
+                    >
+                        <PickerWheel
+                            id={props.id}
+                            aria-label={props.label}
+                            options={props.options}
+                            value={draft}
+                            onChange={setDraft}
+                            onPick={(picked) => {
+                                if (picked !== value) onChange(picked)
+                                closeDropdown()
+                            }}
+                            visibleCount={props.visibleCount}
+                            itemHeight={props.itemHeight}
+                            className={styles.wheel}
+                        />
+                    </DropdownMenu>
                 )}
             />
         </FormField>

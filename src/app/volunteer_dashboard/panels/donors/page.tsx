@@ -2,11 +2,6 @@
 
 import { donorDetailLists } from './donorDetails'
 import styles from './page.module.css'
-import { FilterSubmenu } from '@/app/volunteer_dashboard/layout/FilterSubmenu'
-import {
-    FilterTags,
-    type FilterTag,
-} from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/useFundraisingChartData'
 import {
@@ -15,8 +10,11 @@ import {
 } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import type { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
 import {
-    DropdownOverlay,
-    DropdownOverlayButton,
+    DropdownMenu,
+    DropdownMenuEmpty,
+    DropdownMenuItem,
+    DropdownMenuList,
+    DropdownMenuOptions,
     ListContext,
 } from '@/components/common'
 import { FormState, Form } from '@/components/common/forms'
@@ -27,6 +25,7 @@ import {
     SidebarListFilters,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
+import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds, stateOptions } from '@/models'
 import { cn, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
@@ -70,99 +69,72 @@ function emptyFilterMenu(
     label: string,
     message: string,
     align: 'start' | 'auto' = 'start'
-): FilterTag['dropdownOverlay'] {
-    return function EmptyFilterMenu({
-        closeDropdown,
-    }: {
-        closeDropdown: () => void
-    }) {
-        return (
-            <DropdownOverlay
-                label={label}
-                onClose={closeDropdown}
-                narrowLayoutMode="trigger"
-                align={align}
-                body={
-                    <div className={styles.filterMenu}>
-                        <p className={styles.emptyFilterMenu}>{message}</p>
-                    </div>
-                }
-            />
-        )
-    }
+) {
+    return (
+        <DropdownMenu label={label} narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuList>
+                <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
+            </DropdownMenuList>
+        </DropdownMenu>
+    )
 }
 
-const MY_LISTS_TAG: FilterTag = {
+const MY_LISTS_TAG: FilterTagConfig = {
     key: 'members',
     label: 'My Lists',
     icon: <FaUserTag />,
     color: '#5997E0',
     width: '11.65rem',
-    activeRedirect: 'all',
-    scrollLeft: 'members',
-    scrollRight: 'all',
-    dropdownOverlay: emptyFilterMenu('My Lists', 'No saved lists yet'),
+    menu: emptyFilterMenu('My Lists', 'No saved lists yet'),
 }
 
-const DONORS_TAG: FilterTag = {
+const DONORS_TAG: FilterTagConfig = {
     key: 'donors',
     label: 'Donors',
     icon: <FaDollarSign />,
     color: '#7674B3',
     width: '11.65rem',
-    activeRedirect: 'all',
-    scrollLeft: 'members',
-    scrollRight: 'all',
-    dropdownOverlay: emptyFilterMenu('Donors', 'No donor filters yet'),
+    menu: emptyFilterMenu('Donors', 'No donor filters yet'),
 }
 
 function contributionFormTag(
     forms: string[],
     selected: string | undefined,
     onSelect: (form?: string) => void
-): FilterTag {
+): FilterTagConfig {
     return {
         key: 'form',
         label: selected ?? 'Contribution Form',
         icon: <FaFileInvoiceDollar />,
         color: '#62A46C',
         width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'members',
-        scrollRight: 'all',
-        dropdownOverlay: ({ closeDropdown }) => (
-            <DropdownOverlay
+        menu: (
+            <DropdownMenu
                 label="Contribution Form"
                 style={{ maxWidth: '14rem' }}
-                onClose={closeDropdown}
                 narrowLayoutMode="trigger"
                 align="start"
-                body={
-                    <div className={cn(styles.filterMenu, styles.formMenu)}>
-                        <DropdownOverlayButton
-                            checked={selected === undefined}
-                            onClick={() => {
-                                onSelect(undefined)
-                                closeDropdown()
-                            }}
+            >
+                <DropdownMenuList className={styles.formMenu}>
+                    <DropdownMenuItem
+                        checked={selected === undefined}
+                        onSelect={() => onSelect(undefined)}
+                    >
+                        All
+                    </DropdownMenuItem>
+                    {forms.map((form) => (
+                        <DropdownMenuItem
+                            key={form}
+                            checked={selected === form}
+                            onSelect={() =>
+                                onSelect(selected === form ? undefined : form)
+                            }
                         >
-                            All
-                        </DropdownOverlayButton>
-                        {forms.map((form) => (
-                            <DropdownOverlayButton
-                                key={form}
-                                checked={selected === form}
-                                onCheckedChange={(checked) => {
-                                    onSelect(checked ? form : undefined)
-                                    closeDropdown()
-                                }}
-                            >
-                                {form}
-                            </DropdownOverlayButton>
-                        ))}
-                    </div>
-                }
-            />
+                            {form}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuList>
+            </DropdownMenu>
         ),
     }
 }
@@ -260,7 +232,7 @@ export default function Page() {
         donorFilters.form ? [donorFilters.form] : []
     )
 
-    const filterTags: FilterTag[] = [
+    const filterTags: FilterTagConfig[] = [
         MY_LISTS_TAG,
         contributionFormTag(formOptions, donorFilters.form, (form) =>
             setDonorFilters((current) => ({ ...current, form }))
@@ -272,99 +244,73 @@ export default function Page() {
             icon: <FaAddressCard />,
             color: '#C65882',
             width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
+            menu: (
+                <DropdownMenu
                     label="Membership"
-                    onClose={closeDropdown}
                     narrowLayoutMode="trigger"
                     align="start"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <DropdownOverlayButton
-                                checked={Object.values(membershipFilters).every(
-                                    (value) => value === undefined
-                                )}
-                                onClick={() => {
-                                    setMembershipFilters({})
-                                    closeDropdown()
-                                }}
-                            >
-                                All
-                            </DropdownOverlayButton>
-                            <FilterSubmenu
-                                label="Tier"
-                                icon={<FaLayerGroup />}
-                                active={membershipFilters.tier !== undefined}
-                                options={MEMBERSHIP_TIER_OPTIONS}
-                                optionKey={(tier) => tier.value}
-                                optionLabel={(tier) => tier.label}
-                                isSelected={(tier) =>
-                                    membershipFilters.tier === tier.value
-                                }
-                                onSelect={(tier) =>
-                                    setMembershipFilter({
-                                        tier: tier?.value,
-                                        eligible: undefined,
-                                    })
-                                }
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Eligibility"
-                                icon={<FaUserClock />}
-                                active={
-                                    membershipFilters.eligible !== undefined
-                                }
-                                options={LAPSED_ELIGIBILITY_OPTIONS}
-                                optionKey={(option) => String(option.value)}
-                                optionLabel={(option) => option.label}
-                                isSelected={(option) =>
-                                    membershipFilters.eligible === option.value
-                                }
-                                onSelect={(option) =>
-                                    setMembershipFilter({
-                                        tier: undefined,
-                                        eligible: option?.value,
-                                    })
-                                }
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Status"
-                                icon={<FaCircleCheck />}
-                                active={membershipFilters.status !== undefined}
-                                options={MEMBERSHIP_STATUS_OPTIONS}
-                                optionKey={(option) => option}
-                                optionLabel={(option) => option}
-                                isSelected={(option) =>
-                                    membershipFilters.status === option
-                                }
-                                onSelect={(status) =>
-                                    setMembershipFilter({ status })
-                                }
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Benefits"
-                                icon={<FaGift />}
-                                active={membershipFilters.benefit !== undefined}
-                                options={MEMBERSHIP_BENEFIT_OPTIONS}
-                                optionKey={(option) => option}
-                                optionLabel={(option) => option}
-                                isSelected={(option) =>
-                                    membershipFilters.benefit === option
-                                }
-                                onSelect={(benefit) =>
-                                    setMembershipFilter({ benefit })
-                                }
-                                closeDropdown={closeDropdown}
-                            />
-                        </div>
-                    }
-                />
+                >
+                    <DropdownMenuList>
+                        <DropdownMenuItem
+                            checked={Object.values(membershipFilters).every(
+                                (value) => value === undefined
+                            )}
+                            onSelect={() => setMembershipFilters({})}
+                        >
+                            All
+                        </DropdownMenuItem>
+                        <DropdownMenuOptions
+                            label="Tier"
+                            icon={<FaLayerGroup />}
+                            options={MEMBERSHIP_TIER_OPTIONS}
+                            value={membershipFilters.tier}
+                            getKey={(tier) => tier.value}
+                            getLabel={(tier) => tier.label}
+                            onChange={(tier) =>
+                                setMembershipFilter({
+                                    tier: tier?.value,
+                                    eligible: undefined,
+                                })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Eligibility"
+                            icon={<FaUserClock />}
+                            options={LAPSED_ELIGIBILITY_OPTIONS}
+                            value={membershipFilters.eligible?.toString()}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) =>
+                                setMembershipFilter({
+                                    tier: undefined,
+                                    eligible: option?.value,
+                                })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Status"
+                            icon={<FaCircleCheck />}
+                            options={MEMBERSHIP_STATUS_OPTIONS}
+                            value={membershipFilters.status}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={(status) =>
+                                setMembershipFilter({ status })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Benefits"
+                            icon={<FaGift />}
+                            options={MEMBERSHIP_BENEFIT_OPTIONS}
+                            value={membershipFilters.benefit}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={(benefit) =>
+                                setMembershipFilter({ benefit })
+                            }
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
             ),
         },
         {
@@ -374,45 +320,33 @@ export default function Page() {
             color: '#3A3A3C',
             width: '8.4rem',
             truncate: false,
-            activeRedirect: 'members',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Filter by"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    body={
-                        <div className={styles.filterMenu}>
-                            {DONOR_FILTER_SUBMENUS.map((submenu) => (
-                                <FilterSubmenu
-                                    key={submenu.key}
-                                    label={submenu.label}
-                                    icon={submenu.icon}
-                                    active={donorFilters[submenu.key] != null}
-                                    options={
-                                        submenu.key === 'form'
-                                            ? formOptions
-                                            : submenu.options
-                                    }
-                                    emptyMessage="No forms available"
-                                    optionKey={(option) => option}
-                                    optionLabel={(option) => option}
-                                    isSelected={(option) =>
-                                        donorFilters[submenu.key] === option
-                                    }
-                                    onSelect={(option) =>
-                                        setDonorFilters((current) => ({
-                                            ...current,
-                                            [submenu.key]: option,
-                                        }))
-                                    }
-                                    closeDropdown={closeDropdown}
-                                />
-                            ))}
-                        </div>
-                    }
-                />
+            menu: (
+                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                    <DropdownMenuList>
+                        {DONOR_FILTER_SUBMENUS.map((submenu) => (
+                            <DropdownMenuOptions
+                                key={submenu.key}
+                                label={submenu.label}
+                                icon={submenu.icon}
+                                options={
+                                    submenu.key === 'form'
+                                        ? formOptions
+                                        : submenu.options
+                                }
+                                emptyMessage="No forms available"
+                                value={donorFilters[submenu.key]}
+                                getKey={(option) => option}
+                                getLabel={(option) => option}
+                                onChange={(option) =>
+                                    setDonorFilters((current) => ({
+                                        ...current,
+                                        [submenu.key]: option,
+                                    }))
+                                }
+                            />
+                        ))}
+                    </DropdownMenuList>
+                </DropdownMenu>
             ),
         },
     ]
@@ -496,40 +430,33 @@ export default function Page() {
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: filterTags,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <IoEllipsisVertical size={20} />,
                     menu: () => <SidebarListFilters {...sidebarFilters} />,
                 }}
                 sidebarBody={
-                    <div
-                        className={styles.sidebarContent}
-                        data-dropdown-boundary
-                    >
-                        <div className={styles.filterTagsWrapper}>
-                            <FilterTags
-                                tags={filterTags}
-                                activeTag={activeFilterTag}
-                                onChange={setActiveFilterTag}
-                            />
-                        </div>
-                        <SidebarBody<ActBlueDonor>
-                            items={donors}
-                            isLoading={searchQuery.isPending}
-                            error={searchQuery.error}
-                            selectedKey={selectedEmail}
-                            renderItem={(donor) => ({
-                                key: donor.email,
-                                label: makeTitle(donor),
-                                href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
-                                onClick: (event) => {
-                                    event.preventDefault()
-                                    handleSelectItem(donor)
-                                    setSidebarMobileVisible(false)
-                                },
-                            })}
-                        />
-                    </div>
+                    <SidebarBody<ActBlueDonor>
+                        items={donors}
+                        isLoading={searchQuery.isPending}
+                        error={searchQuery.error}
+                        selectedKey={selectedEmail}
+                        renderItem={(donor) => ({
+                            key: donor.email,
+                            label: makeTitle(donor),
+                            href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                handleSelectItem(donor)
+                                setSidebarMobileVisible(false)
+                            },
+                        })}
+                    />
                 }
             >
                 <div className={styles.detailPane}>

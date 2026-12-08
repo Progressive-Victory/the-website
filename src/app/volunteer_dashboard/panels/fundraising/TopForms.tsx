@@ -1,8 +1,8 @@
-import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { formatCurrency } from './fundraising.helpers'
 import styles from './page.module.css'
 import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
 import {
+    getDateRangeMenuProps,
     useFundraisingDateRange,
     type FundraisingDateRange,
 } from './useFundraisingDateRange'
@@ -11,6 +11,10 @@ import {
     ActivityCardListBody,
     ActivityCardRowTitle,
 } from '@/components/common/activity_card'
+import {
+    DropdownButton,
+    DropdownMenuDateRange,
+} from '@/components/common/dropdown'
 import { ListRowLabel } from '@/components/common/list'
 import rowStyles from '@/components/common/list/ListRow.module.css'
 import { useActblueQueries } from '@/queries'
@@ -56,7 +60,8 @@ export function TopForms({
     const actblueQueries = useActblueQueries()
     const dateRange = useFundraisingDateRange()
     const [matchPanel, setMatchPanel] = useState(true)
-    const { startDate, endDate } = matchPanel ? panelRange : dateRange
+    const shownRange = matchPanel ? panelRange : dateRange
+    const { startDate, endDate } = shownRange
 
     const formsQuery = useQuery({
         queryKey: [
@@ -84,16 +89,20 @@ export function TopForms({
             icon={FaFileInvoiceDollar}
             footer={{ variant: 'viewAll', label: 'View all forms' }}
             headerRight={
-                <FundraisingDateRangeDropdown
-                    dateRange={dateRange}
-                    allTimeFirst={allTimeFirst}
+                <DropdownButton
+                    type="button"
+                    label={shownRange.selectedRangeLabel}
                     leadingIcon={<FiCalendar size={14} />}
-                    fitToViewport={false}
-                    match={{
-                        source: panelRange,
-                        active: matchPanel,
-                        onChange: setMatchPanel,
-                    }}
+                    menu={
+                        <DropdownMenuDateRange
+                            {...getDateRangeMenuProps(shownRange, allTimeFirst)}
+                            allowUnchanged={matchPanel}
+                            onApply={(next) => {
+                                dateRange.applyRange(next)
+                                setMatchPanel(false)
+                            }}
+                        />
+                    }
                 />
             }
         >

@@ -1,13 +1,11 @@
 'use client'
 
 import styles from './page.module.css'
-import {
-    FilterTags,
-    type FilterTag,
-} from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import {
-    DropdownOverlay,
+    DropdownMenu,
+    DropdownMenuEmpty,
+    DropdownMenuList,
     List,
     ListBreak,
     ListRow,
@@ -24,6 +22,7 @@ import {
     SidebarListFilters,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
+import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds } from '@/models'
 import { dateService } from '@/services'
 import { cn, parseErrorMessage } from '@/util'
@@ -60,39 +59,24 @@ function emptyFilterMenu(
     label: string,
     message: string,
     align: 'start' | 'auto' = 'start'
-): FilterTag['dropdownOverlay'] {
-    return function EmptyFilterMenu({
-        closeDropdown,
-    }: {
-        closeDropdown: () => void
-    }) {
-        return (
-            <DropdownOverlay
-                label={label}
-                onClose={closeDropdown}
-                narrowLayoutMode="trigger"
-                align={align}
-                body={
-                    <div className={styles.filterMenu}>
-                        <p className={styles.emptyFilterMenu}>{message}</p>
-                    </div>
-                }
-            />
-        )
-    }
+) {
+    return (
+        <DropdownMenu label={label} narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuList>
+                <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
+            </DropdownMenuList>
+        </DropdownMenu>
+    )
 }
 
-const CONTRIBUTION_FILTER_TAGS: FilterTag[] = [
+const CONTRIBUTION_FILTER_TAGS: FilterTagConfig[] = [
     {
         key: 'members',
         label: 'My Lists',
         icon: <FaUserTag />,
         color: '#5997E0',
         width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'members',
-        scrollRight: 'all',
-        dropdownOverlay: emptyFilterMenu('My Lists', 'No saved lists yet'),
+        menu: emptyFilterMenu('My Lists', 'No saved lists yet'),
     },
     {
         key: 'server',
@@ -100,9 +84,6 @@ const CONTRIBUTION_FILTER_TAGS: FilterTag[] = [
         icon: <FaUserCheck />,
         color: '#62A46C',
         width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'members',
-        scrollRight: 'all',
     },
     {
         key: 'donors',
@@ -110,10 +91,7 @@ const CONTRIBUTION_FILTER_TAGS: FilterTag[] = [
         icon: <FaDollarSign />,
         color: '#7674B3',
         width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'members',
-        scrollRight: 'all',
-        dropdownOverlay: emptyFilterMenu('Donors', 'No donor filters yet'),
+        menu: emptyFilterMenu('Donors', 'No donor filters yet'),
     },
     {
         key: 'dues',
@@ -121,13 +99,7 @@ const CONTRIBUTION_FILTER_TAGS: FilterTag[] = [
         icon: <FaAddressCard />,
         color: '#C65882',
         width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'members',
-        scrollRight: 'all',
-        dropdownOverlay: emptyFilterMenu(
-            'Membership',
-            'No membership filters yet'
-        ),
+        menu: emptyFilterMenu('Membership', 'No membership filters yet'),
     },
     {
         key: 'all',
@@ -135,10 +107,7 @@ const CONTRIBUTION_FILTER_TAGS: FilterTag[] = [
         icon: <FaMoneyBills />,
         color: '#3A3A3C',
         width: '11.65rem',
-        activeRedirect: 'members',
-        scrollLeft: 'members',
-        scrollRight: 'all',
-        dropdownOverlay: emptyFilterMenu('Filter by', 'No filters yet', 'auto'),
+        menu: emptyFilterMenu('Filter by', 'No filters yet', 'auto'),
     },
 ]
 
@@ -313,48 +282,42 @@ export default function Page() {
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: CONTRIBUTION_FILTER_TAGS,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <IoEllipsisVertical size={20} />,
                     menu: () => <SidebarListFilters {...sidebarFilters} />,
                 }}
                 sidebarBody={
-                    <>
-                        <div className={styles.filterTagsWrapper}>
-                            <FilterTags
-                                tags={CONTRIBUTION_FILTER_TAGS}
-                                activeTag={activeFilterTag}
-                                onChange={setActiveFilterTag}
-                            />
-                        </div>
-                        <SidebarBody<ActBlueDonationPacket>
-                            items={contributions}
-                            isLoading={searchQuery.isPending}
-                            error={searchQuery.error}
-                            selectedKey={selectedLineitemId}
-                            renderItem={(contribution) => ({
-                                key: contribution.lineitemId,
-                                label: makeTitle(contribution),
-                                subtitle: formatDate(contribution.paidAt),
-                                tagLabel: !contribution.isRecurring
-                                    ? 'One-Time'
-                                    : contribution.sequence === 0
-                                      ? 'New Recurring'
-                                      : 'Recurring',
-                                tagClassName: contribution.isRecurring
-                                    ? tagStyles.tagLabelGreen
-                                    : undefined,
-                                href: `/volunteer_dashboard/panels/contributions?lineitemId=${contribution.lineitemId}`,
-                                onClick: (event) => {
-                                    event.preventDefault()
-                                    setSelectedLineitemId(
-                                        contribution.lineitemId
-                                    )
-                                    setSidebarMobileVisible(false)
-                                },
-                            })}
-                        />
-                    </>
+                    <SidebarBody<ActBlueDonationPacket>
+                        items={contributions}
+                        isLoading={searchQuery.isPending}
+                        error={searchQuery.error}
+                        selectedKey={selectedLineitemId}
+                        renderItem={(contribution) => ({
+                            key: contribution.lineitemId,
+                            label: makeTitle(contribution),
+                            subtitle: formatDate(contribution.paidAt),
+                            tagLabel: !contribution.isRecurring
+                                ? 'One-Time'
+                                : contribution.sequence === 0
+                                  ? 'New Recurring'
+                                  : 'Recurring',
+                            tagClassName: contribution.isRecurring
+                                ? tagStyles.tagLabelGreen
+                                : undefined,
+                            href: `/volunteer_dashboard/panels/contributions?lineitemId=${contribution.lineitemId}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                setSelectedLineitemId(contribution.lineitemId)
+                                setSidebarMobileVisible(false)
+                            },
+                        })}
+                    />
                 }
             >
                 <div className={styles.detailsPane}>

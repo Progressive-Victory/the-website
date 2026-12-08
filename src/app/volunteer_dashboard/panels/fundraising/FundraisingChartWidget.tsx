@@ -13,7 +13,7 @@ import {
     DASHBOARD_TILE_SIZES,
     DashboardTile,
     DropdownButton,
-    DropdownOverlay,
+    DropdownMenu,
     ToggleGroup,
     type DashboardTileSize,
 } from '@/components/common'
@@ -105,82 +105,120 @@ export function FundraisingChart({
     }
 
     const renderChartOptions = (closeDropdown: () => void) => (
-        <DropdownOverlay
+        <DropdownMenu
             className={styles.chartOptionsBox}
             label="Chart Options"
             onClose={() => {
                 closeDropdown()
             }}
             bodyClassName={styles.chartOptionsBody}
-            body={
+        >
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>Time scale</span>
+                <ToggleGroup<ChartGranularityMode>
+                    ariaLabel="Time scale"
+                    orientation="horizontal"
+                    value={granularityMode}
+                    options={(
+                        [
+                            'auto',
+                            'year',
+                            'quarter',
+                            'month',
+                            'week',
+                            'day',
+                            'hour',
+                        ] as ChartGranularityMode[]
+                    )
+                        .filter((mode) => validGranularityModes.includes(mode))
+                        .map((mode) => ({
+                            value: mode,
+                            label: CHART_GRANULARITY_LABELS[mode],
+                        }))}
+                    onChange={setGranularityMode}
+                />
+            </div>
+
+            {isXToDateSpanOptionRelevant && (
+                <div className={styles.chartOptionRow}>
+                    <span className={styles.chartOptionLabel}>
+                        Show{' '}
+                        {getXToDatePeriodName(committedPreset, granularityMode)}{' '}
+                        To Date
+                    </span>
+                    <ToggleGroup<boolean>
+                        ariaLabel="X-to-date span"
+                        orientation="horizontal"
+                        value={showFullXToDateSpan}
+                        options={[
+                            {
+                                value: true,
+                                label: 'Hide',
+                            },
+                            {
+                                value: false,
+                                label: 'Show',
+                            },
+                        ]}
+                        onChange={setShowFullXToDateSpan}
+                    />
+                </div>
+            )}
+
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>
+                    Contributions line
+                </span>
+                <ToggleGroup<boolean>
+                    ariaLabel="Contributions line"
+                    orientation="horizontal"
+                    value={showDonationsLine}
+                    options={[
+                        {
+                            value: true,
+                            label: 'Show',
+                        },
+                        {
+                            value: false,
+                            label: 'Hide',
+                        },
+                    ]}
+                    onChange={setShowDonationsLine}
+                />
+            </div>
+
+            {showDonationsLine && (
                 <>
                     <div className={styles.chartOptionRow}>
                         <span className={styles.chartOptionLabel}>
-                            Time scale
+                            Line style
                         </span>
-                        <ToggleGroup<ChartGranularityMode>
-                            ariaLabel="Time scale"
+                        <ToggleGroup<boolean>
+                            ariaLabel="Line style"
                             orientation="horizontal"
-                            value={granularityMode}
-                            options={(
-                                [
-                                    'auto',
-                                    'year',
-                                    'quarter',
-                                    'month',
-                                    'week',
-                                    'day',
-                                    'hour',
-                                ] as ChartGranularityMode[]
-                            )
-                                .filter((mode) =>
-                                    validGranularityModes.includes(mode)
-                                )
-                                .map((mode) => ({
-                                    value: mode,
-                                    label: CHART_GRANULARITY_LABELS[mode],
-                                }))}
-                            onChange={setGranularityMode}
+                            value={smoothLine}
+                            options={[
+                                {
+                                    value: true,
+                                    label: 'Curved',
+                                },
+                                {
+                                    value: false,
+                                    label: 'Straight',
+                                },
+                            ]}
+                            onChange={setSmoothLine}
                         />
                     </div>
 
-                    {isXToDateSpanOptionRelevant && (
-                        <div className={styles.chartOptionRow}>
-                            <span className={styles.chartOptionLabel}>
-                                Show{' '}
-                                {getXToDatePeriodName(
-                                    committedPreset,
-                                    granularityMode
-                                )}{' '}
-                                To Date
-                            </span>
-                            <ToggleGroup<boolean>
-                                ariaLabel="X-to-date span"
-                                orientation="horizontal"
-                                value={showFullXToDateSpan}
-                                options={[
-                                    {
-                                        value: true,
-                                        label: 'Hide',
-                                    },
-                                    {
-                                        value: false,
-                                        label: 'Show',
-                                    },
-                                ]}
-                                onChange={setShowFullXToDateSpan}
-                            />
-                        </div>
-                    )}
-
                     <div className={styles.chartOptionRow}>
                         <span className={styles.chartOptionLabel}>
-                            Contributions line
+                            Area fill
                         </span>
                         <ToggleGroup<boolean>
-                            ariaLabel="Contributions line"
+                            ariaLabel="Area fill"
                             orientation="horizontal"
-                            value={showDonationsLine}
+                            value={showAreaFill}
                             options={[
                                 {
                                     value: true,
@@ -191,104 +229,52 @@ export function FundraisingChart({
                                     label: 'Hide',
                                 },
                             ]}
-                            onChange={setShowDonationsLine}
-                        />
-                    </div>
-
-                    {showDonationsLine && (
-                        <>
-                            <div className={styles.chartOptionRow}>
-                                <span className={styles.chartOptionLabel}>
-                                    Line style
-                                </span>
-                                <ToggleGroup<boolean>
-                                    ariaLabel="Line style"
-                                    orientation="horizontal"
-                                    value={smoothLine}
-                                    options={[
-                                        {
-                                            value: true,
-                                            label: 'Curved',
-                                        },
-                                        {
-                                            value: false,
-                                            label: 'Straight',
-                                        },
-                                    ]}
-                                    onChange={setSmoothLine}
-                                />
-                            </div>
-
-                            <div className={styles.chartOptionRow}>
-                                <span className={styles.chartOptionLabel}>
-                                    Area fill
-                                </span>
-                                <ToggleGroup<boolean>
-                                    ariaLabel="Area fill"
-                                    orientation="horizontal"
-                                    value={showAreaFill}
-                                    options={[
-                                        {
-                                            value: true,
-                                            label: 'Show',
-                                        },
-                                        {
-                                            value: false,
-                                            label: 'Hide',
-                                        },
-                                    ]}
-                                    onChange={setShowAreaFill}
-                                />
-                            </div>
-                        </>
-                    )}
-
-                    <div className={styles.chartOptionRow}>
-                        <span className={styles.chartOptionLabel}>
-                            Drag To Zoom
-                        </span>
-                        <ToggleGroup<boolean>
-                            ariaLabel="Chart zoom"
-                            orientation="horizontal"
-                            value={zoomEnabled}
-                            options={[
-                                {
-                                    value: true,
-                                    label: 'Enabled',
-                                },
-                                {
-                                    value: false,
-                                    label: 'Disabled',
-                                },
-                            ]}
-                            onChange={setZoomEnabled}
-                        />
-                    </div>
-
-                    <div className={styles.chartOptionRow}>
-                        <span className={styles.chartOptionLabel}>
-                            Bar layout
-                        </span>
-                        <ToggleGroup<'grouped' | 'stacked'>
-                            ariaLabel="Bar layout"
-                            orientation="horizontal"
-                            value={chartBarDisplayMode}
-                            options={[
-                                {
-                                    value: 'stacked',
-                                    label: 'Stacked',
-                                },
-                                {
-                                    value: 'grouped',
-                                    label: 'Seperate',
-                                },
-                            ]}
-                            onChange={setChartBarDisplayMode}
+                            onChange={setShowAreaFill}
                         />
                     </div>
                 </>
-            }
-        />
+            )}
+
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>Drag To Zoom</span>
+                <ToggleGroup<boolean>
+                    ariaLabel="Chart zoom"
+                    orientation="horizontal"
+                    value={zoomEnabled}
+                    options={[
+                        {
+                            value: true,
+                            label: 'Enabled',
+                        },
+                        {
+                            value: false,
+                            label: 'Disabled',
+                        },
+                    ]}
+                    onChange={setZoomEnabled}
+                />
+            </div>
+
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>Bar layout</span>
+                <ToggleGroup<'grouped' | 'stacked'>
+                    ariaLabel="Bar layout"
+                    orientation="horizontal"
+                    value={chartBarDisplayMode}
+                    options={[
+                        {
+                            value: 'stacked',
+                            label: 'Stacked',
+                        },
+                        {
+                            value: 'grouped',
+                            label: 'Seperate',
+                        },
+                    ]}
+                    onChange={setChartBarDisplayMode}
+                />
+            </div>
+        </DropdownMenu>
     )
 
     return (

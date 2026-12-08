@@ -1,27 +1,31 @@
 import {
+    FUNDRAISING_DATE_PRESETS,
+    endOfDay,
+    getPickerRange,
     getPresetRange,
     getRaisedKickerLabel,
     getSelectedRangeLabel,
+    inferPresetFromRange,
     isXToDatePreset,
+    startOfDay,
     type Preset,
 } from './fundraising.helpers'
+import type {
+    DateRangeValue,
+    DropdownMenuDateRangeProps,
+} from '@/components/common/dropdown'
+import { toBrowserWallClock } from '@/util'
 import { useMemo, useState } from 'react'
 
 export type FundraisingDateRange = ReturnType<typeof useFundraisingDateRange>
 
-/**
- * The applied date range (preset or custom dates) plus the draft range being
- * edited in the date picker before it's applied.
- */
+/** The applied date range: a preset or custom dates. */
 export function useFundraisingDateRange() {
     const [startDate, setStartDate] = useState(() => getPresetRange('Today')[0])
     const [endDate, setEndDate] = useState(() => getPresetRange('Today')[1])
     const [committedPreset, setCommittedPreset] = useState<Preset | null>(
         'Today'
     )
-    const [draftPreset, setDraftPreset] = useState<Preset | null>('Today')
-    const [draftStartDate, setDraftStartDate] = useState(startDate)
-    const [draftEndDate, setDraftEndDate] = useState(endDate)
 
     const selectedRangeLabel = useMemo(
         () => getSelectedRangeLabel(committedPreset, startDate, endDate),
@@ -33,33 +37,43 @@ export function useFundraisingDateRange() {
         [committedPreset, startDate, endDate]
     )
 
-    // All Time is valid without dates: it means no date limits.
-    const hasValidDraft =
-        draftPreset === 'All Time' || Boolean(draftStartDate && draftEndDate)
-    const isDraftUnchanged =
-        draftStartDate === startDate &&
-        draftEndDate === endDate &&
-        draftPreset === committedPreset
+    const applyRange = ({ start, end, preset }: DateRangeValue<Preset>) => {
+        setStartDate(start)
+        setEndDate(end)
+        setCommittedPreset(preset)
+    }
 
     return {
         startDate,
         endDate,
         committedPreset,
-        draftPreset,
-        draftStartDate,
-        draftEndDate,
         isAllTime: !startDate && !endDate,
         selectedRangeLabel,
         raisedKickerLabel,
-        hasValidDraft,
-        isAwaitingDraftEndDate: Boolean(draftStartDate && !draftEndDate),
-        canApplyCustomRange: hasValidDraft && !isDraftUnchanged,
         isXToDateSpanOptionRelevant: isXToDatePreset(committedPreset),
-        setStartDate,
-        setEndDate,
-        setCommittedPreset,
-        setDraftPreset,
-        setDraftStartDate,
-        setDraftEndDate,
+        applyRange,
+    }
+}
+
+/** DropdownMenuDateRange props for a range, with dates in the reporting zone. */
+export function getDateRangeMenuProps(
+    range: FundraisingDateRange,
+    allTimeFirst?: Date
+): DropdownMenuDateRangeProps<Preset> {
+    return {
+        value: {
+            start: range.startDate,
+            end: range.endDate,
+            preset: range.committedPreset,
+        },
+        presets: FUNDRAISING_DATE_PRESETS,
+        onApply: range.applyRange,
+        getCalendarRange: (draft) =>
+            getPickerRange(draft.preset, draft.start, draft.end, allTimeFirst),
+        inferPreset: (start, end) =>
+            inferPresetFromRange(start, end, allTimeFirst),
+        toCalendarDate: toBrowserWallClock,
+        fromCalendarStart: startOfDay,
+        fromCalendarEnd: endOfDay,
     }
 }

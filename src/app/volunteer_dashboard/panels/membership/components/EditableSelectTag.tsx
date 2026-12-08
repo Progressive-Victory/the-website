@@ -2,7 +2,7 @@
 
 import styles from './EditableSelectTag.module.css'
 import tags from './Tags.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common'
+import { DropdownButton, DropdownMenu } from '@/components/common'
 import { cn } from '@/util'
 import { FiChevronDown } from 'react-icons/fi'
 
@@ -63,13 +63,13 @@ export const EditableSelectTag = <T extends string>({
                 dirty && styles.editSelectDirty
             )}
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
+                <DropdownMenu
                     label={menuLabel}
-                    onClose={closeDropdown}
                     className={styles.editSelectOverlay}
                     bodyClassName={styles.editSelectMenu}
                     align="start"
-                    body={choices.map((choice) => (
+                >
+                    {choices.map((choice) => (
                         <button
                             key={choice ?? 'none'}
                             type="button"
@@ -95,7 +95,7 @@ export const EditableSelectTag = <T extends string>({
                             </span>
                         </button>
                     ))}
-                />
+                </DropdownMenu>
             )}
         >
             <span className={variantClasses.label}>

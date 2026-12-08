@@ -95,35 +95,23 @@ describe('useFundraisingChartView', () => {
 })
 
 describe('useFundraisingDateRange', () => {
-    it('only allows applying a complete, changed custom range', () => {
+    it('applies a picked range and labels it', () => {
         const { result } = renderHook(() => useFundraisingDateRange())
-        expect(result.current.canApplyCustomRange).toBe(false)
+        expect(result.current.selectedRangeLabel).toBe('Today')
 
-        act(() => {
-            result.current.setDraftPreset(null)
-            result.current.setDraftStartDate(at(2026, 3, 1))
-            result.current.setDraftEndDate(null)
-        })
-        expect(result.current.isAwaitingDraftEndDate).toBe(true)
-        expect(result.current.canApplyCustomRange).toBe(false)
-
-        act(() => result.current.setDraftEndDate(endOfDay(at(2026, 3, 31))))
-        expect(result.current.canApplyCustomRange).toBe(true)
+        act(() =>
+            result.current.applyRange({
+                start: null,
+                end: null,
+                preset: 'All Time',
+            })
+        )
+        expect(result.current.isAllTime).toBe(true)
+        expect(result.current.selectedRangeLabel).toBe('All Time')
     })
 })
 
 describe('All Time', () => {
-    it('can be applied without dates, before the first donation loads', () => {
-        const { result } = renderHook(() => useFundraisingDateRange())
-
-        act(() => {
-            result.current.setDraftPreset('All Time')
-            result.current.setDraftStartDate(null)
-            result.current.setDraftEndDate(null)
-        })
-        expect(result.current.canApplyCustomRange).toBe(true)
-    })
-
     it('charts from the first donation with sizes that fit that span', () => {
         const { result } = renderChartView({
             ...yearRange,

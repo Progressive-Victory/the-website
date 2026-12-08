@@ -1,4 +1,5 @@
 import type { ChartGranularityMode } from '@/components/common/charts/timeBuckets'
+import type { DateRangePreset } from '@/components/common/dropdown'
 import {
     inReportingZone,
     REPORTING_TIME_ZONE,
@@ -152,6 +153,10 @@ export function getPresetRange(preset: Preset): [Date | null, Date | null] {
         }
     }
 }
+
+export const FUNDRAISING_DATE_PRESETS: DateRangePreset<Preset>[] = PRESETS.map(
+    (key) => ({ key, getRange: () => getPresetRange(key) })
+)
 
 export function getResolvedPresetRange(
     preset: Preset,

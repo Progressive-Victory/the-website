@@ -8,7 +8,7 @@ import {
 } from './ListContext'
 import styles from './ListRow.module.css'
 import skeleton from '@/components/common/Skeleton.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import { DropdownButton, DropdownMenu } from '@/components/common/dropdown'
 import { cn } from '@/util'
 import { useId, type ReactNode } from 'react'
 import { HiOutlineInformationCircle } from 'react-icons/hi2'
@@ -216,14 +216,11 @@ function ListRowMenuButton({
                 title={title}
                 aria-label={title}
                 menu={({ closeDropdown }) => (
-                    <DropdownOverlay
-                        onClose={closeDropdown}
-                        body={
-                            typeof details === 'function'
-                                ? details({ closeDropdown })
-                                : details
-                        }
-                    />
+                    <DropdownMenu>
+                        {typeof details === 'function'
+                            ? details({ closeDropdown })
+                            : details}
+                    </DropdownMenu>
                 )}
             >
                 <HiOutlineInformationCircle size={23} />

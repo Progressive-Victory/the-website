@@ -31,8 +31,8 @@ import styles from './page.module.css'
 import { SearchModal } from '@/app/volunteer_dashboard/layout/SearchModal'
 import {
     DropdownButton,
-    DropdownOverlay,
-    DropdownOverlayButton,
+    DropdownMenu,
+    DropdownMenuItem,
     SearchBar,
     ToggleGroup,
 } from '@/components/common'
@@ -339,59 +339,47 @@ function TableOptionsMenu({
             buttonVariant="minimal"
             label="Table Options"
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
+                <DropdownMenu
                     className={styles.tableOptionsBox}
                     label="Table Options"
-                    onClose={closeDropdown}
                     bodyClassName={styles.tableOptionsBody}
-                    body={
-                        <>
-                            <TableOptionRow
-                                config={eligibilityOptionRow}
-                                value={options.eligibility}
-                                onChange={(value) =>
-                                    setOption('eligibility', value)
-                                }
-                            />
-                            <TableOptionRow
-                                config={activityOptionRow}
-                                value={options.activity}
-                                onChange={(value) =>
-                                    setOption('activity', value)
-                                }
-                            />
-                            <TableOptionRow
-                                config={tierOptionRow}
-                                value={options.tier}
-                                onChange={(value) => setOption('tier', value)}
-                                className={styles.tableOptionRowWide}
-                            />
-                            <TableOptionRow
-                                config={matchedOptionRow}
-                                value={options.matched}
-                                onChange={(value) =>
-                                    setOption('matched', value)
-                                }
-                            />
-                            {tableOptionRows.map((config) => (
-                                <TableOptionRow
-                                    key={config.key}
-                                    config={config}
-                                    value={options[config.key]}
-                                    onChange={(value) =>
-                                        setOption(config.key, value)
-                                    }
-                                />
-                            ))}
-                        </>
-                    }
                     footerButtonLabel="Restore Defaults"
                     footerButtonClassName={styles.restoreDefaultsButton}
                     footerButtonOnClick={() => {
                         onRestoreDefaults()
                         closeDropdown()
                     }}
-                />
+                >
+                    <TableOptionRow
+                        config={eligibilityOptionRow}
+                        value={options.eligibility}
+                        onChange={(value) => setOption('eligibility', value)}
+                    />
+                    <TableOptionRow
+                        config={activityOptionRow}
+                        value={options.activity}
+                        onChange={(value) => setOption('activity', value)}
+                    />
+                    <TableOptionRow
+                        config={tierOptionRow}
+                        value={options.tier}
+                        onChange={(value) => setOption('tier', value)}
+                        className={styles.tableOptionRowWide}
+                    />
+                    <TableOptionRow
+                        config={matchedOptionRow}
+                        value={options.matched}
+                        onChange={(value) => setOption('matched', value)}
+                    />
+                    {tableOptionRows.map((config) => (
+                        <TableOptionRow
+                            key={config.key}
+                            config={config}
+                            value={options[config.key]}
+                            onChange={(value) => setOption(config.key, value)}
+                        />
+                    ))}
+                </DropdownMenu>
             )}
         />
     )
@@ -641,7 +629,7 @@ export default function Page() {
                             filterLabel="Search column"
                             filterContent={({ close }) =>
                                 membershipSearchFields.map((field) => (
-                                    <DropdownOverlayButton
+                                    <DropdownMenuItem
                                         key={field.value}
                                         selected={searchField === field.value}
                                         onClick={() => {
@@ -650,7 +638,7 @@ export default function Page() {
                                         }}
                                     >
                                         {field.label}
-                                    </DropdownOverlayButton>
+                                    </DropdownMenuItem>
                                 ))
                             }
                         />

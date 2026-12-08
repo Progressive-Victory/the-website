@@ -1,6 +1,7 @@
 import styles from './SidebarList.module.css'
 import {
-    DropdownOverlayButton,
+    DropdownMenuItem,
+    DropdownMenuList,
     SearchBar,
     type MultiSelectOption,
     type SearchBarFilterContent,
@@ -108,7 +109,7 @@ export function SidebarListFilters({
     }
 
     return (
-        <div className={styles.filterMenu}>
+        <DropdownMenuList>
             {!!searchFieldOptions?.length && (
                 <FilterSubmenu
                     label="Search"
@@ -214,7 +215,7 @@ export function SidebarListFilters({
                     />
                 )
             })}
-        </div>
+        </DropdownMenuList>
     )
 }
 
@@ -242,14 +243,14 @@ function FilterSubmenu({
     valueSet?: boolean
 }) {
     return (
-        <DropdownOverlayButton
+        <DropdownMenuItem
             icon={icon}
             selected={active}
             className={cn(valueSet && styles.filterValueSet)}
             menu={({ closeMenu }) => (
-                <div className={styles.filterMenu}>
+                <DropdownMenuList>
                     {items.map((item) => (
-                        <DropdownOverlayButton
+                        <DropdownMenuItem
                             key={item.key}
                             checked={item.checked}
                             clearable={item.clearable}
@@ -259,13 +260,13 @@ function FilterSubmenu({
                             }}
                         >
                             {item.label}
-                        </DropdownOverlayButton>
+                        </DropdownMenuItem>
                     ))}
-                </div>
+                </DropdownMenuList>
             )}
         >
             {label}
-        </DropdownOverlayButton>
+        </DropdownMenuItem>
     )
 }
 

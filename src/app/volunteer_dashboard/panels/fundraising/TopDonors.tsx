@@ -1,10 +1,10 @@
 import { ChartFormFilter } from './ChartFormFilter'
-import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { formatCurrency } from './fundraising.helpers'
 import styles from './page.module.css'
 import { isLoadingFreshData, loadErrorDetail } from './queryStatus'
 import { useChartFormOptions } from './useFundraisingChartData'
 import {
+    getDateRangeMenuProps,
     useFundraisingDateRange,
     type FundraisingDateRange,
 } from './useFundraisingDateRange'
@@ -14,6 +14,10 @@ import {
     ActivityCardListBody,
     ActivityCardRowTitle,
 } from '@/components/common/activity_card'
+import {
+    DropdownButton,
+    DropdownMenuDateRange,
+} from '@/components/common/dropdown'
 import { NavigationRow } from '@/components/common/list'
 import { useActblueQueries } from '@/queries'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -67,7 +71,8 @@ export function TopDonors({
     const actblueQueries = useActblueQueries()
     const dateRange = useFundraisingDateRange()
     const [matchPanel, setMatchPanel] = useState(true)
-    const { startDate, endDate } = matchPanel ? panelRange : dateRange
+    const shownRange = matchPanel ? panelRange : dateRange
+    const { startDate, endDate } = shownRange
     const [selectedForms, setSelectedForms] = useState<string[]>([])
     const formOptions = useChartFormOptions(startDate, endDate, selectedForms)
 
@@ -109,16 +114,23 @@ export function TopDonors({
                         selected={selectedForms}
                         onChange={setSelectedForms}
                     />
-                    <FundraisingDateRangeDropdown
-                        dateRange={dateRange}
-                        allTimeFirst={allTimeFirst}
+                    <DropdownButton
+                        type="button"
+                        label={shownRange.selectedRangeLabel}
                         leadingIcon={<FiCalendar size={14} />}
-                        fitToViewport={false}
-                        match={{
-                            source: panelRange,
-                            active: matchPanel,
-                            onChange: setMatchPanel,
-                        }}
+                        menu={
+                            <DropdownMenuDateRange
+                                {...getDateRangeMenuProps(
+                                    shownRange,
+                                    allTimeFirst
+                                )}
+                                allowUnchanged={matchPanel}
+                                onApply={(next) => {
+                                    dateRange.applyRange(next)
+                                    setMatchPanel(false)
+                                }}
+                            />
+                        }
                     />
                 </>
             }

@@ -13,7 +13,7 @@ import {
 import {
     DashboardTile,
     DropdownButton,
-    DropdownOverlay,
+    DropdownMenu,
     ToggleGroup,
     type DashboardTileSize,
 } from '@/components/common'
@@ -62,41 +62,33 @@ export function MemberMapCard({
     const [readout, setReadout] = useState<StateMapReadout | null>(null)
     const usMapQuery = useUsMap()
 
-    const renderOptions = (closeDropdown: () => void) => (
-        <DropdownOverlay
+    const optionsMenu = (
+        <DropdownMenu
             className={styles.chartOptionsBox}
             label="Map Options"
-            onClose={closeDropdown}
             bodyClassName={styles.chartOptionsBody}
-            body={
-                <>
-                    <div className={styles.chartOptionRow}>
-                        <span className={styles.chartOptionLabel}>
-                            State labels
-                        </span>
-                        <ToggleGroup<boolean>
-                            ariaLabel="State labels"
-                            orientation="horizontal"
-                            value={showLabels}
-                            options={SHOW_HIDE}
-                            onChange={setShowLabels}
-                        />
-                    </div>
-                    <div className={styles.chartOptionRow}>
-                        <span className={styles.chartOptionLabel}>
-                            Grid lines
-                        </span>
-                        <ToggleGroup<boolean>
-                            ariaLabel="Grid lines"
-                            orientation="horizontal"
-                            value={showGrid}
-                            options={SHOW_HIDE}
-                            onChange={setShowGrid}
-                        />
-                    </div>
-                </>
-            }
-        />
+        >
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>State labels</span>
+                <ToggleGroup<boolean>
+                    ariaLabel="State labels"
+                    orientation="horizontal"
+                    value={showLabels}
+                    options={SHOW_HIDE}
+                    onChange={setShowLabels}
+                />
+            </div>
+            <div className={styles.chartOptionRow}>
+                <span className={styles.chartOptionLabel}>Grid lines</span>
+                <ToggleGroup<boolean>
+                    ariaLabel="Grid lines"
+                    orientation="horizontal"
+                    value={showGrid}
+                    options={SHOW_HIDE}
+                    onChange={setShowGrid}
+                />
+            </div>
+        </DropdownMenu>
     )
 
     return (
@@ -128,9 +120,7 @@ export function MemberMapCard({
                             type="button"
                             label="Map Options"
                             buttonVariant="minimal"
-                            menu={({ closeDropdown }) =>
-                                renderOptions(closeDropdown)
-                            }
+                            menu={optionsMenu}
                         />
                     </div>
                 </div>

@@ -1,9 +1,14 @@
 import styles from './page.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
-import overlayStyles from '@/components/common/dropdown/DropdownOverlay.module.css'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuItem,
+    DropdownMenuList,
+} from '@/components/common/dropdown'
+import menuStyles from '@/components/common/dropdown/DropdownMenu.module.css'
 import { cn } from '@/util'
 import { FaPlus } from 'react-icons/fa'
-import { FiCheck, FiX } from 'react-icons/fi'
+import { FiX } from 'react-icons/fi'
 
 interface ChartFormFilterProps {
     /** Every form, in display order. */
@@ -57,11 +62,11 @@ export function ChartFormFilter({
                     )}
                     aria-label={hasSelection ? 'Add form filter' : undefined}
                     menu={({ closeDropdown }) => (
-                        <DropdownOverlay
+                        <DropdownMenu
                             className={styles.chartFormMenu}
                             header={
                                 <>
-                                    <span className={overlayStyles.title}>
+                                    <span className={menuStyles.title}>
                                         Contribution Forms
                                     </span>
                                     <span
@@ -80,9 +85,7 @@ export function ChartFormFilter({
                                         )}
                                         <button
                                             type="button"
-                                            className={
-                                                overlayStyles.closeButton
-                                            }
+                                            className={menuStyles.closeButton}
                                             onClick={closeDropdown}
                                             aria-label="Close overlay"
                                         >
@@ -92,38 +95,22 @@ export function ChartFormFilter({
                                 </>
                             }
                             onClose={closeDropdown}
-                            bodyClassName={styles.chartFormMenuBody}
-                            body={
-                                <ul className={styles.chartFormList}>
-                                    {options.map((form) => {
-                                        const checked = selected.includes(form)
-                                        return (
-                                            <li key={form}>
-                                                <button
-                                                    type="button"
-                                                    role="menuitemcheckbox"
-                                                    aria-checked={checked}
-                                                    className={cn(
-                                                        styles.chartFormOption,
-                                                        checked &&
-                                                            styles.chartFormOptionChecked
-                                                    )}
-                                                    onClick={() => toggle(form)}
-                                                >
-                                                    <span>{form}</span>
-                                                    {checked && (
-                                                        <FiCheck
-                                                            size={14}
-                                                            aria-hidden="true"
-                                                        />
-                                                    )}
-                                                </button>
-                                            </li>
-                                        )
-                                    })}
-                                </ul>
-                            }
-                        />
+                        >
+                            <DropdownMenuList className={styles.chartFormList}>
+                                {options.map((form) => (
+                                    <DropdownMenuItem
+                                        key={form}
+                                        role="menuitemcheckbox"
+                                        aria-checked={selected.includes(form)}
+                                        checked={selected.includes(form)}
+                                        keepOpen
+                                        onSelect={() => toggle(form)}
+                                    >
+                                        {form}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuList>
+                        </DropdownMenu>
                     )}
                 >
                     {!hasSelection && 'Filter By'}

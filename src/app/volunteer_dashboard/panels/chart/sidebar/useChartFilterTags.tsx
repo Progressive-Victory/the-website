@@ -1,12 +1,16 @@
-import { FilterTags, type FilterTag } from '../../../layout/FilterTags'
 import type { Position } from '../api/domain/chart.types'
-import styles from '../page.module.css'
-import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuItem,
+    DropdownMenuList,
+    DropdownMenuOptions,
+} from '@/components/common'
+import type { SidebarFilterTagsConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { stateOptions } from '@/models'
 import { DOT_SEPARATOR, parseErrorMessage } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
 import { zRole, type Role } from 'pv-contracts/data'
-import { useState, type Key, type ReactElement, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
     FaUsers,
     FaBirthdayCake,
@@ -23,60 +27,9 @@ const birthYears = Array.from(
     (_, index) => currentYear - index
 )
 
-function FilterSubmenu<T>({
-    label,
-    icon,
-    active,
-    options,
-    emptyMessage,
-    optionKey,
-    optionLabel,
-    isSelected,
-    onSelect,
-    closeDropdown,
-}: {
-    label: string
-    icon: ReactElement
-    active: boolean
-    options: T[]
-    emptyMessage?: string
-    optionKey: (option: T) => Key
-    optionLabel: (option: T) => ReactNode
-    isSelected: (option: T) => boolean
-    onSelect: (option?: T) => void
-    closeDropdown: () => void
-}) {
-    return (
-        <DropdownOverlayButton
-            icon={icon}
-            selected={active}
-            menu={({ closeMenu }) => (
-                <div className={styles.filterMenu}>
-                    {emptyMessage && !options.length && (
-                        <p className={styles.emptyFilterMenu}>{emptyMessage}</p>
-                    )}
-                    {options.map((option) => (
-                        <DropdownOverlayButton
-                            key={optionKey(option)}
-                            checked={isSelected(option)}
-                            onCheckedChange={(checked) => {
-                                onSelect(checked ? option : undefined)
-                                closeMenu()
-                                closeDropdown()
-                            }}
-                        >
-                            {optionLabel(option)}
-                        </DropdownOverlayButton>
-                    ))}
-                </div>
-            )}
-        >
-            {label}
-        </DropdownOverlayButton>
-    )
-}
-
-export function SidebarFilterTags({ positions }: { positions: Position[] }) {
+export function useChartFilterTags(
+    positions: Position[]
+): SidebarFilterTagsConfig {
     const [activeTag, setActiveTag] = useState('all')
     const [state, setState] = useState<string>()
     const [birthYear, setBirthYear] = useState<number>()
@@ -107,125 +60,100 @@ export function SidebarFilterTags({ positions }: { positions: Position[] }) {
     ) : (
         <FaUsers />
     )
-    const tagDefaults = {
-        width: '11.65rem',
-        activeRedirect: 'all',
-        scrollLeft: 'positions',
-        scrollRight: 'all',
-    }
-    const tags: FilterTag[] = [
+    const tags: SidebarFilterTagsConfig['tags'] = [
         {
-            ...tagDefaults,
             key: 'positions',
             label: 'Positions',
             icon: <FaClipboardUser />,
             color: '#5997E0',
+            width: '11.65rem',
         },
         {
-            ...tagDefaults,
             key: 'groups',
             label: 'Groups',
             icon: <FaObjectGroup />,
             color: '#62A46C',
+            width: '11.65rem',
         },
         {
-            ...tagDefaults,
             key: 'lines',
             label: 'Lines',
             icon: <FaCodeMerge />,
             color: '#7674B3',
+            width: '11.65rem',
         },
         {
-            ...tagDefaults,
             key: 'all',
             label: filterLabel,
             icon: filterIcon,
             color: '#3A3A3C',
             width: '8.4rem',
-            activeRedirect: 'positions',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Filter by"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <DropdownOverlayButton icon={<MdVerified />}>
-                                Verified
-                            </DropdownOverlayButton>
-                            <FilterSubmenu
-                                label="Age"
-                                icon={<FaBirthdayCake />}
-                                active={birthYear !== undefined}
-                                options={birthYears}
-                                optionKey={(year) => year}
-                                optionLabel={(year) => year}
-                                isSelected={(year) => birthYear === year}
-                                onSelect={(year) => {
-                                    setState(undefined)
-                                    setPosition(undefined)
-                                    setBirthYear(year)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="State"
-                                icon={<FaMapMarkerAlt />}
-                                active={state !== undefined}
-                                options={stateOptions}
-                                optionKey={(option) => option.value}
-                                optionLabel={(option) => option.label}
-                                isSelected={(option) => state === option.value}
-                                onSelect={(option) => {
-                                    setBirthYear(undefined)
-                                    setPosition(undefined)
-                                    setState(option?.value)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            <FilterSubmenu
-                                label="Position"
-                                icon={<FaSitemap />}
-                                active={position !== undefined}
-                                options={positions}
-                                emptyMessage="No positions available"
-                                optionKey={(option) => option.id}
-                                optionLabel={(option) => option.name}
-                                isSelected={(option) =>
-                                    position?.id === option.id
-                                }
-                                onSelect={(option) => {
-                                    setBirthYear(undefined)
-                                    setState(undefined)
-                                    setPosition(option)
-                                }}
-                                closeDropdown={closeDropdown}
-                            />
-                            {rolesQuery.error && (
-                                <p role="alert">
-                                    {parseErrorMessage(rolesQuery.error)}
-                                </p>
-                            )}
-                            <FilterSubmenu
-                                label="Role"
-                                icon={<FaUserShield />}
-                                active={role !== undefined}
-                                options={rolesQuery.data?.data ?? []}
-                                emptyMessage="No roles available"
-                                optionKey={(option) => option.id}
-                                optionLabel={(option) => option.name}
-                                isSelected={(option) => role?.id === option.id}
-                                onSelect={setRole}
-                                closeDropdown={closeDropdown}
-                            />
-                        </div>
-                    }
-                />
+            menu: (
+                <DropdownMenu label="Filter by" narrowLayoutMode="trigger">
+                    <DropdownMenuList>
+                        <DropdownMenuItem icon={<MdVerified />}>
+                            Verified
+                        </DropdownMenuItem>
+                        <DropdownMenuOptions
+                            label="Age"
+                            icon={<FaBirthdayCake />}
+                            options={birthYears}
+                            value={birthYear}
+                            getKey={(year) => year}
+                            getLabel={(year) => year}
+                            onChange={(year) => {
+                                setState(undefined)
+                                setPosition(undefined)
+                                setBirthYear(year)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="State"
+                            icon={<FaMapMarkerAlt />}
+                            options={stateOptions}
+                            value={state}
+                            getKey={(option) => option.value}
+                            getLabel={(option) => option.label}
+                            onChange={(option) => {
+                                setBirthYear(undefined)
+                                setPosition(undefined)
+                                setState(option?.value)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Position"
+                            icon={<FaSitemap />}
+                            options={positions}
+                            emptyMessage="No positions available"
+                            value={position?.id}
+                            getKey={(option) => option.id}
+                            getLabel={(option) => option.name}
+                            onChange={(option) => {
+                                setBirthYear(undefined)
+                                setState(undefined)
+                                setPosition(option)
+                            }}
+                        />
+                        {rolesQuery.error && (
+                            <p role="alert">
+                                {parseErrorMessage(rolesQuery.error)}
+                            </p>
+                        )}
+                        <DropdownMenuOptions
+                            label="Role"
+                            icon={<FaUserShield />}
+                            options={rolesQuery.data?.data ?? []}
+                            emptyMessage="No roles available"
+                            value={role?.id}
+                            getKey={(option) => option.id}
+                            getLabel={(option) => option.name}
+                            onChange={setRole}
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
             ),
         },
     ]
 
-    return (
-        <FilterTags tags={tags} activeTag={activeTag} onChange={setActiveTag} />
-    )
+    return { tags, activeTag, onChange: setActiveTag }
 }

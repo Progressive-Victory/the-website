@@ -4,28 +4,6 @@
     --navigation-stack-sidebar-gap: 0rem;
 }
 
-.filterTagsWrapper {
-    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
-
-    :global([data-sidebar-collapsed='true']) & {
-        display: none;
-    }
-}
-
-.filterMenu {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    min-width: 12rem;
-}
-
-.emptyFilterMenu {
-    margin: 0;
-    padding: 0.5rem 0.6rem;
-    font-size: 0.8rem;
-    color: rgba(17, 24, 39, 0.5);
-}
-
 .detailsPane {
     height: calc(100dvh - 100px);
     flex: 1;

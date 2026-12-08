@@ -1,189 +1,102 @@
 'use client'
 
-import styles from './FilterTags.module.css'
+import { FilterTag } from './FilterTag'
+import styles from './SidebarFilterTags.module.css'
 import { cn } from '@/util'
-import {
-    ReactNode,
-    useEffect,
-    useRef,
-    useLayoutEffect,
-    useState as useStateR,
-} from 'react'
-import { FiChevronDown } from 'react-icons/fi'
+import { useState, type ReactNode, type WheelEvent } from 'react'
 
-export interface FilterTag {
+/*
+ * How To Use:
+ *
+ * SidebarFilterTags is the row of pill tags at the top of a panel sidebar.
+ * Panel renders it from `sidebarList.filterTags`; it is not used directly.
+ * One tag is active at a time; the active tag expands to show its label.
+ * Each tag is a DropdownButton, so a tag with a `menu` opens it when the
+ * already-active tag is clicked again.
+ *
+ *
+ *
+ * SidebarFilterTagsConfig:
+ * - tags: The tags, in display order.
+ * - activeTag: Key of the active tag.
+ * - onChange: Called with the key of the tag to activate.
+ *
+ *
+ * FilterTagConfig:
+ * - key / label / icon / color: Identity and look of the tag.
+ * - width: Width of the tag while active.
+ * - truncate: Set false to show the whole label, using some of the padding.
+ * - menu: Optional DropdownMenu opened by clicking the active tag.
+ * - activeRedirect: Tag to switch to when the active tag has no menu and is
+ *   clicked again. Defaults to the last tag, or the first tag for the last.
+ *
+ * Scrolling over the row jumps to the first tag (left/up) or last tag
+ * (right/down).
+ *
+ *
+ *
+ * Example usage:
+ *
+ * <Panel
+ *     sidebarList={{
+ *         search: { search, onSearch },
+ *         filterTags: {
+ *             activeTag,
+ *             onChange: setActiveTag,
+ *             tags: [
+ *                 { key: 'lists', label: 'My Lists', icon: <FaUserTag />, color: '#5997E0' },
+ *                 {
+ *                     key: 'all',
+ *                     label: 'All',
+ *                     icon: <FaUsers />,
+ *                     color: '#3A3A3C',
+ *                     menu: (
+ *                         <DropdownMenu label="Filter by">
+ *                             <DropdownMenuList>...</DropdownMenuList>
+ *                         </DropdownMenu>
+ *                     ),
+ *                 },
+ *             ],
+ *         },
+ *     }}
+ * />
+ *
+ */
+
+export interface FilterTagConfig {
     key: string
     label: string
     icon: ReactNode
     color: string
     width?: string
-    /** Set false to show the whole label, letting it use some of the padding. */
     truncate?: boolean
-    /** Key of the tag to activate when this tag is clicked while already active */
-    activeRedirect: string
-    /** Key of the tag to activate when scrolling left on the container */
-    scrollLeft: string
-    /** Key of the tag to activate when scrolling right on the container */
-    scrollRight: string
-    /**
-     * Menu shown when an already-active tag is clicked again. Tags with a menu
-     * show a chevron and ignore `activeRedirect`.
-     */
-    dropdownOverlay?:
-        ReactNode | ((controls: { closeDropdown: () => void }) => ReactNode)
+    activeRedirect?: string
+    menu?: ReactNode
 }
 
-interface FilterTagsProps {
-    tags: FilterTag[]
+export interface SidebarFilterTagsConfig {
+    tags: FilterTagConfig[]
     activeTag: string
     onChange: (key: string) => void
 }
 
-function TagButton({
-    tag,
-    isActive,
-    isOpen,
+export function SidebarFilterTags({
+    tags,
+    activeTag,
     onChange,
-    onOpenChange,
-}: {
-    tag: FilterTag
-    isActive: boolean
-    isOpen: boolean
-    onChange: (key: string) => void
-    onOpenChange: (open: boolean) => void
-}) {
-    const labelRef = useRef<HTMLSpanElement>(null)
-    const wrapperRef = useRef<HTMLDivElement>(null)
-    const [labelWidth, setLabelWidth] = useStateR(0)
+}: SidebarFilterTagsConfig) {
+    const [openTag, setOpenTag] = useState<string | null>(null)
+    const firstKey = tags[0]?.key
+    const lastKey = tags.at(-1)?.key
 
-    const hasDropdown = !!tag.dropdownOverlay
-
-    useLayoutEffect(() => {
-        if (labelRef.current) {
-            setLabelWidth(labelRef.current.scrollWidth + 1)
-        }
-    }, [tag.label, isActive, setLabelWidth])
-
-    useEffect(() => {
-        if (!isOpen) return
-
-        const onDocumentMouseDown = (event: MouseEvent) => {
-            if (
-                event.target instanceof Element &&
-                event.target.closest('[data-dropdown-overlay-portal]')
-            )
-                return
-
-            if (!wrapperRef.current?.contains(event.target as Node))
-                onOpenChange(false)
-        }
-
-        const onDocumentKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onOpenChange(false)
-        }
-
-        document.addEventListener('mousedown', onDocumentMouseDown)
-        document.addEventListener('keydown', onDocumentKeyDown)
-
-        return () => {
-            document.removeEventListener('mousedown', onDocumentMouseDown)
-            document.removeEventListener('keydown', onDocumentKeyDown)
-        }
-    }, [isOpen, onOpenChange])
-
-    const handleClick = () => {
-        if (!isActive) return onChange(tag.key)
-        if (hasDropdown) return onOpenChange(!isOpen)
-        onChange(tag.activeRedirect)
-    }
-
-    const menu =
-        typeof tag.dropdownOverlay === 'function'
-            ? tag.dropdownOverlay({ closeDropdown: () => onOpenChange(false) })
-            : tag.dropdownOverlay
-
-    return (
-        <div ref={wrapperRef} className={styles.tagWrapper}>
-            <button
-                type="button"
-                className={cn(
-                    styles.tag,
-                    isActive && styles.active,
-                    hasDropdown && styles.hasDropdown
-                )}
-                style={
-                    isActive
-                        ? {
-                              background: tag.color,
-                              color: '#fff',
-                              width: tag.width,
-                          }
-                        : undefined
-                }
-                aria-haspopup={hasDropdown ? 'menu' : undefined}
-                aria-expanded={hasDropdown && isActive ? isOpen : undefined}
-                onClick={handleClick}
-            >
-                <span className={styles.icon}>{tag.icon}</span>
-                <div
-                    className={cn(
-                        styles.labelWrapper,
-                        isActive && styles.labelWrapperActive,
-                        tag.truncate === false && styles.labelWrapperFull
-                    )}
-                    style={{ width: isActive ? `${labelWidth}px` : 0 }}
-                >
-                    <span
-                        ref={labelRef}
-                        className={cn(
-                            styles.label,
-                            isActive ? styles.labelFadeIn : styles.labelFadeOut
-                        )}
-                    >
-                        {tag.label}
-                    </span>
-                </div>
-                {hasDropdown && (
-                    <div
-                        className={styles.chevronWrapper}
-                        style={{ width: isActive ? '0.75rem' : 0 }}
-                    >
-                        <FiChevronDown
-                            className={cn(
-                                styles.chevron,
-                                isOpen && styles.chevronOpen,
-                                isActive
-                                    ? styles.labelFadeIn
-                                    : styles.labelFadeOut
-                            )}
-                            size={12}
-                            aria-hidden="true"
-                        />
-                    </div>
-                )}
-            </button>
-            {isOpen && menu}
-        </div>
-    )
-}
-
-export function FilterTags({ tags, activeTag, onChange }: FilterTagsProps) {
-    const [openTag, setOpenTag] = useStateR<string | null>(null)
-    const activeTagData = tags.find((t) => t.key === activeTag)
-
-    const handleChange = (key: string) => {
+    const select = (key: string | undefined) => {
         setOpenTag(null)
-        onChange(key)
+        if (key !== undefined && key !== activeTag) onChange(key)
     }
 
-    const handleWheel = (e: React.WheelEvent) => {
-        if (!activeTagData) return
-        const direction = e.deltaX !== 0 ? e.deltaX : e.deltaY
-        if (direction > 0 && activeTagData.scrollRight) {
-            handleChange(activeTagData.scrollRight)
-        } else if (direction < 0 && activeTagData.scrollLeft) {
-            handleChange(activeTagData.scrollLeft)
-        }
+    const handleWheel = (event: WheelEvent) => {
+        const direction = event.deltaX !== 0 ? event.deltaX : event.deltaY
+        if (direction !== 0) select(direction > 0 ? lastKey : firstKey)
     }
 
     return (
@@ -195,12 +108,16 @@ export function FilterTags({ tags, activeTag, onChange }: FilterTagsProps) {
             onWheel={handleWheel}
         >
             {tags.map((tag) => (
-                <TagButton
+                <FilterTag
                     key={tag.key}
                     tag={tag}
                     isActive={activeTag === tag.key}
                     isOpen={openTag === tag.key}
-                    onChange={handleChange}
+                    redirectKey={
+                        tag.activeRedirect ??
+                        (tag.key === lastKey ? firstKey : lastKey)
+                    }
+                    onSelect={select}
                     onOpenChange={(open) => setOpenTag(open ? tag.key : null)}
                 />
             ))}

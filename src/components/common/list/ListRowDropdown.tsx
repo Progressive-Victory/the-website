@@ -1,8 +1,9 @@
 import styles from './ListRow.module.css'
 import {
     DropdownButton,
-    DropdownOverlay,
-    DropdownOverlayButton,
+    DropdownMenu,
+    DropdownMenuItem,
+    DropdownMenuList,
 } from '@/components/common/dropdown'
 
 export interface ListRowOption {
@@ -29,30 +30,25 @@ export function DropdownEditor({
         <DropdownButton
             label={selected?.label ?? placeholder}
             className={styles.dropdownTrigger}
-            menu={({ closeDropdown }) => (
-                <DropdownOverlay
+            menu={
+                <DropdownMenu
                     label={placeholder}
-                    onClose={closeDropdown}
                     narrowLayoutMode="trigger"
                     className={styles.dropdownOverlay}
-                    body={
-                        <div className={styles.dropdownOptions}>
-                            {options.map((option) => (
-                                <DropdownOverlayButton
-                                    key={option.value}
-                                    checked={option.value === value}
-                                    onClick={() => {
-                                        onValueChange?.(option.value)
-                                        closeDropdown()
-                                    }}
-                                >
-                                    {option.label}
-                                </DropdownOverlayButton>
-                            ))}
-                        </div>
-                    }
-                />
-            )}
+                >
+                    <DropdownMenuList className={styles.dropdownOptions}>
+                        {options.map((option) => (
+                            <DropdownMenuItem
+                                key={option.value}
+                                checked={option.value === value}
+                                onSelect={() => onValueChange?.(option.value)}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuList>
+                </DropdownMenu>
+            }
         />
     )
 }

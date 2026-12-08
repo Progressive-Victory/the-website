@@ -5,7 +5,6 @@ import { useEndorsementFilters } from './endorsementFilters'
 import styles from './page.module.css'
 import { DetailView } from './panel_views/DetailView'
 import { HistoryView } from './panel_views/HistoryView'
-import { FilterTags } from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { EndorsementAvatar } from '@/components/common'
 import { FormControls, FormState } from '@/components/common/forms'
@@ -384,6 +383,11 @@ export default function Page() {
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: endorsementFilterTags,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <FaRegPenToSquare size={20} />,
@@ -394,46 +398,37 @@ export default function Page() {
                     onClick: () => formControls.current?.create(),
                 }}
                 sidebarBody={
-                    <>
-                        <div className={styles.filterTagsWrapper}>
-                            <FilterTags
-                                tags={endorsementFilterTags}
-                                activeTag={activeFilterTag}
-                                onChange={setActiveFilterTag}
-                            />
-                        </div>
-                        <SidebarBody<Endorsement>
-                            items={endorsements}
-                            isLoading={endorsementsQuery.isPending}
-                            error={endorsementsQuery.error}
-                            selectedKey={selectedEndorsement?.id}
-                            renderItem={(item) => ({
-                                key: item.id,
-                                label: `${item.name}${item.incumbent ? '*' : ''}`,
-                                subtitle: getStateLabel(item.state),
-                                tagLabel: makeDateTag(item),
-                                tagClassName: styles.dateTag,
-                                subTags: makeLevelTags(item),
-                                icon: (
-                                    <EndorsementAvatar
-                                        endorsement={item}
-                                        size={40}
-                                        badgeTooltipPosition="bottom"
-                                        skeletonDelay={1000}
-                                        className={styles.listAvatar}
-                                    />
-                                ),
-                                href: `/volunteer_dashboard/panels/endorsements?endorsementId=${item.id}`,
-                                onClick: (event) => {
-                                    event.preventDefault()
-                                    const selected = handleSelectItem(item)
-                                    if (selected) {
-                                        setSidebarMobileVisible(false)
-                                    }
-                                },
-                            })}
-                        />
-                    </>
+                    <SidebarBody<Endorsement>
+                        items={endorsements}
+                        isLoading={endorsementsQuery.isPending}
+                        error={endorsementsQuery.error}
+                        selectedKey={selectedEndorsement?.id}
+                        renderItem={(item) => ({
+                            key: item.id,
+                            label: `${item.name}${item.incumbent ? '*' : ''}`,
+                            subtitle: getStateLabel(item.state),
+                            tagLabel: makeDateTag(item),
+                            tagClassName: styles.dateTag,
+                            subTags: makeLevelTags(item),
+                            icon: (
+                                <EndorsementAvatar
+                                    endorsement={item}
+                                    size={40}
+                                    badgeTooltipPosition="bottom"
+                                    skeletonDelay={1000}
+                                    className={styles.listAvatar}
+                                />
+                            ),
+                            href: `/volunteer_dashboard/panels/endorsements?endorsementId=${item.id}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                const selected = handleSelectItem(item)
+                                if (selected) {
+                                    setSidebarMobileVisible(false)
+                                }
+                            },
+                        })}
+                    />
                 }
             >
                 <div className={styles.detailsPane}>

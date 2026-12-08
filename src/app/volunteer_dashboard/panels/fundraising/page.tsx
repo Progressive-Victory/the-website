@@ -2,7 +2,6 @@
 
 import { DonorMapActivity } from './DonorMapActivity'
 import { FundraisingChartWidget } from './FundraisingChartWidget'
-import { FundraisingDateRangeDropdown } from './FundraisingDateRangeDropdown'
 import { HoverTooltip } from './HoverTooltip'
 import { LoadError } from './LoadError'
 import { RecentContributions } from './RecentContributions'
@@ -16,11 +15,14 @@ import {
 } from './fundraising.helpers'
 import styles from './page.module.css'
 import { useFundraisingDashboardController } from './useFundraisingDashboardController'
+import { getDateRangeMenuProps } from './useFundraisingDateRange'
 import {
     Dashboard,
     DashboardGrid,
     DashboardTile,
     DashboardWidget,
+    DropdownButton,
+    DropdownMenuDateRange,
     ProgressBar,
 } from '@/components/common'
 import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
@@ -152,14 +154,25 @@ export default function Page() {
                                             Date Range
                                         </label>
 
-                                        <FundraisingDateRangeDropdown
+                                        <DropdownButton
                                             id="fundraising-date-range-trigger"
+                                            type="button"
                                             className={
                                                 styles.dateRangeTriggerButton
                                             }
-                                            dateRange={controller}
-                                            allTimeFirst={allTimeFirst}
-                                            narrowLayoutMode="flow"
+                                            label={
+                                                controller.selectedRangeLabel
+                                            }
+                                            menu={
+                                                <DropdownMenuDateRange
+                                                    {...getDateRangeMenuProps(
+                                                        controller,
+                                                        allTimeFirst
+                                                    )}
+                                                    narrowLayoutMode="flow"
+                                                    fitToViewport
+                                                />
+                                            }
                                         />
                                     </div>
                                 </div>
