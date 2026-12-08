@@ -13,6 +13,7 @@ import type { IconType } from 'react-icons/lib'
 
 export type NavigationButtonType = 'default' | 'group' | 'card' | 'account'
 export type IndicatorDirection = 'up' | 'down' | 'none'
+export type LabelPillPlacement = 'label' | 'subtitle'
 
 export interface SubTagProps {
     label: string
@@ -23,6 +24,7 @@ interface LabelSectionProps {
     label: string
     subtitle?: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     isAccountButton: boolean
     className?: string
 }
@@ -31,13 +33,16 @@ function LabelSection({
     label,
     subtitle,
     labelPill,
+    labelPillPlacement = 'subtitle',
     isAccountButton,
     className,
 }: LabelSectionProps) {
     const hasSubtitle = subtitle != null && subtitle !== ''
+    const pillBesideLabel = labelPillPlacement === 'label'
     const pill = labelPill && (
         <span className={styles.labelPill}>{labelPill}</span>
     )
+    const labelText = <span className={styles.labelText}>{label}</span>
 
     return (
         <span
@@ -50,7 +55,14 @@ function LabelSection({
                 className
             )}
         >
-            <span className={styles.labelText}>{label}</span>
+            {pillBesideLabel ? (
+                <span className={styles.labelRow}>
+                    {labelText}
+                    {pill}
+                </span>
+            ) : (
+                labelText
+            )}
             {hasSubtitle ? (
                 <span className={styles.subtitleRow}>
                     <span
@@ -61,10 +73,10 @@ function LabelSection({
                     >
                         {subtitle}
                     </span>
-                    {pill}
+                    {!pillBesideLabel && pill}
                 </span>
             ) : (
-                pill
+                !pillBesideLabel && pill
             )}
         </span>
     )
@@ -73,6 +85,7 @@ function LabelSection({
 export interface NavigationButtonProps {
     label: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     ariaLabel?: string
     subtitle?: string
     tag?: TagProps
@@ -169,6 +182,7 @@ function NavigationButtonSkeleton({
 export function NavigationButton({
     label,
     labelPill,
+    labelPillPlacement,
     ariaLabel,
     subtitle,
     tag,
@@ -257,6 +271,7 @@ export function NavigationButton({
                 label={label}
                 subtitle={subtitle}
                 labelPill={labelPill}
+                labelPillPlacement={labelPillPlacement}
                 isAccountButton={isAccountButton}
                 className={classNames?.label}
             />

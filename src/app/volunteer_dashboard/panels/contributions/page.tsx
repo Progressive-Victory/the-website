@@ -304,6 +304,10 @@ export default function Page() {
                             key: contribution.lineitemId,
                             label: makeTitle(contribution),
                             subtitle: formatDate(contribution.paidAt),
+                            labelPill: contribution.isFirstDonation
+                                ? 'First-time'
+                                : undefined,
+                            labelPillPlacement: 'label',
                             tagLabel: !contribution.isRecurring
                                 ? 'One-Time'
                                 : contribution.sequence === 0

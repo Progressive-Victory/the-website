@@ -287,7 +287,7 @@
     font-weight: 600;
     padding-inline: 0.15rem;
     padding-block: 0.1rem;
-    border-radius: 9999px;
+    border-radius: var(--navigation-button-label-pill-radius, 9999px);
     white-space: nowrap;
     color: rgba(15, 23, 42, 0.72);
     background: rgba(15, 23, 42, 0.06);
@@ -301,13 +301,15 @@
     white-space: nowrap;
 }
 
+.labelRow,
 .subtitleRow {
     display: flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: var(--navigation-button-label-pill-gap, 0.3rem);
     min-width: 0;
     max-width: 100%;
 
+    & .labelText,
     & .subtitleSection,
     & .accountSubtitle {
         min-width: 0;
