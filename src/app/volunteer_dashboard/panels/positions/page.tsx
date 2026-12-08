@@ -328,7 +328,10 @@ export default function Page() {
                     <MobileSidebarBackButton
                         label="Positions"
                         sidebarMobileVisible={sidebarMobileVisible}
-                        onBack={() => setSidebarMobileVisible(true)}
+                        onBack={() => {
+                            setSidebarMobileVisible(true)
+                            setSelectedPosition(null)
+                        }}
                     />
                     <Form<Position>
                         key={selectedPosition?.id}

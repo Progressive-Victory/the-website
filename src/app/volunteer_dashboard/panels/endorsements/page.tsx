@@ -313,6 +313,8 @@ export default function Page() {
         if (formState?.mode === 'create') {
             setFormState(null)
             setSelectedEndorsement(null)
+        } else if (formState?.mode === 'edit') {
+            setFormState(null)
         }
     }
 
