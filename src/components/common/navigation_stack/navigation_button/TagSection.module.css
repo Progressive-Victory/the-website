@@ -70,6 +70,11 @@
     background: rgba(239, 68, 68, 0.12);
 }
 
+.tagLabelGray {
+    color: rgba(15, 23, 42, 0.72);
+    background: rgba(15, 23, 42, 0.06);
+}
+
 .lockTag {
     position: relative;
     color: rgba(15, 23, 42, 0.45);

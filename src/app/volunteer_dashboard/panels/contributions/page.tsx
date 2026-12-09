@@ -6,6 +6,7 @@ import {
     DropdownMenu,
     DropdownMenuHeader,
     DropdownMenuEmpty,
+    DropdownMenuItem,
     DropdownMenuList,
     List,
     ListBreak,
@@ -21,12 +22,13 @@ import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import {
     SidebarListFilters,
+    type SidebarListFieldOption,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds } from '@/models'
 import { dateService } from '@/services'
-import { cn, parseErrorMessage } from '@/util'
+import { cn, isLoadingFreshData, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
@@ -34,26 +36,34 @@ import {
     ActBlueDonationPacket,
     zActBlueDonationPacket,
 } from 'pv-contracts/data'
-import { SortDirection } from 'pv-contracts/requests'
+import {
+    type ActBlueContributionsSearchRequest,
+    SortDirection,
+} from 'pv-contracts/requests'
 import { useEffect, useState } from 'react'
 import { FaUserCheck, FaUserTag } from 'react-icons/fa'
-import { FaAddressCard, FaDollarSign, FaMoneyBills } from 'react-icons/fa6'
+import {
+    FaAddressCard,
+    FaDollarSign,
+    FaMoneyBills,
+    FaUserPlus,
+} from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
 
 const CONTRIBUTION_FIELD_OPTIONS = [
     { value: 'lineitem_id', label: 'Lineitem ID' },
     { value: 'order_number', label: 'Order Number' },
     { value: 'paid_at', label: 'Paid At' },
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
+    { value: 'first_name', label: 'First Name' },
+    { value: 'last_name', label: 'Last Name' },
     { value: 'email', label: 'Email' },
     { value: 'state', label: 'State' },
 ]
 
-const CONTRIBUTION_SORT_FIELD_OPTIONS = [
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
-    { value: 'paid_at', label: 'Paid At' },
+const CONTRIBUTION_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'paid_at', label: 'Paid At', kind: 'chronological' },
 ]
 
 function emptyFilterMenu(
@@ -102,14 +112,6 @@ const CONTRIBUTION_FILTER_TAGS: FilterTagConfig[] = [
         color: '#C65882',
         width: '11.65rem',
         menu: emptyFilterMenu('Membership', 'No membership filters yet'),
-    },
-    {
-        key: 'all',
-        label: 'All Contributions',
-        icon: <FaMoneyBills />,
-        color: '#3A3A3C',
-        width: '11.65rem',
-        menu: emptyFilterMenu('Filter by', 'No filters yet', 'auto'),
     },
 ]
 
@@ -214,7 +216,7 @@ export default function Page() {
         search,
         onSearch,
     } = usePaginatedSearch('/actblue/contributions', zActBlueDonationPacket, {
-        search: { sort: SortDirection.DESC },
+        search: { sort: SortDirection.DESC, sortField: 'paid_at' },
     })
 
     const contributionQuery = useQuery({
@@ -251,6 +253,49 @@ export default function Page() {
 
     const contributions = searchQuery.data?.data ?? []
     const resultCount = searchQuery.data?.count
+    const firstTimeOnly =
+        'isFirstDonation' in search && search.isFirstDonation === true
+
+    const setFirstTimeOnly = (isFirstDonation: boolean) => {
+        const nextSearch: ActBlueContributionsSearchRequest = {
+            ...search,
+            page: 0,
+            isFirstDonation: isFirstDonation || undefined,
+        }
+        onSearch(nextSearch)
+    }
+
+    const filterTags: FilterTagConfig[] = [
+        ...CONTRIBUTION_FILTER_TAGS,
+        {
+            key: 'all',
+            label: firstTimeOnly ? 'First-time' : 'All Donos',
+            icon: firstTimeOnly ? <FaUserPlus /> : <FaMoneyBills />,
+            color: '#3A3A3C',
+            width: '8.4rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="auto">
+                    <DropdownMenuHeader title="Filter by" />
+                    <DropdownMenuList>
+                        <DropdownMenuItem
+                            icon={<FaMoneyBills />}
+                            checked={!firstTimeOnly}
+                            onSelect={() => setFirstTimeOnly(false)}
+                        >
+                            All Donos
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            icon={<FaUserPlus />}
+                            checked={firstTimeOnly}
+                            onSelect={() => setFirstTimeOnly(true)}
+                        >
+                            First-time
+                        </DropdownMenuItem>
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+    ]
     const sidebarFilters: SidebarListFiltersProps = {
         search,
         onSearch,
@@ -279,13 +324,13 @@ export default function Page() {
                         page: search.page ?? 0,
                         pageSize: search.limit ?? 25,
                         count: resultCount,
-                        isPending: searchQuery.isPending,
+                        isPending: isLoadingFreshData(searchQuery),
                         onPageChange: (nextPage: number) =>
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
                     filterTags: {
-                        tags: CONTRIBUTION_FILTER_TAGS,
+                        tags: filterTags,
                         activeTag: activeFilterTag,
                         onChange: setActiveFilterTag,
                     },
@@ -297,13 +342,17 @@ export default function Page() {
                 sidebarBody={
                     <SidebarBody<ActBlueDonationPacket>
                         items={contributions}
-                        isLoading={searchQuery.isPending}
+                        isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
                         selectedKey={selectedLineitemId}
                         renderItem={(contribution) => ({
                             key: contribution.lineitemId,
                             label: makeTitle(contribution),
                             subtitle: formatDate(contribution.paidAt),
+                            labelPill: contribution.isFirstDonation
+                                ? 'First-time'
+                                : undefined,
+                            labelPillPlacement: 'label',
                             tagLabel: !contribution.isRecurring
                                 ? 'One-Time'
                                 : contribution.sequence === 0

@@ -3,6 +3,7 @@
 import styles from './SidebarList.module.css'
 import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
 import type {
+    LabelPillPlacement,
     NavigationButtonType,
     SubTagProps,
 } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
@@ -15,6 +16,7 @@ export interface SidebarBodyItemConfig<T> {
     label: string
     labelClassName?: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     ariaLabel?: string
     subtitle?: string
     tagLabel?: string
@@ -99,6 +101,7 @@ export function SidebarBody<T>({
                 label={config.label}
                 classNames={{ label: config.labelClassName }}
                 labelPill={config.labelPill}
+                labelPillPlacement={config.labelPillPlacement}
                 ariaLabel={config.ariaLabel}
                 subtitle={config.subtitle}
                 tag={

@@ -2,6 +2,8 @@
     --navigation-stack-sidebar-bg: #f9fafb;
     --navigation-stack-sidebar-padding: 0rem;
     --navigation-stack-sidebar-gap: 0rem;
+    --navigation-button-label-pill-radius: 0.25rem;
+    --navigation-button-label-pill-gap: 0.5rem;
 }
 
 .detailsPane {
