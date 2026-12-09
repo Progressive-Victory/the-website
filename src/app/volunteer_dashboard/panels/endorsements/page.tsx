@@ -11,7 +11,10 @@ import { FormControls, FormState } from '@/components/common/forms'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
-import { type SidebarListFiltersProps } from '@/components/common/panel/sidebar_list/SidebarList'
+import {
+    type SidebarListFieldOption,
+    type SidebarListFiltersProps,
+} from '@/components/common/panel/sidebar_list/SidebarList'
 import { TabBar, TabSpec } from '@/components/common/tab_bar/TabBar'
 import {
     ENDORSEMENT_TYPE_LABELS,
@@ -65,10 +68,18 @@ const blankEndorsement: Endorsement = {
     electionStatus: ElectionStatus.NoElection,
 }
 
-const endorsementSortFields = [
-    { value: 'name', label: 'Name' },
-    { value: 'primaryElectionDate', label: 'Primary Date' },
-    { value: 'generalElectionDate', label: 'General Date' },
+const endorsementSortFields: SidebarListFieldOption[] = [
+    { value: 'name', label: 'Name', kind: 'alphabetical' },
+    {
+        value: 'primaryElectionDate',
+        label: 'Primary Date',
+        kind: 'chronological',
+    },
+    {
+        value: 'generalElectionDate',
+        label: 'General Date',
+        kind: 'chronological',
+    },
 ]
 
 type EndorsementTabKey = 'detail' | 'history'

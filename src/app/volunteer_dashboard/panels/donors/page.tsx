@@ -19,16 +19,24 @@ import {
     ListContext,
 } from '@/components/common'
 import { FormState, Form } from '@/components/common/forms'
+import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import {
     SidebarListFilters,
+    type SidebarListFieldOption,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds, stateOptions } from '@/models'
-import { cn, isLoadingFreshData, parseErrorMessage } from '@/util'
+import {
+    cn,
+    DOT_SEPARATOR,
+    formatCurrency,
+    isLoadingFreshData,
+    parseErrorMessage,
+} from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
@@ -53,16 +61,19 @@ import {
 } from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
 
-const DONOR_FIELD_OPTIONS = [
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
+const DONOR_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'First Name' },
+    { value: 'last_name', label: 'Last Name' },
     { value: 'email', label: 'Email' },
     { value: 'state', label: 'State' },
 ]
 
-const DONOR_SORT_FIELD_OPTIONS = DONOR_FIELD_OPTIONS.filter(
-    (option) => option.value !== 'state'
-)
+const DONOR_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'email', label: 'Email', kind: 'alphabetical' },
+    { value: 'total_donated', label: 'Total Donated', kind: 'numeric' },
+]
 
 const LOADING_DONOR = {} as ActBlueDonor
 
@@ -356,7 +367,7 @@ export default function Page() {
         search,
         onSearch,
     } = usePaginatedSearch('/actblue/donors', zActBlueDonor, {
-        search: { sort: SortDirection.ASC },
+        search: { sort: SortDirection.DESC, sortField: 'total_donated' },
     })
 
     const donorQuery = useQuery({
@@ -449,6 +460,9 @@ export default function Page() {
                         renderItem={(donor) => ({
                             key: donor.email,
                             label: makeTitle(donor),
+                            subtitle: `$0.00 ${DOT_SEPARATOR} Date & Time`,
+                            tagLabel: formatCurrency(donor.totalDonated ?? 0),
+                            tagClassName: tagStyles.tagLabelGray,
                             href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
                             onClick: (event) => {
                                 event.preventDefault()

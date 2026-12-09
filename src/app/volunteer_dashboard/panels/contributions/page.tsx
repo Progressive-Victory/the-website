@@ -22,6 +22,7 @@ import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import {
     SidebarListFilters,
+    type SidebarListFieldOption,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
@@ -53,16 +54,16 @@ const CONTRIBUTION_FIELD_OPTIONS = [
     { value: 'lineitem_id', label: 'Lineitem ID' },
     { value: 'order_number', label: 'Order Number' },
     { value: 'paid_at', label: 'Paid At' },
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
+    { value: 'first_name', label: 'First Name' },
+    { value: 'last_name', label: 'Last Name' },
     { value: 'email', label: 'Email' },
     { value: 'state', label: 'State' },
 ]
 
-const CONTRIBUTION_SORT_FIELD_OPTIONS = [
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
-    { value: 'paid_at', label: 'Paid At' },
+const CONTRIBUTION_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'paid_at', label: 'Paid At', kind: 'chronological' },
 ]
 
 function emptyFilterMenu(
@@ -215,7 +216,7 @@ export default function Page() {
         search,
         onSearch,
     } = usePaginatedSearch('/actblue/contributions', zActBlueDonationPacket, {
-        search: { sort: SortDirection.DESC },
+        search: { sort: SortDirection.DESC, sortField: 'paid_at' },
     })
 
     const contributionQuery = useQuery({
