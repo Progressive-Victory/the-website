@@ -74,7 +74,7 @@ importers:
         version: 1.0.3
       pv-contracts:
         specifier: github:Progressive-Victory/the-contracts#main&path:/dist
-        version: '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/a55070a66dc0e6ef5b4bc3f1b053ed89969f29c4#path:/dist'
+        version: '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/dc02f3c26b73171c8252a352e2b1b09ee59ccf86#path:/dist'
       react:
         specifier: ^19.3.0
         version: 19.3.0
@@ -1280,9 +1280,9 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/a55070a66dc0e6ef5b4bc3f1b053ed89969f29c4#path:/dist':
-    resolution: {path: /dist, tarball: https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/a55070a66dc0e6ef5b4bc3f1b053ed89969f29c4}
-    version: 11.6.2
+  '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/dc02f3c26b73171c8252a352e2b1b09ee59ccf86#path:/dist':
+    resolution: {path: /dist, tarball: https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/dc02f3c26b73171c8252a352e2b1b09ee59ccf86}
+    version: 11.7.0
 
   '@radix-ui/primitive@1.1.3':
     resolution: {integrity: sha512-JTF99U/6XIjCBo0wqkU5sK10glYe27MRRsfwoiq5zzOEZLHU3A3KCMa5X/azekYRCJ0HlwI0crAXS/5dEHTzDg==}
@@ -6275,7 +6275,7 @@ snapshots:
     dependencies:
       playwright: 1.63.0
 
-  '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/a55070a66dc0e6ef5b4bc3f1b053ed89969f29c4#path:/dist':
+  '@progressive-victory/the-contracts@https://codeload.github.com/Progressive-Victory/the-contracts/tar.gz/dc02f3c26b73171c8252a352e2b1b09ee59ccf86#path:/dist':
     dependencies:
       '@fastify/multipart': 10.1.9
       zod: 4.6.6
