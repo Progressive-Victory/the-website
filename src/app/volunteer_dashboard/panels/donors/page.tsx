@@ -34,6 +34,7 @@ import {
     cn,
     DOT_SEPARATOR,
     formatCurrency,
+    formatTimeAgo,
     isLoadingFreshData,
     parseErrorMessage,
 } from '@/util'
@@ -73,6 +74,11 @@ const DONOR_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
     { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
     { value: 'email', label: 'Email', kind: 'alphabetical' },
     { value: 'total_donated', label: 'Total Donated', kind: 'numeric' },
+    {
+        value: 'last_donation_at',
+        label: 'Last Donation',
+        kind: 'chronological',
+    },
 ]
 
 const LOADING_DONOR = {} as ActBlueDonor
@@ -460,7 +466,9 @@ export default function Page() {
                         renderItem={(donor) => ({
                             key: donor.email,
                             label: makeTitle(donor),
-                            subtitle: `$0.00 ${DOT_SEPARATOR} Date & Time`,
+                            subtitle: donor.lastDonationAt
+                                ? `${formatCurrency(donor.lastDonationAmount)} ${DOT_SEPARATOR} ${formatTimeAgo(donor.lastDonationAt)}`
+                                : 'No donations',
                             tagLabel: formatCurrency(donor.totalDonated ?? 0),
                             tagClassName: tagStyles.tagLabelGray,
                             href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
