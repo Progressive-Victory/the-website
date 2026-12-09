@@ -26,6 +26,7 @@ const contribution = (
     isPaypal: false,
     isMobile: false,
     isExpress: false,
+    isFirstDonation: false,
     recurringPeriod: 'once',
     recurringDuration: null,
     firstName: 'Sean',
@@ -73,6 +74,7 @@ describe('RecentContributions', () => {
                     firstName: 'Jomei',
                     lastName: 'Bernier',
                     amount: 25,
+                    isFirstDonation: true,
                 }),
             ],
         })
@@ -92,8 +94,10 @@ describe('RecentContributions', () => {
         expect(duncan).toHaveTextContent('New Recurring')
         expect(duncan).toHaveTextContent('Recurring for 1 month')
         expect(sean).not.toHaveTextContent('New Recurring')
+        expect(sean).not.toHaveTextContent('First-time')
 
         const jomei = screen.getByRole('link', { name: /Jomei Bernier/ })
+        expect(jomei).toHaveTextContent('Jomei BernierFirst-time')
         expect(jomei).toHaveTextContent('One-Time')
         expect(jomei).not.toHaveTextContent('Recurring')
         expect(jomei).not.toHaveTextContent('Recurring for')

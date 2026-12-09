@@ -28,6 +28,7 @@ import { PanelBanner } from '@/components/common/panel/panel_components/PanelBan
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import {
     SidebarListFilters,
+    type SidebarListFieldOption,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
@@ -38,7 +39,12 @@ import {
     usePositionQueries,
     useUnlinkDonorFromUser,
 } from '@/queries'
-import { cn, parseErrorMessage, DOT_SEPARATOR } from '@/util'
+import {
+    cn,
+    isLoadingFreshData,
+    parseErrorMessage,
+    DOT_SEPARATOR,
+} from '@/util'
 import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     keepPreviousData,
@@ -114,12 +120,16 @@ const MEMBER_FIELD_OPTIONS = [
     { value: 'discord_usernames', label: 'Discord Usernames' },
 ]
 
-const MEMBER_SORT_FIELD_OPTIONS = [
-    { value: 'email', label: 'Email' },
-    { value: 'first_name', label: 'First Name' },
-    { value: 'last_name', label: 'Last Name' },
-    { value: 'created_at_utc', label: 'Created At' },
-    { value: 'updated_at_utc', label: 'Recently Edited' },
+const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'email', label: 'Email', kind: 'alphabetical' },
+    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'created_at_utc', label: 'Created At', kind: 'chronological' },
+    {
+        value: 'updated_at_utc',
+        label: 'Recently Edited',
+        kind: 'chronological',
+    },
 ]
 
 // # TODO:Behavior is pending API support for these filters.
@@ -440,7 +450,7 @@ export default function Page() {
               count: activeMembers.users.length,
           }
         : {
-              isPending: searchQuery.isPending || searchQuery.isPlaceholderData,
+              isPending: isLoadingFreshData(searchQuery),
               error: searchQuery.error,
               count: searchQuery.data?.count,
           }

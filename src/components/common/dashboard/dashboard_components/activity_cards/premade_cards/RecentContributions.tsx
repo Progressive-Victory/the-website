@@ -4,6 +4,7 @@ import {
     ActivityCardRowAmount,
     ActivityCardRowTitle,
 } from '../content_types/ListBody'
+import styles from './RecentContributions.module.css'
 import { HoverTooltip } from '@/components/common/hover_tooltip/HoverTooltip'
 import { NavigationRow } from '@/components/common/list'
 import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
@@ -47,9 +48,14 @@ function ContributionRow({
         <NavigationRow
             href={`${CONTRIBUTIONS_HREF}?lineitemId=${contribution.lineitemId}`}
             label={
-                <ActivityCardRowTitle>
-                    {`${contribution.firstName} ${contribution.lastName}`}
-                </ActivityCardRowTitle>
+                <span className={styles.titleRow}>
+                    <ActivityCardRowTitle>
+                        {`${contribution.firstName} ${contribution.lastName}`}
+                    </ActivityCardRowTitle>
+                    {contribution.isFirstDonation && (
+                        <span className={styles.firstTimePill}>First-time</span>
+                    )}
+                </span>
             }
             sublabel={
                 <>
