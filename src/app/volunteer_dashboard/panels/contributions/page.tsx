@@ -6,6 +6,7 @@ import {
     DropdownMenu,
     DropdownMenuHeader,
     DropdownMenuEmpty,
+    DropdownMenuItem,
     DropdownMenuList,
     List,
     ListBreak,
@@ -26,7 +27,7 @@ import {
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { PermissionIds } from '@/models'
 import { dateService } from '@/services'
-import { cn, parseErrorMessage } from '@/util'
+import { cn, isLoadingFreshData, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
@@ -34,10 +35,18 @@ import {
     ActBlueDonationPacket,
     zActBlueDonationPacket,
 } from 'pv-contracts/data'
-import { SortDirection } from 'pv-contracts/requests'
+import {
+    type ActBlueContributionsSearchRequest,
+    SortDirection,
+} from 'pv-contracts/requests'
 import { useEffect, useState } from 'react'
 import { FaUserCheck, FaUserTag } from 'react-icons/fa'
-import { FaAddressCard, FaDollarSign, FaMoneyBills } from 'react-icons/fa6'
+import {
+    FaAddressCard,
+    FaDollarSign,
+    FaMoneyBills,
+    FaUserPlus,
+} from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
 
 const CONTRIBUTION_FIELD_OPTIONS = [
@@ -102,14 +111,6 @@ const CONTRIBUTION_FILTER_TAGS: FilterTagConfig[] = [
         color: '#C65882',
         width: '11.65rem',
         menu: emptyFilterMenu('Membership', 'No membership filters yet'),
-    },
-    {
-        key: 'all',
-        label: 'All Contributions',
-        icon: <FaMoneyBills />,
-        color: '#3A3A3C',
-        width: '11.65rem',
-        menu: emptyFilterMenu('Filter by', 'No filters yet', 'auto'),
     },
 ]
 
@@ -251,6 +252,49 @@ export default function Page() {
 
     const contributions = searchQuery.data?.data ?? []
     const resultCount = searchQuery.data?.count
+    const firstTimeOnly =
+        'isFirstDonation' in search && search.isFirstDonation === true
+
+    const setFirstTimeOnly = (isFirstDonation: boolean) => {
+        const nextSearch: ActBlueContributionsSearchRequest = {
+            ...search,
+            page: 0,
+            isFirstDonation: isFirstDonation || undefined,
+        }
+        onSearch(nextSearch)
+    }
+
+    const filterTags: FilterTagConfig[] = [
+        ...CONTRIBUTION_FILTER_TAGS,
+        {
+            key: 'all',
+            label: firstTimeOnly ? 'First-time' : 'All Donos',
+            icon: firstTimeOnly ? <FaUserPlus /> : <FaMoneyBills />,
+            color: '#3A3A3C',
+            width: '8.4rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="auto">
+                    <DropdownMenuHeader title="Filter by" />
+                    <DropdownMenuList>
+                        <DropdownMenuItem
+                            icon={<FaMoneyBills />}
+                            checked={!firstTimeOnly}
+                            onSelect={() => setFirstTimeOnly(false)}
+                        >
+                            All Donos
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            icon={<FaUserPlus />}
+                            checked={firstTimeOnly}
+                            onSelect={() => setFirstTimeOnly(true)}
+                        >
+                            First-time
+                        </DropdownMenuItem>
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+    ]
     const sidebarFilters: SidebarListFiltersProps = {
         search,
         onSearch,
@@ -279,13 +323,13 @@ export default function Page() {
                         page: search.page ?? 0,
                         pageSize: search.limit ?? 25,
                         count: resultCount,
-                        isPending: searchQuery.isPending,
+                        isPending: isLoadingFreshData(searchQuery),
                         onPageChange: (nextPage: number) =>
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
                     filterTags: {
-                        tags: CONTRIBUTION_FILTER_TAGS,
+                        tags: filterTags,
                         activeTag: activeFilterTag,
                         onChange: setActiveFilterTag,
                     },
@@ -297,7 +341,7 @@ export default function Page() {
                 sidebarBody={
                     <SidebarBody<ActBlueDonationPacket>
                         items={contributions}
-                        isLoading={searchQuery.isPending}
+                        isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
                         selectedKey={selectedLineitemId}
                         renderItem={(contribution) => ({

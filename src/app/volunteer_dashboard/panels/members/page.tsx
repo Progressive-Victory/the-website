@@ -38,7 +38,12 @@ import {
     usePositionQueries,
     useUnlinkDonorFromUser,
 } from '@/queries'
-import { cn, parseErrorMessage, DOT_SEPARATOR } from '@/util'
+import {
+    cn,
+    isLoadingFreshData,
+    parseErrorMessage,
+    DOT_SEPARATOR,
+} from '@/util'
 import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     keepPreviousData,
@@ -440,7 +445,7 @@ export default function Page() {
               count: activeMembers.users.length,
           }
         : {
-              isPending: searchQuery.isPending || searchQuery.isPlaceholderData,
+              isPending: isLoadingFreshData(searchQuery),
               error: searchQuery.error,
               count: searchQuery.data?.count,
           }

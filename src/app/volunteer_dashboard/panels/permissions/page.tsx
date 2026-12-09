@@ -19,7 +19,7 @@ import {
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { FetchError } from '@/models'
 import { usePositionQueries } from '@/queries'
-import { parseErrorMessage } from '@/util'
+import { isLoadingFreshData, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Permission, zPermission } from 'pv-contracts/data'
@@ -179,7 +179,7 @@ export default function Page() {
                     page: search.page ?? 0,
                     pageSize: search.limit ?? 25,
                     count: resultCount,
-                    isPending: searchQuery.isPending,
+                    isPending: isLoadingFreshData(searchQuery),
                     onPageChange: (nextPage: number) =>
                         onSearch({ ...search, page: nextPage }),
                 },
@@ -202,7 +202,7 @@ export default function Page() {
                     />
                     <SidebarBody<Permission>
                         items={permissions}
-                        isLoading={searchQuery.isPending}
+                        isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
                         selectedKey={selectedPermission?.id}
                         renderItem={(permission) => ({

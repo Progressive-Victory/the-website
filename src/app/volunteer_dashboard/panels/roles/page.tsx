@@ -18,7 +18,7 @@ import {
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { FetchError, PermissionIds } from '@/models'
-import { cn, parseErrorMessage } from '@/util'
+import { cn, isLoadingFreshData, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     keepPreviousData,
@@ -207,7 +207,7 @@ export default function Page() {
                         page: search.page ?? 0,
                         pageSize: search.limit ?? 25,
                         count: resultCount,
-                        isPending: searchQuery.isPending,
+                        isPending: isLoadingFreshData(searchQuery),
                         onPageChange: (nextPage: number) =>
                             onSearch({ ...search, page: nextPage }),
                     },
@@ -220,7 +220,7 @@ export default function Page() {
                 sidebarBody={
                     <SidebarBody<Role>
                         items={roles}
-                        isLoading={searchQuery.isPending}
+                        isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
                         selectedKey={selectedId}
                         renderItem={(role) => ({
