@@ -13,7 +13,7 @@ import {
     RecurringSummary,
     TierSegment,
 } from './membership.types'
-import { toDeliverableStatus, toPackageShipped } from '@/util'
+import { inReportingZone, toDeliverableStatus, toPackageShipped } from '@/util'
 import { ShirtSize, UserAddress } from 'pv-contracts/data'
 import {
     UpdateMembershipRequest,
@@ -39,6 +39,36 @@ export const LAPSED_ELIGIBILITY_OPTIONS = [
     { value: true, label: 'Eligible' },
     { value: false, label: 'Ineligible' },
 ]
+
+export const LINKED_FILTER_OPTIONS = [
+    { value: true, label: 'Linked' },
+    { value: false, label: 'Not Linked' },
+]
+
+export const MEMBERSHIP_SORT_FIELDS: Record<string, string> = {
+    membershipTier: 'tier',
+    eligibleForBenefits: 'is_benefit_eligible',
+    isActive: 'is_active',
+    nameConfirmed: 'name_confirmed',
+    discordConfirmed: 'discord_confirmed',
+    addressConfirmed: 'address_confirmed',
+    cardPrinted: 'card_printed',
+    labelPrinted: 'label_printed',
+    cardPacked: 'items_packaged',
+    benefitShipped: 'benefits_shipped',
+    packageShipped: 'package_shipped',
+    name: 'name',
+    discord: 'discord',
+    address: 'address',
+    beganMembership: 'member_since',
+    phone: 'phone',
+    email: 'email',
+    shirtSize: 'shirt_size',
+    membershipAmount: 'active_amount',
+    totalAmount: 'total_amount',
+    contributionsReal: 'months_paid',
+    userMatched: 'has_linked_user',
+}
 
 export const formatUserAddress = (address?: UserAddress) =>
     [
@@ -144,10 +174,18 @@ const formatDonorAddress = (
     )
 }
 
+const reportingMonthIndex = (date: Date) => {
+    const local = inReportingZone(date)
+    return local.getFullYear() * 12 + local.getMonth()
+}
+
+const reportingMonthKey = (date: Date) => {
+    const local = inReportingZone(date)
+    return `${local.getFullYear()}-${local.getMonth()}`
+}
+
 const monthSpan = (start: Date, end: Date) =>
-    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
-    (end.getUTCMonth() - start.getUTCMonth()) +
-    1
+    reportingMonthIndex(end) - reportingMonthIndex(start) + 1
 
 const buildContributionRecords = (
     donor: MembershipsResponsePacket['donor']
@@ -170,22 +208,16 @@ const buildContributionRecords = (
         )
         const mostRecentPaidAt = mostRecentLineitem?.paidAt
         const monthsWithLineitems = new Set(
-            lineitems.map(
-                (lineitem) =>
-                    `${lineitem.paidAt.getUTCFullYear()}-${lineitem.paidAt.getUTCMonth()}`
-            )
+            lineitems.map((lineitem) => reportingMonthKey(lineitem.paidAt))
         ).size
         const lineitemMonths = [
             ...new Set(
-                lineitems.map(
-                    (lineitem) =>
-                        `${lineitem.paidAt.getUTCFullYear()}-${lineitem.paidAt.getUTCMonth()}`
-                )
+                lineitems.map((lineitem) => reportingMonthKey(lineitem.paidAt))
             ),
         ]
         const lineitemCountsByMonth = lineitems.reduce<Record<string, number>>(
             (counts, lineitem) => {
-                const key = `${lineitem.paidAt.getUTCFullYear()}-${lineitem.paidAt.getUTCMonth()}`
+                const key = reportingMonthKey(lineitem.paidAt)
                 counts[key] = (counts[key] ?? 0) + 1
                 return counts
             },
@@ -197,7 +229,7 @@ const buildContributionRecords = (
                 { paidAt: string; amount: number; orderNumber: string }[]
             >
         >((byMonth, lineitem) => {
-            const key = `${lineitem.paidAt.getUTCFullYear()}-${lineitem.paidAt.getUTCMonth()}`
+            const key = reportingMonthKey(lineitem.paidAt)
             byMonth[key] = [
                 ...(byMonth[key] ?? []),
                 {
@@ -284,10 +316,6 @@ export const getEarliestLineitemDate = (records: ContributionRecord[]) =>
         undefined
     )
 
-const monthDiff = (from: Date, to: Date) =>
-    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
-    (to.getUTCMonth() - from.getUTCMonth())
-
 const tierThresholds = [
     [100, 'Inner Circle Member'],
     [20, 'Signature Member'],
@@ -348,67 +376,16 @@ export const buildAmountTimeline = (records: ContributionRecord[]) =>
         (current, amount) => current.minAmount === amount
     )
 
-export const computeRecurringSummary = (
-    records: ContributionRecord[],
-    referenceDate: Date = new Date()
-): RecurringSummary => {
-    const monthKeys = new Set<string>()
-    const amountCandidates: { date: string; amount: number }[] = []
-    let earliestLineitemDate: string | undefined
-    let lastPaidDate: string | undefined
-
-    for (const record of records) {
-        for (const key of record.lineitemMonths ?? []) monthKeys.add(key)
-
-        if (
-            record.earliestLineitemDate != null &&
-            (earliestLineitemDate == null ||
-                record.earliestLineitemDate < earliestLineitemDate)
-        ) {
-            earliestLineitemDate = record.earliestLineitemDate
-        }
-
-        if (
-            record.mostRecentLineitemDate != null &&
-            record.mostRecentLineitemAmount != null
-        ) {
-            amountCandidates.push({
-                date: record.mostRecentLineitemDate,
-                amount: record.mostRecentLineitemAmount,
-            })
-            if (
-                lastPaidDate == null ||
-                record.mostRecentLineitemDate > lastPaidDate
-            ) {
-                lastPaidDate = record.mostRecentLineitemDate
-            }
-        }
-    }
-
-    const activeAmountAsOf = (asOf: Date) => {
-        let best: number | undefined
-        for (const candidate of amountCandidates) {
-            if (monthDiff(new Date(candidate.date), asOf) > 1) continue
-            if (best == null || candidate.amount > best) best = candidate.amount
-        }
-        return best
-    }
-
-    const activeAmount =
-        activeAmountAsOf(referenceDate) ??
-        (lastPaidDate != null
-            ? activeAmountAsOf(new Date(lastPaidDate))
-            : undefined)
-
-    return {
-        monthsWithLineitems: monthKeys.size,
-        earliestLineitemDate,
-        lastPaidDate,
-        activeAmount,
-        totalAmount: records.reduce((sum, record) => sum + record.amount, 0),
-        tier: getMembershipTierForAmount(activeAmount),
-    }
-}
+const toRecurringSummary = ({
+    summary,
+}: MembershipsResponsePacket): RecurringSummary => ({
+    monthsWithLineitems: summary.monthsPaid,
+    earliestLineitemDate: summary.firstPaidAt?.toISOString(),
+    lastPaidDate: summary.lastPaidAt?.toISOString(),
+    activeAmount: summary.activeAmount ?? undefined,
+    totalAmount: summary.totalAmount,
+    tier: summary.tier ?? undefined,
+})
 
 const mapUserFields = ({ user }: MembershipsResponsePacket) => ({
     userId: user?.id,
@@ -423,7 +400,7 @@ const mapUserFields = ({ user }: MembershipsResponsePacket) => ({
     userMatched: Boolean(user),
 })
 
-const mapDonorFields = ({ donor }: MembershipsResponsePacket) => ({
+const mapDonorFields = ({ donor, summary }: MembershipsResponsePacket) => ({
     firstName: donor.firstname,
     lastName: donor.lastname,
     donorName: joinName(donor.firstname, donor.lastname),
@@ -433,10 +410,8 @@ const mapDonorFields = ({ donor }: MembershipsResponsePacket) => ({
     zip: donor.zip ?? undefined,
     country: donor.country ?? undefined,
     donorAddress: formatDonorAddress(donor),
-    beganMembership: donor.contributions?.[0]?.createdAt
-        ?.toISOString()
-        .slice(0, 10),
-    numberOfContributions: donor.contributions?.length,
+    beganMembership: summary.memberSince?.toISOString().slice(0, 10),
+    numberOfContributions: summary.contributionCount,
 })
 
 const mapContactFields = ({ donor, user }: MembershipsResponsePacket) => {
@@ -478,12 +453,6 @@ const mapConfirmationFields = ({ donor, user }: MembershipsResponsePacket) => {
     }
 }
 
-const ACTIVE_WINDOW_MS = 40 * 24 * 60 * 60 * 1000
-
-const paidWithinActiveWindow = (lastPaidDate?: string) =>
-    lastPaidDate != null &&
-    Date.now() - new Date(lastPaidDate).getTime() <= ACTIVE_WINDOW_MS
-
 export const mapPacketToMember = (
     packet: MembershipsResponsePacket,
     index: number
@@ -494,10 +463,6 @@ export const mapPacketToMember = (
     const merchStatus = membership?.membershipMerchStatus
 
     const contributionDiscord = customField?.answer.trim()
-    const contributionRecords = buildContributionRecords(donor)
-    const recurringSummary = computeRecurringSummary(
-        filterRecurringContributions(contributionRecords)
-    )
 
     return {
         packet,
@@ -509,11 +474,9 @@ export const mapPacketToMember = (
         ...mapConfirmationFields(packet),
         contributionDiscord:
             contributionDiscord === '' ? undefined : contributionDiscord,
-        contributionRecords,
-        recurringSummary,
-        isActive:
-            Boolean(membership?.duesPayingMember) &&
-            paidWithinActiveWindow(recurringSummary.lastPaidDate),
+        contributionRecords: buildContributionRecords(donor),
+        recurringSummary: toRecurringSummary(packet),
+        isActive: packet.summary.isActive,
         membershipCardStatus: cardStatus,
         membershipMerchStatus: merchStatus,
         packageShipped: toPackageShipped(cardStatus),

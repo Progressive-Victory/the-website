@@ -13,7 +13,7 @@ import {
     DropdownMenuCustom,
     DropdownMenuHeader,
 } from '@/components/common'
-import { cn } from '@/util'
+import { cn, REPORTING_TIME_ZONE } from '@/util'
 
 const tierTagClass: Record<MembershipTier, string> = {
     'Dues Paying Member': tags.tagMember,
@@ -27,6 +27,7 @@ const formatDate = (value: string) =>
         year: 'numeric',
         month: 'short',
         day: 'numeric',
+        timeZone: REPORTING_TIME_ZONE,
     })
 
 const formatAmount = (amount: number) =>

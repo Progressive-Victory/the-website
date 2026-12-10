@@ -72,12 +72,10 @@ const enabledDisabledChoices = [
 function estimatePlaceholderRows(
     hasNextPage: boolean,
     totalEntries: number | undefined,
-    loadedCount: number,
-    visibleCount: number
+    loadedCount: number
 ) {
-    if (!hasNextPage || totalEntries == null || loadedCount === 0) return 0
-    const remaining = Math.max(0, totalEntries - loadedCount)
-    return Math.max(1, Math.round((remaining * visibleCount) / loadedCount))
+    if (!hasNextPage || totalEntries == null) return 0
+    return Math.max(1, totalEntries - loadedCount)
 }
 
 function getUserDisplayName(user: UserProfile): string {
@@ -410,6 +408,9 @@ export default function Page() {
         members,
         totalEntries,
         eligibleMemberCount,
+        activeMemberCount,
+        sort,
+        setSort,
         options,
         setOption,
         resetOptions,
@@ -491,39 +492,19 @@ export default function Page() {
         [searchDraft, searchField]
     )
 
-    const visibleMembers = useMemo(
-        () =>
-            members.filter((member) => {
-                const activity = member.isActive ? 'active' : 'inactive'
-                const tier = member.recurringSummary?.tier ?? 'none'
-                const matched = member.userMatched ? 'matched' : 'unmatched'
-                return (
-                    ['both', activity].includes(options.activity) &&
-                    ['all', tier].includes(options.tier) &&
-                    ['both', matched].includes(options.matched)
-                )
-            }),
-        [members, options.activity, options.tier, options.matched]
-    )
-
     const matchCount = useMemo(
-        () => visibleMembers.filter(isSearchMatch).length,
-        [visibleMembers, isSearchMatch]
-    )
-
-    const activeMemberCount = useMemo(
-        () => members.filter((member) => member.isActive).length,
-        [members]
+        () => members.filter(isSearchMatch).length,
+        [members, isSearchMatch]
     )
 
     const searchColumnKeys = useMemo(() => {
         if (searchField !== 'all') return searchField
         const query = searchDraft.trim().toLowerCase()
-        const match = visibleMembers.find(isSearchMatch)
+        const match = members.find(isSearchMatch)
         return membershipSearchColumns.filter(
             (column) => match && matchesSearchQuery(match, query, column)
         )
-    }, [visibleMembers, isSearchMatch, searchDraft, searchField])
+    }, [members, isSearchMatch, searchDraft, searchField])
 
     const isScrollTarget = useMemo(
         () =>
@@ -605,18 +586,10 @@ export default function Page() {
                 headerRight={
                     <div className={styles.panelHeaderRight}>
                         <MembershipCounts
-                            activeCount={
-                                isPending ? undefined : activeMemberCount
-                            }
+                            activeCount={activeMemberCount}
                             eligibleCount={eligibleMemberCount}
-                            showingCount={visibleMembers.length}
-                            totalCount={
-                                options.activity === 'both' &&
-                                options.tier === 'all' &&
-                                options.matched === 'both'
-                                    ? totalEntries
-                                    : undefined
-                            }
+                            showingCount={members.length}
+                            totalCount={totalEntries}
                         />
                         <SearchBar
                             placeholder="Search..."
@@ -748,8 +721,10 @@ export default function Page() {
                             ) : (
                                 <Table
                                     columns={columns}
-                                    data={visibleMembers}
+                                    data={members}
                                     rowKey={(m) => m.id}
+                                    sort={sort}
+                                    onSortChange={setSort}
                                     loading={isPending}
                                     loadingLabel="Loading membership records"
                                     collapsedCategories={collapsedCategories}
@@ -769,8 +744,7 @@ export default function Page() {
                                     placeholderRowCount={estimatePlaceholderRows(
                                         hasNextPage,
                                         totalEntries,
-                                        members.length,
-                                        visibleMembers.length
+                                        members.length
                                     )}
                                     onPlaceholderVisible={loadMore}
                                 />

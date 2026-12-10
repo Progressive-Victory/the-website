@@ -34,6 +34,9 @@ import { MdDragIndicator } from 'react-icons/md'
  * - collapsedCategories: Keys of categories to render collapsed as dots.
  * - options: Feature toggles and their companion props. See TableOptions.
  * - footer: Rendered below the last row, inside the scroll container.
+ * - sort / onSortChange: Pass both to sort on the server. The table shows `sort`
+ *   in the headers, reports header clicks through `onSortChange`, and renders
+ *   `data` in the order given instead of sorting it with `sortValue`.
  *
  *
  * TableOptions:
@@ -152,6 +155,11 @@ export interface TableOptions {
     onEntryOrderChange?: (order: string[]) => void
 }
 
+export interface TableSort {
+    key: string
+    direction: SortDirection
+}
+
 export interface TableProps<T> {
     columns: ColumnEntry<T>[]
     data: T[]
@@ -159,6 +167,8 @@ export interface TableProps<T> {
     collapsedCategories?: string[]
     options?: TableOptions
     footer?: React.ReactNode
+    sort?: TableSort | null
+    onSortChange?: (sort: TableSort) => void
     isScrollTarget?: (row: T) => boolean
     scrollToColumnKey?: string | string[]
     scrollToRowToken?: number
@@ -517,6 +527,31 @@ function useVirtualRange(
     return range
 }
 
+function useTableSort(
+    sort: TableSort | null | undefined,
+    onSortChange: ((sort: TableSort) => void) | undefined
+) {
+    const [localSort, setLocalSort] = useState<TableSort | null>(null)
+    const serverSorted = onSortChange != null
+    const activeSort = serverSorted ? (sort ?? null) : localSort
+    const sortKey = activeSort?.key ?? null
+    const sortDir = activeSort?.direction ?? SortDirection.ASC
+
+    const handleSort = (key: string) => {
+        const next: TableSort = {
+            key,
+            direction:
+                sortKey === key && sortDir === SortDirection.ASC
+                    ? SortDirection.DESC
+                    : SortDirection.ASC,
+        }
+        if (onSortChange) onSortChange(next)
+        else setLocalSort(next)
+    }
+
+    return { serverSorted, sortKey, sortDir, handleSort }
+}
+
 export function Table<T>({
     columns,
     data,
@@ -524,6 +559,8 @@ export function Table<T>({
     collapsedCategories = NO_COLLAPSED_CATEGORIES,
     options,
     footer,
+    sort,
+    onSortChange,
     isScrollTarget,
     scrollToColumnKey,
     scrollToRowToken,
@@ -540,8 +577,10 @@ export function Table<T>({
         onEntryOrderChange,
     } = options ?? {}
 
-    const [sortKey, setSortKey] = useState<string | null>(null)
-    const [sortDir, setSortDir] = useState<SortDirection>(SortDirection.ASC)
+    const { serverSorted, sortKey, sortDir, handleSort } = useTableSort(
+        sort,
+        onSortChange
+    )
     const [openCell, setOpenCell] = useState<string | null>(null)
     const [draggingId, setDraggingId] = useState<string | null>(null)
     const [dropTarget, setDropTarget] = useState<{
@@ -590,17 +629,6 @@ export function Table<T>({
         () => new Set(collapsedCategories),
         [collapsedCategories]
     )
-
-    const handleSort = (key: string) => {
-        if (sortKey === key) {
-            setSortDir((d) =>
-                d === SortDirection.ASC ? SortDirection.DESC : SortDirection.ASC
-            )
-        } else {
-            setSortKey(key)
-            setSortDir(SortDirection.ASC)
-        }
-    }
 
     const orderedColumns = useMemo(() => {
         if (!entryOrder?.length) return columns
@@ -695,7 +723,7 @@ export function Table<T>({
 
     const sortedData = useMemo(() => {
         const col = flatColumns.find((c) => c.key === sortKey)
-        if (!col?.sortValue) return data
+        if (serverSorted || !col?.sortValue) return data
 
         const sorted = [...data].sort((a, b) => {
             const aVal = col.sortValue!(a)
@@ -713,7 +741,7 @@ export function Table<T>({
         })
 
         return sortDir === SortDirection.DESC ? sorted.reverse() : sorted
-    }, [data, flatColumns, sortKey, sortDir])
+    }, [data, flatColumns, sortKey, sortDir, serverSorted])
 
     const visibleEntries = useMemo(() => {
         const entries: VisibleEntry<T>[] = []

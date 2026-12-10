@@ -6,6 +6,7 @@ import {
     isValidAddressDraft,
     isValidPhone,
     mapPacketToMember,
+    MEMBERSHIP_SORT_FIELDS,
     discordKey,
     nameKey,
     normalizeEmail,
@@ -20,6 +21,7 @@ import {
     MembershipTier,
     PendingUpdate,
 } from './membership.types'
+import type { TableSort } from '@/components/common/table'
 import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     InfiniteData,
@@ -536,7 +538,34 @@ const eligibleCountSearch: MembershipSearchRequest = {
     isBenefitEligible: true,
 }
 
-function useMembershipsQuery(eligibility: EligibilityFilter) {
+const activeCountSearch: MembershipSearchRequest = {
+    limit: 1,
+    isMember: true,
+    isActive: true,
+}
+
+const toMembershipSearch = (
+    options: MembershipTableOptions,
+    sort: TableSort | null
+): MembershipSearchRequest => ({
+    isMember: true,
+    ...(options.eligibility !== 'both' && {
+        isBenefitEligible: options.eligibility === 'eligible',
+    }),
+    ...(options.activity !== 'both' && {
+        isActive: options.activity === 'active',
+    }),
+    ...(options.matched !== 'both' && {
+        hasLinkedUser: options.matched === 'matched',
+    }),
+    ...(options.tier !== 'all' && { tier: options.tier }),
+    ...(sort && {
+        sortField: MEMBERSHIP_SORT_FIELDS[sort.key],
+        sort: sort.direction,
+    }),
+})
+
+function useMembershipsQuery(search: MembershipSearchRequest) {
     const { ready, onGet } = useFetch()
 
     const eligibleCountQuery = usePaginatedSearch(
@@ -545,21 +574,20 @@ function useMembershipsQuery(eligibility: EligibilityFilter) {
         { search: eligibleCountSearch }
     ).query
 
+    const activeCountQuery = usePaginatedSearch(
+        '/actblue/memberships',
+        zMembershipsResponsePacket,
+        { search: activeCountSearch }
+    ).query
+
     const query = useInfiniteQuery({
-        queryKey: ['/actblue/memberships', { limit: PAGE_SIZE, eligibility }],
+        queryKey: ['/actblue/memberships', { limit: PAGE_SIZE, ...search }],
         queryFn: ({ pageParam, signal }) =>
             onGet(
                 '/actblue/memberships',
                 zPaginatedResponse(zMembershipsResponsePacket),
                 {
-                    query: {
-                        page: pageParam,
-                        limit: PAGE_SIZE,
-                        isMember: true,
-                        ...(eligibility !== 'both' && {
-                            isBenefitEligible: eligibility === 'eligible',
-                        }),
-                    },
+                    query: { ...search, page: pageParam, limit: PAGE_SIZE },
                     signal,
                 }
             ),
@@ -583,14 +611,18 @@ function useMembershipsQuery(eligibility: EligibilityFilter) {
         [query.data]
     )
 
-    const totalEntries =
-        query.data != null && !query.hasNextPage
-            ? members.length
-            : query.data?.pages[0]?.count
+    const totalEntries = query.data?.pages[0]?.count
 
     const eligibleMemberCount = eligibleCountQuery.data?.count
+    const activeMemberCount = activeCountQuery.data?.count
 
-    return { query, members, totalEntries, eligibleMemberCount }
+    return {
+        query,
+        members,
+        totalEntries,
+        eligibleMemberCount,
+        activeMemberCount,
+    }
 }
 
 export function useActiveMatchedUsers(
@@ -599,8 +631,18 @@ export function useActiveMatchedUsers(
 ) {
     const { ready, onGet } = useFetch()
 
+    const search: MembershipSearchRequest = {
+        isMember: true,
+        isActive: true,
+        hasLinkedUser: true,
+        ...(filters.tier && { tier: filters.tier }),
+        ...(filters.eligible !== undefined && {
+            isBenefitEligible: filters.eligible,
+        }),
+    }
+
     const query = useQuery({
-        queryKey: ['/actblue/memberships', { isMember: true, all: true }],
+        queryKey: ['/actblue/memberships', { all: true, ...search }],
         queryFn:
             ready && enabled
                 ? async ({ signal }: { signal: AbortSignal }) => {
@@ -609,11 +651,7 @@ export function useActiveMatchedUsers(
                               '/actblue/memberships',
                               zPaginatedResponse(zMembershipsResponsePacket),
                               {
-                                  query: {
-                                      page,
-                                      limit: PAGE_SIZE,
-                                      isMember: true,
-                                  },
+                                  query: { ...search, page, limit: PAGE_SIZE },
                                   signal,
                               }
                           )
@@ -630,30 +668,11 @@ export function useActiveMatchedUsers(
     })
 
     const users = useMemo(() => {
-        const matched = (query.data ?? [])
-            .map(mapPacketToMember)
-            .flatMap(
-                ({
-                    isActive,
-                    userMatched,
-                    packet,
-                    recurringSummary,
-                    eligibleForBenefits,
-                }) =>
-                    isActive &&
-                    userMatched &&
-                    packet.user &&
-                    [undefined, recurringSummary?.tier].includes(
-                        filters.tier
-                    ) &&
-                    [undefined, Boolean(eligibleForBenefits)].includes(
-                        filters.eligible
-                    )
-                        ? [packet.user]
-                        : []
-            )
+        const matched = (query.data ?? []).flatMap((packet) =>
+            packet.user ? [packet.user] : []
+        )
         return [...new Map(matched.map((user) => [user.id, user])).values()]
-    }, [query.data, filters.tier, filters.eligible])
+    }, [query.data])
 
     return { users, isPending: query.isPending, error: query.error }
 }
@@ -697,8 +716,18 @@ export function useMembershipPanel() {
     const { options, setOption, resetOptions } = useTableOptions()
     const [isEditing, setIsEditing] = useState(false)
     const { editController, clearEdits } = useMemberEdits()
-    const { query, members, totalEntries, eligibleMemberCount } =
-        useMembershipsQuery(options.eligibility)
+    const [sort, setSort] = useState<TableSort | null>(null)
+    const search = useMemo(
+        () => toMembershipSearch(options, sort),
+        [options, sort]
+    )
+    const {
+        query,
+        members,
+        totalEntries,
+        eligibleMemberCount,
+        activeMemberCount,
+    } = useMembershipsQuery(search)
 
     const { fetchNextPage, hasNextPage, isFetchingNextPage } = query
     const isPending: boolean = query.isPending
@@ -721,6 +750,9 @@ export function useMembershipPanel() {
         members,
         totalEntries,
         eligibleMemberCount,
+        activeMemberCount,
+        sort,
+        setSort,
         options,
         setOption,
         resetOptions,

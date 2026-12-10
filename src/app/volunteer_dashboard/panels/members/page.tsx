@@ -8,6 +8,7 @@ import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/Mobile
 import { useActiveMatchedUsers } from '@/app/volunteer_dashboard/panels/membership/hooks'
 import {
     LAPSED_ELIGIBILITY_OPTIONS,
+    LINKED_FILTER_OPTIONS,
     MEMBERSHIP_TIER_OPTIONS,
 } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
@@ -81,6 +82,7 @@ import {
     FaSitemap,
     FaUserShield,
     FaLayerGroup,
+    FaLink,
     FaUserClock,
 } from 'react-icons/fa'
 import { FaClipboardUser, FaDollarSign, FaAddressCard } from 'react-icons/fa6'
@@ -166,6 +168,7 @@ export default function Page() {
     const [selectedBirthYear, setSelectedBirthYear] = useState<number>()
     const [selectedPosition, setSelectedPosition] = useState<Position>()
     const [selectedRole, setSelectedRole] = useState<Role>()
+    const [selectedLinkedDonors, setSelectedLinkedDonors] = useState<boolean>()
 
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
 
@@ -213,6 +216,18 @@ export default function Page() {
         onSearch({ ...rest, page: 0, ...roleFilter })
     }
 
+    const handleLinkedDonorsFilterChange = (hasLinkedDonors?: boolean) => {
+        setSelectedLinkedDonors(hasLinkedDonors)
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(([key]) => key !== 'hasLinkedDonors')
+        )
+        onSearch({
+            ...rest,
+            page: 0,
+            ...(hasLinkedDonors !== undefined && { hasLinkedDonors }),
+        })
+    }
+
     const getFilterLabel = () => {
         const selectedStateLabel = stateOptions.find(
             (state) => state.value === selectedState
@@ -223,6 +238,9 @@ export default function Page() {
                 selectedBirthYear,
                 selectedPosition?.name,
                 selectedRole?.name,
+                LINKED_FILTER_OPTIONS.find(
+                    (option) => option.value === selectedLinkedDonors
+                )?.label,
             ]
                 .filter(Boolean)
                 .join(` ${DOT_SEPARATOR} `) || 'All Users'
@@ -412,6 +430,17 @@ export default function Page() {
                             getLabel={(role) => role.name}
                             onChange={handleRoleFilterChange}
                         />
+                        <DropdownMenuOptions
+                            label="Donor Linked"
+                            icon={<FaLink />}
+                            options={LINKED_FILTER_OPTIONS}
+                            value={selectedLinkedDonors?.toString()}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) =>
+                                handleLinkedDonorsFilterChange(option?.value)
+                            }
+                        />
                     </DropdownMenuList>
                 </DropdownMenu>
             ),
@@ -426,14 +455,16 @@ export default function Page() {
                 ([k]) =>
                     ![
                         'isMember',
-                        'isDonor',
+                        'hasLinkedDonors',
                         'isDuesPaying',
                         'isServerMember',
                     ].includes(k)
             )
         )
         const tagFilters: Record<string, (string | number | boolean)[]> = {}
-        tagFilters.isDonor = [key === 'donors']
+        const hasLinkedDonors = key === 'donors' ? true : selectedLinkedDonors
+        if (hasLinkedDonors !== undefined)
+            tagFilters.hasLinkedDonors = [hasLinkedDonors]
         tagFilters.isDuesPaying = [key === 'dues']
         onSearch({ ...rest, page: 0, ...tagFilters })
     }
