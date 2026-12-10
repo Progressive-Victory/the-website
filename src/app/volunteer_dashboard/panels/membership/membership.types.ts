@@ -98,7 +98,6 @@ export interface Member {
     eligibleForBenefits?: boolean
     beganMembership?: string
     membershipAmount?: number
-    membershipTier?: MembershipTier
     numberOfContributions?: number
     contributionRecords?: ContributionRecord[]
     recurringSummary?: RecurringSummary

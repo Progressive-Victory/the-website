@@ -7,7 +7,6 @@ import {
     Member,
     MemberEdits,
     MembershipTier,
-    membershipTiers,
     MembershipSearchField,
     membershipSearchColumns,
     PendingUpdate,
@@ -510,9 +509,6 @@ export const mapPacketToMember = (
         ...mapConfirmationFields(packet),
         contributionDiscord:
             contributionDiscord === '' ? undefined : contributionDiscord,
-        membershipTier: membershipTiers.find(
-            (tier) => tier === customField?.label
-        ),
         contributionRecords,
         recurringSummary,
         isActive:
