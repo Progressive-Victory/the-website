@@ -1,0 +1,163 @@
+.staffRow {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.staffColumn {
+    position: relative;
+    width: calc(60% - 20px);
+    height: auto;
+    margin: 10px;
+    background-color: #09223a;
+    border-radius: 10px 10px 20px 10px;
+    padding: 5px;
+    display: flex;
+    justify-content: center;
+}
+
+.staffCard {
+    width: 100%;
+    height: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.staffImageContainer {
+    width: clamp(300px, 50%, 500px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.staffImage {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    min-width: 300px;
+    aspect-ratio: 1/1;
+    object-fit: cover;
+    border-radius: 50%;
+    box-shadow: 0px 0px 5px #2986cc;
+}
+
+.staffContainer {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    justify-content: space-between;
+    align-items: center;
+    width: 50%;
+    height: 100%;
+    padding: 20px;
+}
+
+.staffMainInfo {
+    box-shadow: 0px 3px 2px -2px #2986cc;
+}
+
+.staffMember {
+    width: 100%;
+    padding-bottom: 10px;
+    box-shadow: 0px 3px 2px -2px #2986cc;
+}
+
+.staffName {
+    width: 100%;
+    font-size: clamp(0.25rem, 5cqi, 1.8rem);
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.staffTitle {
+    width: 100%;
+    font-size: clamp(0.15rem, 5cqi, 1.2rem);
+    font-weight: 500;
+    color: #dcefff;
+    margin-bottom: 10px;
+}
+
+.staffBio {
+    width: 100%;
+    font-size: clamp(0.05rem, 5cqi, 1rem);
+    font-weight: 400;
+    overflow-wrap: break-word;
+    color: #c6e5ff;
+    padding: 10px;
+}
+
+.mobileOnly {
+    display: none;
+}
+
+.contactInfo {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.contactInfoText {
+    width: 100%;
+    font-size: clamp(0.05rem, 5cqi, 1rem);
+    font-weight: 400;
+    color: #c6e5ff;
+    margin-top: 10px;
+}
+
+.contactButton {
+    border: none;
+    border-radius: 9999px;
+    outline: 0;
+    display: inline-block;
+    padding: 8px;
+    margin-top: 10px;
+    color: white;
+    background-color: #2986cc;
+    text-align: center;
+    cursor: pointer;
+    width: 100%;
+}
+
+.contactButton:hover {
+    background-color: #1c5c8c;
+}
+
+@media screen and (max-width: 2000px) {
+    .staffColumn {
+        width: 80%;
+    }
+    .staffCard {
+        height: 100%;
+    }
+}
+
+@media screen and (max-width: 900px) {
+    .staffColumn {
+        width: 100%;
+        display: block;
+    }
+    .staffCard {
+        flex-direction: column;
+        align-items: center;
+        height: auto;
+    }
+    .staffImageContainer {
+        height: 50%;
+        margin-top: 10px;
+    }
+    .staffImage {
+        height: 100%;
+    }
+    .staffContainer {
+        width: 100%;
+        height: 50%;
+    }
+    .mobileOnly {
+        display: block;
+    }
+    .staffBio {
+        display: none;
+    }
+}
