@@ -69,15 +69,6 @@ const enabledDisabledChoices = [
     { value: false, label: 'Disabled' },
 ]
 
-function estimatePlaceholderRows(
-    hasNextPage: boolean,
-    totalEntries: number | undefined,
-    loadedCount: number
-) {
-    if (!hasNextPage || totalEntries == null) return 0
-    return Math.max(1, totalEntries - loadedCount)
-}
-
 function getUserDisplayName(user: UserProfile): string {
     if (user.preferredName) return user.preferredName
 
@@ -405,6 +396,7 @@ export default function Page() {
     const isLinking =
         useIsMutating({ mutationKey: DONOR_LINK_MUTATION_KEY }) > 0
     const {
+        rows,
         members,
         totalEntries,
         eligibleMemberCount,
@@ -420,9 +412,10 @@ export default function Page() {
         editController,
         saveMutation,
         discardEdits,
-        hasNextPage,
-        loadMore,
+        searchKey,
+        onVisibleRangeChange,
         isPending,
+        isPlaceholderData,
         error,
         refetch,
     } = useMembershipPanel()
@@ -695,7 +688,10 @@ export default function Page() {
                         </div>
 
                         <div
-                            className={styles.tableWrapper}
+                            className={cn(
+                                styles.tableWrapper,
+                                isPlaceholderData && styles.tableStale
+                            )}
                             onWheel={() => setChangeTarget(null)}
                             onTouchMove={() => setChangeTarget(null)}
                         >
@@ -721,7 +717,7 @@ export default function Page() {
                             ) : (
                                 <Table
                                     columns={columns}
-                                    data={members}
+                                    data={rows}
                                     rowKey={(m) => m.id}
                                     sort={sort}
                                     onSortChange={setSort}
@@ -741,12 +737,8 @@ export default function Page() {
                                         searchColumnKeys
                                     }
                                     scrollToRowToken={scrollToMatchToken}
-                                    placeholderRowCount={estimatePlaceholderRows(
-                                        hasNextPage,
-                                        totalEntries,
-                                        members.length
-                                    )}
-                                    onPlaceholderVisible={loadMore}
+                                    scrollResetKey={searchKey}
+                                    onVisibleRangeChange={onVisibleRangeChange}
                                 />
                             )}
                         </div>

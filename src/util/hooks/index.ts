@@ -1,6 +1,7 @@
 export * from './useAuth'
 export * from './useAssignedUsers'
 export * from './useAfterEffectsSettle'
+export * from './useChunkedSearch'
 export * from './useClickAway'
 export * from './useCurrentUser'
 export * from './useFetch'

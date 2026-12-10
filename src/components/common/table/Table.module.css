@@ -4,6 +4,7 @@
     border: 1px solid rgba(17, 24, 39, 0.12);
     border-radius: 0.85rem;
     overflow: auto;
+    overflow-anchor: none;
     overscroll-behavior: none;
     scrollbar-gutter: stable;
     max-height: 100%;
@@ -25,6 +26,8 @@
 }
 
 .header {
+    --pinned-bg: rgb(240, 241, 243);
+
     position: sticky;
     top: 0;
     z-index: 2;
@@ -137,16 +140,22 @@
 }
 
 .row {
+    --pinned-bg: #ffffff;
+
     border-bottom: 1px solid rgba(17, 24, 39, 0.08);
     font-size: 0.9rem;
     color: rgba(15, 23, 42, 0.9);
     transition: background-color 0.12s ease;
 
     &.rowAlt {
+        --pinned-bg: color-mix(in srgb, rgb(15, 23, 42) 2.2%, #ffffff);
+
         background-color: rgba(15, 23, 42, 0.022);
     }
 
     &:hover {
+        --pinned-bg: color-mix(in srgb, rgb(15, 23, 42) 4%, #ffffff);
+
         background-color: rgba(15, 23, 42, 0.04);
     }
 
@@ -174,6 +183,28 @@
 
     &:hover {
         background-color: rgba(15, 23, 42, 0.03);
+    }
+}
+
+.pinnedCell {
+    position: sticky;
+    left: calc(0.525rem + var(--pin-offset, 0px));
+    z-index: 1;
+    background: var(--pinned-bg);
+    box-shadow: -0.525rem 0 0 var(--pinned-bg);
+
+    .container[data-scrolled-x] & {
+        box-shadow:
+            -0.525rem 0 0 var(--pinned-bg),
+            inset -1px 0 0 rgba(17, 24, 39, 0.08);
+    }
+
+    .header > & {
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        padding: 0.65rem 0.375rem;
+        margin: -0.65rem -0.375rem;
     }
 }
 
@@ -226,6 +257,16 @@
 
 .spacer {
     flex-shrink: 0;
+    display: grid;
+    gap: 0.75rem;
+    padding: 0 0.9rem;
+    width: max-content;
+    min-width: 100%;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--row-height) - 1px),
+        rgba(17, 24, 39, 0.08) calc(var(--row-height) - 1px) var(--row-height)
+    );
 }
 
 .skeletonBar {

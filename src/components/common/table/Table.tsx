@@ -2,6 +2,7 @@
 
 import styles from './Table.module.css'
 import { cn } from '@/util'
+import type { RowRange } from '@/util/hooks'
 import { SortDirection } from 'pv-contracts/requests'
 import React, {
     useCallback,
@@ -11,6 +12,7 @@ import React, {
     useRef,
     useState,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import { MdDragIndicator } from 'react-icons/md'
 
@@ -29,7 +31,8 @@ import { MdDragIndicator } from 'react-icons/md'
  *
  * TableProps<T>:
  * - columns: Column definitions, optionally grouped into categories.
- * - data: The rows to render.
+ * - data: The rows to render. `undefined` entries render as skeleton rows,
+ *   for rows the caller hasn't loaded yet.
  * - rowKey: Returns a stable unique key for each row.
  * - collapsedCategories: Keys of categories to render collapsed as dots.
  * - options: Feature toggles and their companion props. See TableOptions.
@@ -37,6 +40,11 @@ import { MdDragIndicator } from 'react-icons/md'
  * - sort / onSortChange: Pass both to sort on the server. The table shows `sort`
  *   in the headers, reports header clicks through `onSortChange`, and renders
  *   `data` in the order given instead of sorting it with `sortValue`.
+ * - onVisibleRangeChange: Receives the row indexes on screen ({ start, end },
+ *   end exclusive) as the user scrolls. Pair with `useChunkedSearch` to load
+ *   only those rows.
+ * - scrollResetKey: Scrolls back to the top whenever this value changes, e.g.
+ *   when filters or sort change.
  *
  *
  * TableOptions:
@@ -58,6 +66,10 @@ import { MdDragIndicator } from 'react-icons/md'
  * - menu: Dropdown content anchored under the cell, opened on activation.
  * - sortValue: Provide to make the column sortable by clicking its header.
  * - reorderable: Set false to pin the column in place while reordering.
+ * - pinned: Keep the column first and stuck to the left edge while scrolling
+ *   sideways. Top-level columns only; pinned columns can't be reordered.
+ * - placeholder: Content shown in this column for rows that haven't loaded,
+ *   e.g. `(index) => index + 1` for a row number. Defaults to a skeleton bar.
  *
  *
  * ColumnCategory<T>:
@@ -104,8 +116,10 @@ import { MdDragIndicator } from 'react-icons/md'
  */
 
 const DEFAULT_COLUMN_WIDTH = '10rem'
+const COLUMN_GAP = '0.75rem'
 const VIRTUALIZE_THRESHOLD = 60
 const OVERSCAN = 10
+const JUMP_SETTLE_MS = 100
 const NO_COLLAPSED_CATEGORIES: string[] = []
 
 export interface Column<T> {
@@ -120,6 +134,8 @@ export interface Column<T> {
     menu?: (row: T, controls: { closeDropdown: () => void }) => React.ReactNode
     sortValue?: (row: T) => string | number | boolean | null | undefined
     reorderable?: boolean
+    pinned?: boolean
+    placeholder?: (index: number) => React.ReactNode
     skeleton?: SkeletonShape
 }
 
@@ -146,6 +162,22 @@ const entryCells = (root: HTMLElement | null | undefined, entryKey: string) =>
         ) ?? []
     )
 
+const pinnedOffsetAfter = (widths: string[]) =>
+    widths.length === 0
+        ? '0px'
+        : `calc(${widths.map((width) => `${width} + ${COLUMN_GAP}`).join(' + ')})`
+
+const pinnedProps = (offset: string | undefined) =>
+    offset === undefined
+        ? { className: undefined, style: undefined }
+        : {
+              className: styles.pinnedCell,
+              style: { '--pin-offset': offset } as React.CSSProperties,
+          }
+
+const isPinned = <T,>(entry: ColumnEntry<T>) =>
+    !isCategory(entry) && entry.pinned === true
+
 export interface TableOptions {
     editing?: boolean
     zebra?: boolean
@@ -162,7 +194,7 @@ export interface TableSort {
 
 export interface TableProps<T> {
     columns: ColumnEntry<T>[]
-    data: T[]
+    data: (T | undefined)[]
     rowKey: (row: T, index: number) => string | number
     collapsedCategories?: string[]
     options?: TableOptions
@@ -174,8 +206,8 @@ export interface TableProps<T> {
     scrollToRowToken?: number
     loading?: boolean
     loadingLabel?: string
-    placeholderRowCount?: number
-    onPlaceholderVisible?: () => void
+    onVisibleRangeChange?: (range: RowRange) => void
+    scrollResetKey?: string | number
 }
 
 const SKELETON_ROW_COUNT = 12
@@ -207,33 +239,43 @@ function TableSkeletonRowInner<T>({
                 zebra && index % 2 === 1 && styles.rowAlt
             )}
             style={{ gridTemplateColumns, height }}
+            data-table-row="placeholder"
         >
             {visibleEntries.map((entry, column) => {
                 const shape =
                     entry.type === 'group-collapsed'
                         ? 'tag'
                         : (entry.col?.skeleton ?? 'text')
+                const placeholder = entry.col?.placeholder
+                const pinned = pinnedProps(entry.pinnedOffset)
                 return (
                     <span
                         key={entry.col?.key ?? `group-${entry.category?.key}`}
-                        className={styles.cell}
+                        className={cn(styles.cell, pinned.className)}
+                        style={pinned.style}
                     >
-                        <span
-                            className={cn(
-                                styles.skeletonBar,
-                                skeletonShapeClass[shape]
-                            )}
-                            style={
-                                shape === 'text'
-                                    ? {
-                                          width: SKELETON_TEXT_WIDTHS[
-                                              (index + column * 3) %
-                                                  SKELETON_TEXT_WIDTHS.length
-                                          ],
-                                      }
-                                    : undefined
-                            }
-                        />
+                        {placeholder ? (
+                            <span className={styles.cellContent}>
+                                {placeholder(index)}
+                            </span>
+                        ) : (
+                            <span
+                                className={cn(
+                                    styles.skeletonBar,
+                                    skeletonShapeClass[shape]
+                                )}
+                                style={
+                                    shape === 'text'
+                                        ? {
+                                              width: SKELETON_TEXT_WIDTHS[
+                                                  (index + column * 3) %
+                                                      SKELETON_TEXT_WIDTHS.length
+                                              ],
+                                          }
+                                        : undefined
+                                }
+                            />
+                        )}
                     </span>
                 )
             })}
@@ -252,6 +294,7 @@ interface VisibleEntry<T> {
     col?: Column<T>
     category?: ColumnCategory<T>
     width: string
+    pinnedOffset?: string
 }
 
 interface TableCellProps<T> {
@@ -264,6 +307,7 @@ interface TableCellProps<T> {
     setOpenCell: OpenCellSetter
     dragging?: boolean
     entryId?: string
+    pinnedOffset?: string
 }
 
 function TableCellInner<T>({
@@ -276,6 +320,7 @@ function TableCellInner<T>({
     setOpenCell,
     dragging = false,
     entryId: cellEntryId,
+    pinnedOffset,
 }: TableCellProps<T>) {
     const editable = editing && col.renderEdit != null
     const interactive = !editing && Boolean(col.menu ?? col.onCellClick)
@@ -291,6 +336,7 @@ function TableCellInner<T>({
     const content = editable
         ? col.renderEdit!(row, index)
         : col.render(row, index)
+    const pinned = pinnedProps(pinnedOffset)
 
     return (
         <span
@@ -299,8 +345,10 @@ function TableCellInner<T>({
                 interactive && styles.clickable,
                 editing && !editable && styles.lockedCell,
                 dragging && styles.draggingCell,
+                pinned.className,
                 col.cellClassName?.(row, index)
             )}
+            style={pinned.style}
             data-label={col.header}
             data-entry-id={cellEntryId}
             data-open-cell={isOpen ? 'true' : undefined}
@@ -459,6 +507,7 @@ function TableRowInner<T>({
                         cellId={`${rowId}::${col.key}`}
                         setOpenCell={setOpenCell}
                         entryId={entry.category?.key ?? col.key}
+                        pinnedOffset={entry.pinnedOffset}
                         dragging={
                             draggingEntryId === (entry.category?.key ?? col.key)
                         }
@@ -476,43 +525,158 @@ interface RowMetrics {
     headerHeight: number
 }
 
+interface VirtualRange {
+    start: number
+    end: number
+    contentStart: number
+    contentEnd: number
+}
+
+const fullRange = (end: number): VirtualRange => ({
+    start: 0,
+    end,
+    contentStart: 0,
+    contentEnd: end,
+})
+
+// Rows outside [contentStart, contentEnd) render as placeholders, so big jumps stay cheap until scrolling settles
 function useVirtualRange(
     containerRef: React.RefObject<HTMLDivElement | null>,
     { rowHeight, headerHeight }: RowMetrics,
     rowCount: number,
     enabled: boolean
 ) {
-    const [range, setRange] = useState({ start: 0, end: rowCount })
+    const [range, setRange] = useState(() =>
+        fullRange(Math.min(rowCount, VIRTUALIZE_THRESHOLD))
+    )
 
     useEffect(() => {
         const container = containerRef.current
 
         if (!enabled || !container) {
-            setRange({ start: 0, end: rowCount })
+            setRange(fullRange(rowCount))
             return
         }
 
+        if (rowHeight <= 0) {
+            setRange(fullRange(VIRTUALIZE_THRESHOLD))
+            return
+        }
+
+        let shown = { start: -1, end: -1 }
+        let content = shown
+        let settleTimer: ReturnType<typeof setTimeout> | undefined
+
+        const commit = (sync: boolean) => {
+            const next = {
+                start: shown.start,
+                end: shown.end,
+                contentStart: content.start,
+                contentEnd: content.end,
+            }
+            if (sync) flushSync(() => setRange(next))
+            else setRange(next)
+        }
+
+        const update = (sync: boolean) => {
+            const offset = Math.max(0, container.scrollTop - headerHeight)
+            const visible = Math.ceil(container.clientHeight / rowHeight)
+            const overscan = Math.max(OVERSCAN, visible)
+            const start = Math.max(0, Math.floor(offset / rowHeight) - overscan)
+            const end = Math.min(rowCount, start + visible + overscan * 2)
+            if (start === shown.start && end === shown.end) return
+
+            shown = { start, end }
+            const jumped =
+                content.start >= 0 && Math.abs(start - content.start) > visible
+            clearTimeout(settleTimer)
+            if (jumped) {
+                settleTimer = setTimeout(() => {
+                    content = shown
+                    commit(false)
+                }, JUMP_SETTLE_MS)
+            } else {
+                content = shown
+            }
+            commit(sync)
+        }
+
+        const onScroll = () => update(true)
+
+        update(false)
+        container.addEventListener('scroll', onScroll, { passive: true })
+        const observer = new ResizeObserver(() => update(false))
+        observer.observe(container)
+
+        return () => {
+            container.removeEventListener('scroll', onScroll)
+            observer.disconnect()
+            clearTimeout(settleTimer)
+        }
+    }, [containerRef, rowHeight, headerHeight, rowCount, enabled])
+
+    return range
+}
+
+function useScrollReset(
+    containerRef: React.RefObject<HTMLDivElement | null>,
+    key: string | number | undefined
+) {
+    const previousKey = useRef(key)
+
+    useEffect(() => {
+        if (previousKey.current === key) return
+        previousKey.current = key
+        containerRef.current?.scrollTo({ top: 0 })
+    }, [containerRef, key])
+}
+
+function useScrolledXAttribute(
+    containerRef: React.RefObject<HTMLDivElement | null>
+) {
+    useEffect(() => {
+        const container = containerRef.current
+        if (!container) return
+
+        const update = () =>
+            container.toggleAttribute(
+                'data-scrolled-x',
+                container.scrollLeft > 0
+            )
+
+        update()
+        container.addEventListener('scroll', update, { passive: true })
+        return () => container.removeEventListener('scroll', update)
+    }, [containerRef])
+}
+
+function useVisibleRangeReport(
+    containerRef: React.RefObject<HTMLDivElement | null>,
+    { rowHeight, headerHeight }: RowMetrics,
+    rowCount: number,
+    onVisibleRangeChange: ((range: RowRange) => void) | undefined
+) {
+    useEffect(() => {
+        const container = containerRef.current
+        if (!container || !onVisibleRangeChange || rowHeight <= 0) return
+
         let frame = 0
 
-        const update = () => {
+        const report = () => {
             frame = 0
             const offset = Math.max(0, container.scrollTop - headerHeight)
-            const start = Math.max(0, Math.floor(offset / rowHeight) - OVERSCAN)
-            const visible = Math.ceil(container.clientHeight / rowHeight)
-            const end = Math.min(rowCount, start + visible + OVERSCAN * 2)
-
-            setRange((current) =>
-                current.start === start && current.end === end
-                    ? current
-                    : { start, end }
-            )
+            const bottom = offset + container.clientHeight
+            onVisibleRangeChange({
+                start: Math.min(rowCount, Math.floor(offset / rowHeight)),
+                end: Math.min(rowCount, Math.ceil(bottom / rowHeight)),
+            })
         }
 
         const schedule = () => {
-            if (frame === 0) frame = requestAnimationFrame(update)
+            if (frame === 0) frame = requestAnimationFrame(report)
         }
 
-        update()
+        report()
         container.addEventListener('scroll', schedule, { passive: true })
         const observer = new ResizeObserver(schedule)
         observer.observe(container)
@@ -522,9 +686,20 @@ function useVirtualRange(
             observer.disconnect()
             if (frame !== 0) cancelAnimationFrame(frame)
         }
-    }, [containerRef, rowHeight, headerHeight, rowCount, enabled])
+    }, [containerRef, rowHeight, headerHeight, rowCount, onVisibleRangeChange])
+}
 
-    return range
+type SortValue = string | number | boolean | null | undefined
+
+function compareSortValues(aVal: SortValue, bVal: SortValue) {
+    if (aVal == null && bVal == null) return 0
+    if (aVal == null) return 1
+    if (bVal == null) return -1
+    if (typeof aVal === 'string' && typeof bVal === 'string')
+        return aVal.localeCompare(bVal, undefined, { sensitivity: 'base' })
+    if (aVal < bVal) return -1
+    if (aVal > bVal) return 1
+    return 0
 }
 
 function useTableSort(
@@ -566,8 +741,8 @@ export function Table<T>({
     scrollToRowToken,
     loading = false,
     loadingLabel = 'Loading',
-    placeholderRowCount = 0,
-    onPlaceholderVisible,
+    onVisibleRangeChange,
+    scrollResetKey,
 }: TableProps<T>) {
     const {
         editing = false,
@@ -631,13 +806,15 @@ export function Table<T>({
     )
 
     const orderedColumns = useMemo(() => {
-        if (!entryOrder?.length) return columns
-        const rank = new Map(entryOrder.map((id, index) => [id, index]))
-        return [...columns].sort(
-            (a, b) =>
+        const rank = new Map((entryOrder ?? []).map((id, index) => [id, index]))
+        return [...columns].sort((a, b) => {
+            const byPin = Number(isPinned(b)) - Number(isPinned(a))
+            if (byPin !== 0) return byPin
+            return (
                 (rank.get(a.key) ?? Number.MAX_SAFE_INTEGER) -
                 (rank.get(b.key) ?? Number.MAX_SAFE_INTEGER)
-        )
+            )
+        })
     }, [columns, entryOrder])
 
     const setColumnDragImage = (
@@ -725,26 +902,18 @@ export function Table<T>({
         const col = flatColumns.find((c) => c.key === sortKey)
         if (serverSorted || !col?.sortValue) return data
 
-        const sorted = [...data].sort((a, b) => {
-            const aVal = col.sortValue!(a)
-            const bVal = col.sortValue!(b)
-            if (aVal == null && bVal == null) return 0
-            if (aVal == null) return 1
-            if (bVal == null) return -1
-            if (typeof aVal === 'string' && typeof bVal === 'string')
-                return aVal.localeCompare(bVal, undefined, {
-                    sensitivity: 'base',
-                })
-            if (aVal < bVal) return -1
-            if (aVal > bVal) return 1
-            return 0
-        })
+        const sorted = [...data].sort((a, b) =>
+            a === undefined || b === undefined
+                ? Number(a === undefined) - Number(b === undefined)
+                : compareSortValues(col.sortValue!(a), col.sortValue!(b))
+        )
 
         return sortDir === SortDirection.DESC ? sorted.reverse() : sorted
     }, [data, flatColumns, sortKey, sortDir, serverSorted])
 
     const visibleEntries = useMemo(() => {
         const entries: VisibleEntry<T>[] = []
+        const pinnedWidths: string[] = []
         for (const entry of orderedColumns) {
             if (isCategory(entry)) {
                 if (collapsedSet.has(entry.key)) {
@@ -764,11 +933,16 @@ export function Table<T>({
                     }
                 }
             } else {
+                const width = entry.width ?? DEFAULT_COLUMN_WIDTH
                 entries.push({
                     type: 'column',
                     col: entry,
-                    width: entry.width ?? DEFAULT_COLUMN_WIDTH,
+                    width,
+                    pinnedOffset: entry.pinned
+                        ? pinnedOffsetAfter(pinnedWidths)
+                        : undefined,
                 })
+                if (entry.pinned) pinnedWidths.push(width)
             }
         }
         return entries
@@ -776,15 +950,18 @@ export function Table<T>({
 
     const gridTemplateColumns = visibleEntries.map((e) => e.width).join(' ')
 
-    const rowCount = sortedData.length
-    const hasRows = rowCount > 0
-    const loadedRowCount = loading ? 0 : rowCount
-    const totalRowCount =
-        loadedRowCount + (loading ? SKELETON_ROW_COUNT : placeholderRowCount)
+    const totalRowCount = loading ? SKELETON_ROW_COUNT : sortedData.length
+    const hasAnyRow = totalRowCount > 0
+    const hasLoadedRow = useMemo(
+        () => sortedData.some((row) => row !== undefined),
+        [sortedData]
+    )
 
     useLayoutEffect(() => {
+        const container = containerRef.current
         const row =
-            containerRef.current?.querySelector<HTMLElement>('[data-table-row]')
+            container?.querySelector<HTMLElement>('[data-table-row="true"]') ??
+            container?.querySelector<HTMLElement>('[data-table-row]')
         const header = headerRef.current
         if (!row || !header) return
 
@@ -797,7 +974,7 @@ export function Table<T>({
                 ? current
                 : { rowHeight, headerHeight }
         )
-    }, [editing, visibleEntries, hasRows])
+    }, [editing, visibleEntries, hasLoadedRow, hasAnyRow])
 
     useEffect(() => {
         if (
@@ -810,7 +987,9 @@ export function Table<T>({
         const container = containerRef.current
         if (!container || metrics.rowHeight <= 0) return
 
-        const index = sortedData.findIndex(isScrollTarget)
+        const index = sortedData.findIndex(
+            (row) => row !== undefined && isScrollTarget(row)
+        )
         if (index === -1) return
 
         handledScrollToken.current = scrollToRowToken
@@ -841,37 +1020,34 @@ export function Table<T>({
         metrics.rowHeight,
     ])
 
-    const { start, end } = useVirtualRange(
+    const {
+        start,
+        end: rangeEnd,
+        contentStart,
+        contentEnd,
+    } = useVirtualRange(
         containerRef,
         metrics,
         totalRowCount,
-        metrics.rowHeight > 0 && totalRowCount > VIRTUALIZE_THRESHOLD
+        totalRowCount > VIRTUALIZE_THRESHOLD
     )
+    const end = Math.min(rangeEnd, totalRowCount)
 
-    useEffect(() => {
-        const container = containerRef.current
-        if (
-            !container ||
-            !onPlaceholderVisible ||
-            loadedRowCount === totalRowCount ||
-            metrics.rowHeight <= 0
-        )
-            return
+    const spacerStyle = (rows: number) =>
+        ({
+            height: rows * metrics.rowHeight,
+            gridTemplateColumns,
+            '--row-height': `${metrics.rowHeight}px`,
+        }) as React.CSSProperties
 
-        const placeholderTop =
-            metrics.headerHeight + loadedRowCount * metrics.rowHeight
-        const check = () => {
-            if (
-                container.scrollTop + container.clientHeight * 2 >=
-                placeholderTop
-            )
-                onPlaceholderVisible()
-        }
-
-        check()
-        container.addEventListener('scroll', check, { passive: true })
-        return () => container.removeEventListener('scroll', check)
-    }, [onPlaceholderVisible, loadedRowCount, totalRowCount, metrics])
+    useScrollReset(containerRef, scrollResetKey)
+    useScrolledXAttribute(containerRef)
+    useVisibleRangeReport(
+        containerRef,
+        metrics,
+        loading ? 0 : sortedData.length,
+        onVisibleRangeChange
+    )
 
     useLayoutEffect(() => {
         const header = headerRef.current
@@ -932,6 +1108,7 @@ export function Table<T>({
                         groupColumns[groupColumns.length - 1] === entry.col
                     const entryReorderable =
                         reorderable &&
+                        entry.pinnedOffset === undefined &&
                         (entry.category != null ||
                             (entry.col?.reorderable ?? true))
                     const dropsOnRightHalf = (event: React.DragEvent) => {
@@ -1027,6 +1204,7 @@ export function Table<T>({
 
                     const renderColumnHeader = () => {
                         const col = entry.col!
+                        const pinned = pinnedProps(entry.pinnedOffset)
                         return (
                             <span
                                 key={col.key}
@@ -1034,8 +1212,10 @@ export function Table<T>({
                                 data-entry-id={dragId}
                                 className={cn(
                                     col.sortValue && styles.sortableHeader,
+                                    pinned.className,
                                     getSharedClasses()
                                 )}
+                                style={pinned.style}
                                 onClick={
                                     col.sortValue
                                         ? () => handleSort(col.key)
@@ -1093,15 +1273,15 @@ export function Table<T>({
             </div>
 
             {start > 0 && (
-                <div
-                    className={styles.spacer}
-                    style={{ height: start * metrics.rowHeight }}
-                />
+                <div className={styles.spacer} style={spacerStyle(start)} />
             )}
 
             {Array.from({ length: end - start }, (_, offset) => {
                 const index = start + offset
-                if (index >= loadedRowCount)
+                const showContent =
+                    !loading && index >= contentStart && index < contentEnd
+                const row = showContent ? sortedData[index] : undefined
+                if (row === undefined)
                     return (
                         <TableSkeletonRow
                             key={`skeleton-${index}`}
@@ -1113,7 +1293,6 @@ export function Table<T>({
                         />
                     )
 
-                const row = sortedData[index]
                 const rowId = rowKey(row, index)
                 const openPrefix = `${rowId}::`
 
@@ -1142,9 +1321,7 @@ export function Table<T>({
             {end < totalRowCount && (
                 <div
                     className={styles.spacer}
-                    style={{
-                        height: (totalRowCount - end) * metrics.rowHeight,
-                    }}
+                    style={spacerStyle(totalRowCount - end)}
                 />
             )}
             {!loading && footer}

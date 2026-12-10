@@ -240,7 +240,9 @@ const rowNumberColumn: Column<Member> = {
     header: '#',
     width: '3rem',
     reorderable: false,
+    pinned: true,
     render: (_m, index) => index + 1,
+    placeholder: (index) => index + 1,
 }
 
 const isFullyFulfilled = (m: Member, requireConfirmations: boolean) =>
