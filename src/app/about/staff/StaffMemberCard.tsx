@@ -19,8 +19,8 @@ export function StaffMemberCard({
     title: string
     bio: string
     imageUrl: string
-    contactEmail: string
-    assistantContactEmail: string
+    contactEmail?: string
+    assistantContactEmail?: string
 }) {
     return (
         <motion.div
@@ -45,27 +45,39 @@ export function StaffMemberCard({
                             ></Image>
                         </div>
                         <div className={styles.staffContainer}>
-                            <div className={styles.staffMember}>
-                                <h2 className={styles.staffName}>{name}</h2>
-                                <p className={styles.staffTitle}>{title}</p>
+                            <div className={styles.staffMainInfo}>
+                                <div className={styles.staffMember}>
+                                    <h2 className={styles.staffName}>{name}</h2>
+                                    <p className={styles.staffTitle}>{title}</p>
+                                </div>
+                                <p className={styles.staffBio}>{bio}</p>
+                                <div className={styles.mobileOnly}>
+                                    <ExpandableText
+                                        text={bio}
+                                        limit={mobileCharacterLimit}
+                                    />
+                                </div>
                             </div>
-                            <p className={styles.staffBio}>{bio}</p>
-                            <div className={styles.mobileOnly}>
-                                <ExpandableText
-                                    text={bio}
-                                    limit={mobileCharacterLimit}
-                                />
-                            </div>
-                            <div className={styles.contactInfo}>
-                                <p className={styles.contactInfoText}>
-                                    Assistant Contact: {assistantContactEmail}
-                                </p>
-                                <button className={styles.contactButton}>
-                                    <a href={`mailto:${contactEmail}`}>
-                                        Contact
-                                    </a>
-                                </button>
-                            </div>
+                            {(assistantContactEmail !== undefined ||
+                                contactEmail !== undefined) && (
+                                <div className={styles.contactInfo}>
+                                    {assistantContactEmail !== undefined && (
+                                        <p className={styles.contactInfoText}>
+                                            Assistant Contact:{' '}
+                                            {assistantContactEmail}
+                                        </p>
+                                    )}
+                                    {contactEmail !== undefined && (
+                                        <a
+                                            className={styles.contactButton}
+                                            target="_blank"
+                                            href={`mailto:${contactEmail}`}
+                                        >
+                                            Contact
+                                        </a>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

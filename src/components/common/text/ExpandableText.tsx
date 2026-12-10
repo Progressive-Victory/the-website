@@ -8,7 +8,7 @@ interface ExpandableTextProps {
     limit?: number
 }
 
-export function ExpandableText({ text, limit = 150 }: ExpandableTextProps) {
+export function ExpandableText({ text, limit = 100 }: ExpandableTextProps) {
     const [expanded, setExpanded] = useState(false)
 
     const truncated = text.length > limit
@@ -16,7 +16,9 @@ export function ExpandableText({ text, limit = 150 }: ExpandableTextProps) {
     return (
         <div className={styles.expandableTextContainer}>
             <p className={styles.text}>
-                {expanded || !truncated ? text : text.slice(0, limit) + '... '}
+                {expanded || !truncated
+                    ? text
+                    : text.slice(0, limit).replace(/\W+$/, '') + '...'}
             </p>
 
             {truncated && (

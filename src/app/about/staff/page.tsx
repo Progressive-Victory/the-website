@@ -39,10 +39,11 @@ function StaffContent() {
             <StaffMemberCard
                 name="Sam Drzymala"
                 title="Founder"
-                bio={lorem}
-                imageUrl="/images/sam_twitter_photo.jpeg"
-                contactEmail="email@progress.win"
-                assistantContactEmail="email@progress.win"
+                bio="Sam worked for two decades to help Democratic candidates and elected officials with digital media. 
+                    But the drive to destroy political enemies couldn't replace what he was really searching for: connection and community. 
+                    When he founded PV, Sam had no idea that he had finally found it. After four years running PV as its executive director, 
+                    Sam now serves as chairman of its board of directors. You might find him in PV's Discord with PV members working on the projects that excite him."
+                imageUrl="/images/staff_images/sam.jpg"
             />
 
             <StaffMemberCard
@@ -50,61 +51,57 @@ function StaffContent() {
                 title="Executive Director"
                 bio={lorem}
                 imageUrl="/images/ben.jpg"
-                contactEmail="email@progress.win"
                 assistantContactEmail="email@progress.win"
             />
 
             <StaffMemberCard
-                name="Shellhound"
+                name="Wyndolin Crook"
                 title="Tech Director"
                 bio={lorem}
                 imageUrl="/images/staff_images/shellhound.jpg"
-                contactEmail="email@progress.win"
-                assistantContactEmail="email@progress.win"
+                contactEmail="wyn@progress.win"
             />
 
             <StaffMemberCard
-                name="Jenywlfersn"
+                name="Jenny Olander"
                 title="Community Director"
                 bio={lorem}
                 imageUrl="/images/protestors-ukraine.jpg"
-                contactEmail="email@progress.win"
-                assistantContactEmail="email@progress.win"
             />
 
             <StaffMemberCard
-                name="Jolly Jay"
+                name="Jay Clark"
                 title="Operations Director"
                 bio={lorem}
                 imageUrl="/images/blend_test.png"
-                contactEmail="email@progress.win"
+                contactEmail="jay@progress.win"
                 assistantContactEmail="email@progress.win"
             />
 
             <StaffMemberCard
-                name="Katie B"
+                name="Katie Bansil"
                 title="Political Director"
                 bio={lorem}
                 imageUrl="/images/Halftone-Clipboard.webp"
-                contactEmail="email@progress.win"
+                contactEmail="katie@progress.win"
                 assistantContactEmail="email@progress.win"
             />
 
             <StaffMemberCard
-                name="Gunga"
+                name="Lucious Rodriguez"
                 title="Organizing Director"
                 bio={lorem}
                 imageUrl="/images/memorial.png"
-                contactEmail="email@progress.win"
+                contactEmail="lucious@progress.win"
                 assistantContactEmail="email@progress.win"
             />
 
             <StaffMemberCard
-                name="Noldo"
+                name="Leland Culver"
                 title="Media Director"
                 bio={lorem}
                 imageUrl="/images/Halftone-Phone.webp"
-                contactEmail="email@progress.win"
+                contactEmail="noldo@progress.win"
                 assistantContactEmail="email@progress.win"
             />
         </ContentPageFrame>
