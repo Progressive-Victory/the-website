@@ -2,6 +2,7 @@
 
 import {
     applyPendingUpdate,
+    buildContributionRecords,
     buildPendingUpdates,
     isValidAddressDraft,
     isValidPhone,
@@ -22,21 +23,24 @@ import {
     PendingUpdate,
 } from './membership.types'
 import type { TableSort } from '@/components/common/table'
-import {
-    useChunkedSearch,
-    useCurrentUser,
-    useFetch,
-    usePaginatedSearch,
-} from '@/util/hooks'
+import { useMembershipCounts } from '@/queries'
+import { useChunkedSearch, useCurrentUser, useFetch } from '@/util/hooks'
 import {
     skipToken,
     useMutation,
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query'
-import { User, UserProfile, zUser, zUserProfile } from 'pv-contracts/data'
+import {
+    User,
+    UserProfile,
+    zActBlueDonor,
+    zUser,
+    zUserProfile,
+} from 'pv-contracts/data'
 import type { MembershipSearchRequest } from 'pv-contracts/requests'
 import {
+    MembershipCountsResponse,
     MembershipsResponsePacket,
     PaginatedResponse,
     zMembershipsResponsePacket,
@@ -163,6 +167,45 @@ export function useFieldHistory<T extends HistoryEntry>({
         isPending: userQuery.isPending,
         isError: userQuery.isError,
     }
+}
+
+export function useContributionRecords(member: Member) {
+    const { ready, onGet } = useFetch()
+    const { donorEmail, contributionRecords: included } = member
+
+    const donorQuery = useQuery({
+        queryKey: ['/actblue/donors/:donorEmail', donorEmail],
+        queryFn:
+            ready && included == null && donorEmail != null
+                ? ({ signal }: { signal: AbortSignal }) =>
+                      onGet('/actblue/donors/:donorEmail', zActBlueDonor, {
+                          params: { donorEmail },
+                          signal,
+                      })
+                : skipToken,
+        staleTime: HISTORY_STALE_TIME,
+    })
+
+    const records = useMemo(() => {
+        if (included) return included
+        const donor = donorQuery.data
+        return (
+            donor &&
+            buildContributionRecords({
+                ...donor,
+                contributions: (donor.contributions ?? []).filter(
+                    (contribution) =>
+                        contribution.contributionForm === 'pvmember'
+                ),
+            })
+        )
+    }, [included, donorQuery.data])
+
+    const message = donorQuery.isError
+        ? 'Could not load contributions'
+        : 'Loading contributions…'
+
+    return { records, message: records ? undefined : message }
 }
 
 export function useMemberEdits() {
@@ -534,18 +577,6 @@ function useTableOptions() {
     return { options, setOption, resetOptions }
 }
 
-const eligibleCountSearch: MembershipSearchRequest = {
-    limit: 1,
-    isMember: true,
-    isBenefitEligible: true,
-}
-
-const activeCountSearch: MembershipSearchRequest = {
-    limit: 1,
-    isMember: true,
-    isActive: true,
-}
-
 const toMembershipSearch = (
     options: MembershipTableOptions,
     sort: TableSort | null
@@ -578,23 +609,34 @@ const toMember = (packet: MembershipsResponsePacket, index: number) => {
     return member
 }
 
-function useMembershipsQuery(search: MembershipSearchRequest) {
-    const eligibleCountQuery = usePaginatedSearch(
-        '/actblue/memberships',
-        zMembershipsResponsePacket,
-        { search: eligibleCountSearch }
-    ).query
+const countHintFor = (
+    search: MembershipSearchRequest,
+    counts: MembershipCountsResponse | undefined
+) => {
+    if (!counts) return undefined
+    if (search.hasLinkedUser !== undefined) return undefined
+    if (search.tier !== undefined) return undefined
 
-    const activeCountQuery = usePaginatedSearch(
-        '/actblue/memberships',
-        zMembershipsResponsePacket,
-        { search: activeCountSearch }
-    ).query
+    const { isBenefitEligible: eligible, isActive: active } = search
+    if (eligible === undefined && active === undefined) return counts.total
+    if (active === undefined)
+        return eligible ? counts.eligible : counts.total - counts.eligible
+    if (eligible === undefined)
+        return active ? counts.active : counts.total - counts.active
+    return undefined
+}
+
+function useMembershipsQuery(search: MembershipSearchRequest) {
+    const counts = useMembershipCounts().data
 
     const chunked = useChunkedSearch(
         '/actblue/memberships',
         zMembershipsResponsePacket,
-        { search, chunkSize: CHUNK_SIZE }
+        {
+            search,
+            chunkSize: CHUNK_SIZE,
+            countHint: countHintFor(search, counts),
+        }
     )
 
     const rows = useMemo(
@@ -615,8 +657,8 @@ function useMembershipsQuery(search: MembershipSearchRequest) {
         rows,
         members,
         totalEntries: chunked.count,
-        eligibleMemberCount: eligibleCountQuery.data?.count,
-        activeMemberCount: activeCountQuery.data?.count,
+        eligibleMemberCount: counts?.eligible,
+        activeMemberCount: counts?.active,
     }
 }
 

@@ -1,6 +1,6 @@
 import { normalizePhone } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import { useCurrentUser, useFetch } from '@/util/hooks'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     ActBlueDonor,
     UserAddress,
@@ -21,7 +21,24 @@ import {
     zActBlueFundraisingFormsResponse,
     zActBlueFundraisingStatsResponse,
     zActBlueFundraisingTimeseriesResponse,
+    zMembershipCountsResponse,
 } from 'pv-contracts/responses'
+
+// Under the memberships key so saves and links that invalidate memberships refresh it too.
+export const MEMBERSHIP_COUNTS_QUERY_KEY = ['/actblue/memberships', 'counts']
+
+export function useMembershipCounts() {
+    const { ready, onGet } = useFetch()
+
+    return useQuery({
+        queryKey: MEMBERSHIP_COUNTS_QUERY_KEY,
+        queryFn: ({ signal }) =>
+            onGet('/actblue/memberships/counts', zMembershipCountsResponse, {
+                signal,
+            }),
+        enabled: ready,
+    })
+}
 
 export function useActblueQueries() {
     const { ready, onGet, onPost } = useFetch()

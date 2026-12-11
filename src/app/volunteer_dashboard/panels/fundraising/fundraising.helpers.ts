@@ -4,7 +4,7 @@ import type {
     DateRangeValue,
     DropdownMenuDateRangeProps,
 } from '@/components/common/dropdown'
-import { useActblueQueries } from '@/queries'
+import { useActblueQueries, useMembershipCounts } from '@/queries'
 import {
     buildPeriodComparison,
     DATE_PRESET_OPTIONS,
@@ -34,15 +34,8 @@ import { zActBlueDonationPacket } from 'pv-contracts/data'
 import {
     MAX_FUNDRAISING_FORMS_LIMIT,
     SortDirection,
-    type MembershipSearchRequest,
 } from 'pv-contracts/requests'
-import { zMembershipsResponsePacket } from 'pv-contracts/responses'
 import { createContext, useContext, useMemo, useState } from 'react'
-
-const MEMBERSHIP_COUNT_SEARCH: MembershipSearchRequest = {
-    limit: 1,
-    isMember: true,
-}
 
 export type FundraisingDateRange = ReturnType<typeof useFundraisingDateRange>
 
@@ -305,11 +298,7 @@ export function useFundraisingCounts() {
         enabled: actblueQueries.ready,
     })
 
-    const membershipCountQuery = usePaginatedSearch(
-        '/actblue/memberships',
-        zMembershipsResponsePacket,
-        { search: MEMBERSHIP_COUNT_SEARCH }
-    ).query
+    const membershipCountsQuery = useMembershipCounts()
 
     const contributionCountQuery = usePaginatedSearch(
         '/actblue/contributions',
@@ -320,7 +309,7 @@ export function useFundraisingCounts() {
     return {
         donorCount: allTimeStatsQuery.data?.totalDonorCount,
         contributionCount: contributionCountQuery.data?.count,
-        membershipCount: membershipCountQuery.data?.count,
+        membershipCount: membershipCountsQuery.data?.total,
     }
 }
 

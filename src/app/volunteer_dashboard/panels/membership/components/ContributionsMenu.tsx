@@ -1,5 +1,6 @@
 'use client'
 
+import { useContributionRecords } from '../hooks'
 import {
     countMonthsWithLineitems,
     filterRecurringContributions,
@@ -188,10 +189,11 @@ export const ContributionsMenu = ({
     onlyRecurring,
 }: MemberMenuProps & { onlyRecurring?: boolean }) => {
     const router = useRouter()
+    const { records: allRecords, message } = useContributionRecords(member)
     const records = (
         onlyRecurring
-            ? filterRecurringContributions(member.contributionRecords)
-            : [...(member.contributionRecords ?? [])]
+            ? filterRecurringContributions(allRecords)
+            : [...(allRecords ?? [])]
     ).sort(
         (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -254,7 +256,7 @@ export const ContributionsMenu = ({
                 )}
                 {records.length === 0 ? (
                     <span className={styles.contributionsEmpty}>
-                        No contributions found
+                        {message ?? 'No contributions found'}
                     </span>
                 ) : (
                     <div className={styles.listBox}>

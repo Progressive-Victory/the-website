@@ -1,5 +1,6 @@
 'use client'
 
+import { useContributionRecords } from '../hooks'
 import {
     buildAmountTimeline,
     buildTierTimeline,
@@ -38,18 +39,20 @@ const HistoryMenu = ({
     label,
     changeNoun,
     segments,
+    message,
 }: {
     closeDropdown: () => void
     label: string
     changeNoun: string
     segments: ReturnType<typeof buildTierTimeline>
+    message?: string
 }) => (
     <DropdownMenu onClose={closeDropdown} className={styles.tierHistoryOverlay}>
         <DropdownMenuHeader title={label} />
         <DropdownMenuCustom className={styles.tierHistoryBody}>
             {segments.length === 0 ? (
                 <span className={styles.tierHistoryEmpty}>
-                    No recurring contributions found
+                    {message ?? 'No recurring contributions found'}
                 </span>
             ) : (
                 <>
@@ -99,27 +102,35 @@ const HistoryMenu = ({
     </DropdownMenu>
 )
 
-export const TierHistoryMenu = ({ member, closeDropdown }: MemberMenuProps) => (
-    <HistoryMenu
-        closeDropdown={closeDropdown}
-        label="Tier History"
-        changeNoun="tier change"
-        segments={buildTierTimeline(
-            filterRecurringContributions(member.contributionRecords)
-        ).reverse()}
-    />
-)
+export const TierHistoryMenu = ({ member, closeDropdown }: MemberMenuProps) => {
+    const { records, message } = useContributionRecords(member)
+    return (
+        <HistoryMenu
+            closeDropdown={closeDropdown}
+            label="Tier History"
+            changeNoun="tier change"
+            message={message}
+            segments={buildTierTimeline(
+                filterRecurringContributions(records)
+            ).reverse()}
+        />
+    )
+}
 
 export const AmountHistoryMenu = ({
     member,
     closeDropdown,
-}: MemberMenuProps) => (
-    <HistoryMenu
-        closeDropdown={closeDropdown}
-        label="Amount History"
-        changeNoun="amount change"
-        segments={buildAmountTimeline(
-            filterRecurringContributions(member.contributionRecords)
-        ).reverse()}
-    />
-)
+}: MemberMenuProps) => {
+    const { records, message } = useContributionRecords(member)
+    return (
+        <HistoryMenu
+            closeDropdown={closeDropdown}
+            label="Amount History"
+            changeNoun="amount change"
+            message={message}
+            segments={buildAmountTimeline(
+                filterRecurringContributions(records)
+            ).reverse()}
+        />
+    )
+}

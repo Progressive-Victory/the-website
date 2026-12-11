@@ -1,5 +1,5 @@
 import { QueryParams, useFetch } from './useFetch'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { PaginatedResponse, zPaginatedResponse } from 'pv-contracts/responses'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import z from 'zod'
@@ -7,7 +7,6 @@ import z from 'zod'
 const DEFAULT_CHUNK_SIZE = 100
 const RANGE_SETTLE_MS = 120
 const EMPTY_RANGE = { start: 0, end: 0 }
-const SORT_PARAMS = new Set(['sort', 'sortField'])
 
 export interface RowRange {
     start: number
@@ -37,7 +36,8 @@ export function useChunkedSearch<S extends z.ZodObject>(
     {
         search,
         chunkSize = DEFAULT_CHUNK_SIZE,
-    }: { search: QueryParams; chunkSize?: number }
+        countHint,
+    }: { search: QueryParams; chunkSize?: number; countHint?: number }
 ) {
     type Row = z.infer<S>
 
@@ -57,26 +57,6 @@ export function useChunkedSearch<S extends z.ZodObject>(
         (page: number) => [endpoint, { ...search, limit: chunkSize, page }],
         [endpoint, search, chunkSize]
     )
-
-    // Matches limit-1 count queries elsewhere, so a cached count sizes the table early
-    const countQuery = useMemo(
-        () => ({
-            ...Object.fromEntries(
-                Object.entries(search).filter(([key]) => !SORT_PARAMS.has(key))
-            ),
-            limit: 1,
-        }),
-        [search]
-    )
-    const countHint = useQuery({
-        queryKey: [endpoint, countQuery],
-        queryFn: ({ signal }) =>
-            onGet(endpoint, zPaginatedResponse(schema), {
-                query: { ...countQuery, page: 0 },
-                signal,
-            }),
-        enabled: false,
-    }).data?.count
 
     const count =
         queryClient.getQueryData<PaginatedResponse<Row>>(chunkKey(0))?.count ??

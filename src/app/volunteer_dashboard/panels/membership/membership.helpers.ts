@@ -187,7 +187,7 @@ const reportingMonthKey = (date: Date) => {
 const monthSpan = (start: Date, end: Date) =>
     reportingMonthIndex(end) - reportingMonthIndex(start) + 1
 
-const buildContributionRecords = (
+export const buildContributionRecords = (
     donor: MembershipsResponsePacket['donor']
 ): ContributionRecord[] | undefined =>
     donor.contributions?.map((contribution) => {
