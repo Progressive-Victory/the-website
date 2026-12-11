@@ -28,11 +28,6 @@
     margin: 1rem;
 }
 
-.filterTagsWrapper {
-    flex-shrink: 0;
-    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
-}
-
 /* Override for selector specificity */
 .dateTag.dateTag {
     text-transform: none;
@@ -76,10 +71,6 @@
 .tagPurple {
     --navigation-button-sub-tag-color: rgba(90, 50, 134, 1);
     --navigation-button-sub-tag-bg: rgba(172, 95, 212, 0.3);
-}
-
-:global([data-sidebar-collapsed='true']) .filterTagsWrapper {
-    display: none;
 }
 
 :global([data-sidebar-collapsed='true']) .listAvatar {

@@ -3,7 +3,14 @@
 import { FormField, FormFieldProps, useConfigure } from './FormField'
 import formFieldStyles from './FormField.module.css'
 import styles from './PickerWheelField.module.css'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuCustom,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
+} from '@/components/common/dropdown'
 import {
     PickerWheel,
     type PickerWheelProps,
@@ -52,23 +59,16 @@ export function PickerWheelField<T>(props: PickerWheelFieldProps<T>) {
                 className={styles.trigger}
                 onClick={() => setDraft(value ?? props.options[0]?.value)}
                 menu={({ closeDropdown }) => (
-                    <DropdownOverlay
-                        label={placeholder}
-                        onClose={closeDropdown}
+                    <DropdownMenu
                         onClick={(event) => {
                             event.preventDefault()
                             event.stopPropagation()
                         }}
                         narrowLayoutMode="trigger"
                         className={styles.overlay}
-                        footerButtonLabel="Confirm"
-                        footerButtonClassName={styles.confirmButton}
-                        footerButtonDisabled={draft == null || draft === value}
-                        footerButtonOnClick={() => {
-                            onChange(draft)
-                            closeDropdown()
-                        }}
-                        body={
+                    >
+                        <DropdownMenuHeader title={placeholder} />
+                        <DropdownMenuCustom>
                             <PickerWheel
                                 id={props.id}
                                 aria-label={props.label}
@@ -83,8 +83,17 @@ export function PickerWheelField<T>(props: PickerWheelFieldProps<T>) {
                                 itemHeight={props.itemHeight}
                                 className={styles.wheel}
                             />
-                        }
-                    />
+                        </DropdownMenuCustom>
+                        <DropdownMenuFooter>
+                            <DropdownMenuFooterButton
+                                className={styles.confirmButton}
+                                disabled={draft == null || draft === value}
+                                onSelect={() => onChange(draft)}
+                            >
+                                Confirm
+                            </DropdownMenuFooterButton>
+                        </DropdownMenuFooter>
+                    </DropdownMenu>
                 )}
             />
         </FormField>

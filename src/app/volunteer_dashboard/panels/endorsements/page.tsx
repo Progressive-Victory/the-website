@@ -5,14 +5,16 @@ import { useEndorsementFilters } from './endorsementFilters'
 import styles from './page.module.css'
 import { DetailView } from './panel_views/DetailView'
 import { HistoryView } from './panel_views/HistoryView'
-import { FilterTags } from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { EndorsementAvatar } from '@/components/common'
 import { FormControls, FormState } from '@/components/common/forms'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
-import { type SidebarListFiltersProps } from '@/components/common/panel/sidebar_list/SidebarList'
+import {
+    type SidebarListFieldOption,
+    type SidebarListFiltersProps,
+} from '@/components/common/panel/sidebar_list/SidebarList'
 import { TabBar, TabSpec } from '@/components/common/tab_bar/TabBar'
 import {
     ENDORSEMENT_TYPE_LABELS,
@@ -41,7 +43,6 @@ import {
 import { SortDirection } from 'pv-contracts/requests'
 import { useRef, useState } from 'react'
 import { FaRegPenToSquare } from 'react-icons/fa6'
-import { useMediaQuery } from 'usehooks-ts'
 
 const blankEndorsement: Endorsement = {
     id: -1,
@@ -67,10 +68,18 @@ const blankEndorsement: Endorsement = {
     electionStatus: ElectionStatus.NoElection,
 }
 
-const endorsementSortFields = [
-    { value: 'name', label: 'Name' },
-    { value: 'primaryElectionDate', label: 'Primary Date' },
-    { value: 'generalElectionDate', label: 'General Date' },
+const endorsementSortFields: SidebarListFieldOption[] = [
+    { value: 'name', label: 'Name', kind: 'alphabetical' },
+    {
+        value: 'primaryElectionDate',
+        label: 'Primary Date',
+        kind: 'chronological',
+    },
+    {
+        value: 'generalElectionDate',
+        label: 'General Date',
+        kind: 'chronological',
+    },
 ]
 
 type EndorsementTabKey = 'detail' | 'history'
@@ -144,7 +153,6 @@ export default function Page() {
     )
     const [selectedTab, setSelectedTab] = useState<EndorsementTabKey>('detail')
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
 
     const endorsementsQuery = useQuery({
         queryKey: ['endorsements'],
@@ -316,6 +324,8 @@ export default function Page() {
         if (formState?.mode === 'create') {
             setFormState(null)
             setSelectedEndorsement(null)
+        } else if (formState?.mode === 'edit') {
+            setFormState(null)
         }
         if (formState?.mode === 'edit') {
             setFormState(null)
@@ -375,7 +385,7 @@ export default function Page() {
                 sidebarWidth="25.5rem"
                 collapsedSidebarWidth="5rem"
                 sidebarClassName={styles.sidebarBg}
-                sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                sidebarMobileVisible={sidebarMobileVisible}
                 label="Endorsements"
                 showScrollbar={false}
                 sidebarList={{
@@ -389,6 +399,11 @@ export default function Page() {
                             onSearch({ ...search, page: nextPage }),
                     },
                     filters: sidebarFilters,
+                    filterTags: {
+                        tags: endorsementFilterTags,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
                 }}
                 prominentHeaderButton={{
                     icon: <FaRegPenToSquare size={20} />,
@@ -399,52 +414,43 @@ export default function Page() {
                     onClick: () => formControls.current?.create(),
                 }}
                 sidebarBody={
-                    <>
-                        <div className={styles.filterTagsWrapper}>
-                            <FilterTags
-                                tags={endorsementFilterTags}
-                                activeTag={activeFilterTag}
-                                onChange={setActiveFilterTag}
-                            />
-                        </div>
-                        <SidebarBody<Endorsement>
-                            items={endorsements}
-                            isLoading={endorsementsQuery.isPending}
-                            error={endorsementsQuery.error}
-                            selectedKey={selectedEndorsement?.id}
-                            renderItem={(item) => ({
-                                key: item.id,
-                                label: `${item.name}${item.incumbent ? '*' : ''}`,
-                                subtitle: getStateLabel(item.state),
-                                tagLabel: makeDateTag(item),
-                                tagClassName: styles.dateTag,
-                                subTags: makeLevelTags(item),
-                                icon: (
-                                    <EndorsementAvatar
-                                        endorsement={item}
-                                        size={40}
-                                        badgeTooltipPosition="bottom"
-                                        skeletonDelay={1000}
-                                        className={styles.listAvatar}
-                                    />
-                                ),
-                                href: `/volunteer_dashboard/panels/endorsements?endorsementId=${item.id}`,
-                                onClick: (event) => {
-                                    event.preventDefault()
-                                    const selected = handleSelectItem(item)
-                                    if (selected && !isDesktop) {
-                                        setSidebarMobileVisible(false)
-                                    }
-                                },
-                            })}
-                        />
-                    </>
+                    <SidebarBody<Endorsement>
+                        items={endorsements}
+                        isLoading={endorsementsQuery.isPending}
+                        error={endorsementsQuery.error}
+                        selectedKey={selectedEndorsement?.id}
+                        renderItem={(item) => ({
+                            key: item.id,
+                            label: `${item.name}${item.incumbent ? '*' : ''}`,
+                            subtitle: getStateLabel(item.state),
+                            tagLabel: makeDateTag(item),
+                            tagClassName: styles.dateTag,
+                            subTags: makeLevelTags(item),
+                            icon: (
+                                <EndorsementAvatar
+                                    endorsement={item}
+                                    size={40}
+                                    badgeTooltipPosition="bottom"
+                                    skeletonDelay={1000}
+                                    className={styles.listAvatar}
+                                />
+                            ),
+                            href: `/volunteer_dashboard/panels/endorsements?endorsementId=${item.id}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                const selected = handleSelectItem(item)
+                                if (selected) {
+                                    setSidebarMobileVisible(false)
+                                }
+                            },
+                        })}
+                    />
                 }
             >
                 <div className={styles.detailsPane}>
                     <MobileSidebarBackButton
                         label="Endorsements"
-                        sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                        sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                         className={styles.backButton}
                     />

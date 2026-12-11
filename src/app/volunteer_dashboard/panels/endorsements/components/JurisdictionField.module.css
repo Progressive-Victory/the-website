@@ -17,11 +17,6 @@
     }
 }
 
-.options {
-    display: grid;
-    gap: 0.4rem;
-}
-
 .option {
     position: relative;
     border-radius: 0.54rem;

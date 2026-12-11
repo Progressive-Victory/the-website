@@ -7,8 +7,9 @@ import fields from './fields.module.css'
 import type { ListRowOption } from './types'
 import {
     DropdownButton,
-    DropdownOverlay,
-    DropdownOverlayButton,
+    DropdownMenu,
+    DropdownMenuItem,
+    DropdownMenuList,
 } from '@/components/common/dropdown'
 import type { DropdownButtonProps } from '@/components/common/dropdown/DropdownButton'
 
@@ -51,30 +52,23 @@ export function DropdownRow({
         }
     )
     const selected = options?.find((option) => option.value === value)
-    const defaultMenu: NonNullable<DropdownButtonProps['menu']> = ({
-        closeDropdown,
-    }) => (
-        <DropdownOverlay
-            onClose={closeDropdown}
+    const defaultMenu = (
+        <DropdownMenu
             narrowLayoutMode="trigger"
             className={fields.dropdownOverlay}
-            body={
-                <div className={styles.options}>
-                    {(options ?? []).map((option) => (
-                        <DropdownOverlayButton
-                            key={option.value}
-                            checked={option.value === value}
-                            onClick={() => {
-                                onValueChange(option.value)
-                                closeDropdown()
-                            }}
-                        >
-                            {option.label}
-                        </DropdownOverlayButton>
-                    ))}
-                </div>
-            }
-        />
+        >
+            <DropdownMenuList className={styles.options}>
+                {(options ?? []).map((option) => (
+                    <DropdownMenuItem
+                        key={option.value}
+                        checked={option.value === value}
+                        onSelect={() => onValueChange(option.value)}
+                    >
+                        {option.label}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuList>
+        </DropdownMenu>
     )
 
     return (

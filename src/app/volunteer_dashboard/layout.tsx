@@ -32,7 +32,7 @@ import {
     FaCheckToSlot,
     FaMoneyBills,
     FaMoneyCheckDollar,
-    // FaSitemap,
+    FaSitemap,
 } from 'react-icons/fa6'
 import type { IconType } from 'react-icons/lib'
 import { useMediaQuery } from 'usehooks-ts'
@@ -195,6 +195,13 @@ function LayoutContent({ children }: { children: ReactNode }) {
             href: '/volunteer_dashboard/panels/permissions',
             icon: FaUserShield,
             count: permissions.query.data?.count,
+        },
+        {
+            key: 'chart',
+            label: 'Chart',
+            href: '/volunteer_dashboard/panels/chart',
+            icon: FaSitemap,
+            permission: PermissionIds.VIEW_POSITIONS_PANEL,
         },
         {
             key: 'endorsements',

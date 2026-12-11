@@ -12,6 +12,7 @@ import {
     FaDollarSign,
     FaMoneyBills,
     FaMoneyCheckDollar,
+    FaSitemap,
 } from 'react-icons/fa6'
 
 function renderUnselectedGridHeader(label: string): ReactElement {
@@ -203,6 +204,14 @@ export function renderVolunteerDashboardUnselectedDetail({
                             disabled={
                                 !canView(PermissionIds.VIEW_POSITIONS_PANEL)
                             }
+                            resetPanelHistoryOnClick
+                        />
+                        <NavigationButton
+                            label="Chart"
+                            description="Explore the organizational chart."
+                            href="/volunteer_dashboard/panels/chart"
+                            icon={FaSitemap}
+                            buttonType="card"
                             resetPanelHistoryOnClick
                         />
                     </div>

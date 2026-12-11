@@ -1,6 +1,7 @@
 import styles from './SidebarList.module.css'
 import {
-    DropdownOverlayButton,
+    DropdownMenuItem,
+    DropdownMenuList,
     SearchBar,
     type MultiSelectOption,
     type SearchBarFilterContent,
@@ -31,9 +32,34 @@ export interface SidebarListFilterOption {
     options: MultiSelectOption[]
 }
 
+export type SortFieldKind = 'alphabetical' | 'chronological' | 'numeric'
+
 export interface SidebarListFieldOption {
     value: string
     label: string
+    kind?: SortFieldKind
+}
+
+const SORT_DIRECTION_LABELS: Record<
+    SortFieldKind | 'default',
+    { direction: SortDirection; label: string }[]
+> = {
+    alphabetical: [
+        { direction: SortDirection.ASC, label: 'A-Z' },
+        { direction: SortDirection.DESC, label: 'Z-A' },
+    ],
+    chronological: [
+        { direction: SortDirection.DESC, label: 'Newest' },
+        { direction: SortDirection.ASC, label: 'Oldest' },
+    ],
+    numeric: [
+        { direction: SortDirection.DESC, label: 'Highest' },
+        { direction: SortDirection.ASC, label: 'Lowest' },
+    ],
+    default: [
+        { direction: SortDirection.ASC, label: 'Ascending' },
+        { direction: SortDirection.DESC, label: 'Descending' },
+    ],
 }
 
 export interface SidebarListFiltersProps {
@@ -77,13 +103,26 @@ export function SidebarListFilters({
         onSearch({ ...search, searchField: nextSearchField, page: 0 })
     }
 
-    const handleChangeSortField = (nextSortField: string | undefined) => {
-        onSearch({ ...search, sortField: nextSortField, page: 0 })
+    const handleChangeSortField = (option: SidebarListFieldOption) => {
+        if (option.value === sortField) return
+        onSearch({
+            ...search,
+            sortField: option.value,
+            sort: SORT_DIRECTION_LABELS[option.kind ?? 'default'][0].direction,
+            page: 0,
+        })
     }
 
     const handleChangeSort = (nextSort: SortDirection) => {
         onSearch({ ...search, sort: nextSort, page: 0 })
     }
+
+    const directionOptions =
+        SORT_DIRECTION_LABELS[
+            sortFieldOptions?.find((option) => option.value === sortField)
+                ?.kind ?? 'default'
+        ]
+    const activeDirection = sort ?? SortDirection.DESC
 
     const handleChangeFilter = (
         value: string,
@@ -108,7 +147,7 @@ export function SidebarListFilters({
     }
 
     return (
-        <div className={styles.filterMenu}>
+        <DropdownMenuList>
             {!!searchFieldOptions?.length && (
                 <FilterSubmenu
                     label="Search"
@@ -140,13 +179,7 @@ export function SidebarListFilters({
                         key: option.value,
                         label: option.label,
                         checked: sortField === option.value,
-                        clearable: true,
-                        onSelect: () =>
-                            handleChangeSortField(
-                                sortField === option.value
-                                    ? undefined
-                                    : option.value
-                            ),
+                        onSelect: () => handleChangeSortField(option),
                     }))}
                 />
             )}
@@ -154,17 +187,16 @@ export function SidebarListFilters({
             {showSort && (
                 <FilterSubmenu
                     label={
-                        sort === SortDirection.ASC ? 'Ascending' : 'Descending'
+                        directionOptions.find(
+                            ({ direction }) => direction === activeDirection
+                        )?.label
                     }
                     icon={<FaArrowsUpDown />}
                     active={false}
-                    items={[
-                        { direction: SortDirection.ASC, label: 'Ascending' },
-                        { direction: SortDirection.DESC, label: 'Descending' },
-                    ].map(({ direction, label }) => ({
+                    items={directionOptions.map(({ direction, label }) => ({
                         key: direction,
                         label,
-                        checked: (sort ?? SortDirection.DESC) === direction,
+                        checked: activeDirection === direction,
                         onSelect: () => handleChangeSort(direction),
                     }))}
                 />
@@ -214,7 +246,7 @@ export function SidebarListFilters({
                     />
                 )
             })}
-        </div>
+        </DropdownMenuList>
     )
 }
 
@@ -242,14 +274,14 @@ function FilterSubmenu({
     valueSet?: boolean
 }) {
     return (
-        <DropdownOverlayButton
+        <DropdownMenuItem
             icon={icon}
             selected={active}
             className={cn(valueSet && styles.filterValueSet)}
             menu={({ closeMenu }) => (
-                <div className={styles.filterMenu}>
+                <DropdownMenuList>
                     {items.map((item) => (
-                        <DropdownOverlayButton
+                        <DropdownMenuItem
                             key={item.key}
                             checked={item.checked}
                             clearable={item.clearable}
@@ -259,13 +291,13 @@ function FilterSubmenu({
                             }}
                         >
                             {item.label}
-                        </DropdownOverlayButton>
+                        </DropdownMenuItem>
                     ))}
-                </div>
+                </DropdownMenuList>
             )}
         >
             {label}
-        </DropdownOverlayButton>
+        </DropdownMenuItem>
     )
 }
 

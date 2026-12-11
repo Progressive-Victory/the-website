@@ -1,6 +1,6 @@
 'use client'
 
-import { UpdaterAvatar } from '../UpdaterAvatar'
+import { UpdaterAvatar } from '../components/UpdaterAvatar'
 import styles from './HistoryView.module.css'
 import { List, ListRow, NavigationRow } from '@/components/common'
 import { BackButton } from '@/components/common/buttons'

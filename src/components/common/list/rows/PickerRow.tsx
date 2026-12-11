@@ -5,7 +5,11 @@ import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './PickerRow.module.css'
 import fields from './fields.module.css'
 import type { ListRowOption } from './types'
-import { DropdownButton, DropdownOverlay } from '@/components/common/dropdown'
+import {
+    DropdownButton,
+    DropdownMenu,
+    DropdownMenuCustom,
+} from '@/components/common/dropdown'
 import { PickerWheel } from '@/components/common/picker_wheel/PickerWheel'
 import { cn } from '@/util'
 
@@ -35,11 +39,11 @@ export function PickerEditor({
             label={triggerLabel ?? selected?.label ?? placeholder}
             className={cn(fields.dropdownTrigger, triggerClassName)}
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    onClose={closeDropdown}
+                <DropdownMenu
                     narrowLayoutMode="trigger"
                     className={cn(fields.dropdownOverlay, styles.overlay)}
-                    body={
+                >
+                    <DropdownMenuCustom>
                         <PickerWheel
                             aria-label={placeholder}
                             options={options}
@@ -52,8 +56,8 @@ export function PickerEditor({
                             visibleCount={visibleCount}
                             className={styles.wheel}
                         />
-                    }
-                />
+                    </DropdownMenuCustom>
+                </DropdownMenu>
             )}
         />
     )

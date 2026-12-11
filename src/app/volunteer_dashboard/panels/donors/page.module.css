@@ -4,6 +4,15 @@
     --navigation-stack-sidebar-gap: 0rem;
 }
 
+.formMenu {
+    max-height: 18rem;
+    overflow-y: auto;
+
+    & button {
+        white-space: normal;
+    }
+}
+
 .sidebarSearchInput {
     width: 100%;
     border-radius: 0.6rem;

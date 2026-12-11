@@ -1,8 +1,13 @@
 'use client'
 
-import styles from './endorsementFilters.module.css'
-import { FilterTag } from '@/app/volunteer_dashboard/layout/FilterTags'
-import { DropdownOverlay, DropdownOverlayButton } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuItem,
+    DropdownMenuList,
+    DropdownMenuOptions,
+} from '@/components/common'
+import type { FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { stateOptions } from '@/models'
 import { DOT_SEPARATOR } from '@/util'
 import {
@@ -94,29 +99,8 @@ const publishedOptions = [
     { value: false, label: 'Not Published' },
 ]
 
-function YesNoMenu({
-    selected,
-    onSelect,
-}: {
-    selected: boolean | null
-    onSelect: (value: boolean | null) => void
-}) {
-    return (
-        <div className={styles.nestedFilterMenu}>
-            {yesNoOptions.map((option) => (
-                <DropdownOverlayButton
-                    key={option.label}
-                    checked={selected === option.value}
-                    onCheckedChange={(checked) =>
-                        onSelect(checked ? option.value : null)
-                    }
-                >
-                    {option.label}
-                </DropdownOverlayButton>
-            ))}
-        </div>
-    )
-}
+const toOptionKey = (value: boolean | null) =>
+    value === null ? null : String(value)
 
 function getElectionYears(endorsement: Endorsement) {
     return [endorsement.primaryElectionDate, endorsement.generalElectionDate]
@@ -189,42 +173,33 @@ function optionDropdown<T>(
     options: { value: T; label: string }[],
     selected: T | null,
     onSelect: (value: T | null) => void
-): FilterTag['dropdownOverlay'] {
-    return function OptionDropdown({ closeDropdown }) {
-        return (
-            <DropdownOverlay
-                label="Filter by"
-                onClose={closeDropdown}
-                narrowLayoutMode="trigger"
-                align="start"
-                body={
-                    <div className={styles.filterMenu}>
-                        <DropdownOverlayButton
-                            checked={selected === null}
-                            onClick={() => {
-                                onSelect(null)
-                                closeDropdown()
-                            }}
-                        >
-                            All
-                        </DropdownOverlayButton>
-                        {options.map((option) => (
-                            <DropdownOverlayButton
-                                key={String(option.value)}
-                                checked={selected === option.value}
-                                onCheckedChange={(checked) => {
-                                    onSelect(checked ? option.value : null)
-                                    closeDropdown()
-                                }}
-                            >
-                                {option.label}
-                            </DropdownOverlayButton>
-                        ))}
-                    </div>
-                }
-            />
-        )
-    }
+) {
+    return (
+        <DropdownMenu narrowLayoutMode="trigger" align="start">
+            <DropdownMenuHeader title="Filter by" />
+            <DropdownMenuList>
+                <DropdownMenuItem
+                    checked={selected === null}
+                    onSelect={() => onSelect(null)}
+                >
+                    All
+                </DropdownMenuItem>
+                {options.map((option) => (
+                    <DropdownMenuItem
+                        key={String(option.value)}
+                        checked={selected === option.value}
+                        onSelect={() =>
+                            onSelect(
+                                selected === option.value ? null : option.value
+                            )
+                        }
+                    >
+                        {option.label}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuList>
+        </DropdownMenu>
+    )
 }
 
 export function useEndorsementFilters(endorsements: Endorsement[]) {
@@ -291,7 +266,7 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
         setSelectedIsIncumbent(null)
     }
 
-    const tags: FilterTag[] = [
+    const tags: FilterTagConfig[] = [
         {
             key: 'endorsement_level',
             label:
@@ -307,10 +282,7 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
                 ),
             color: '#5997E0',
             width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'members',
-            scrollRight: 'all',
-            dropdownOverlay: optionDropdown(
+            menu: optionDropdown(
                 endorsementLevelFilterOptions,
                 selectedEndorsementLevel,
                 setSelectedEndorsementLevel
@@ -324,12 +296,8 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
                 )?.label ?? 'Election Status',
             icon: <FaVoteYea />,
             color: '#62A46C',
-
             width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'endorsement_level',
-            scrollRight: 'all',
-            dropdownOverlay: optionDropdown(
+            menu: optionDropdown(
                 electionStatusOptions,
                 selectedElectionStatus,
                 setSelectedElectionStatus
@@ -344,10 +312,7 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
             icon: <FaClipboard />,
             color: '#7674B3',
             width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'endorsement_level',
-            scrollRight: 'all',
-            dropdownOverlay: optionDropdown(
+            menu: optionDropdown(
                 initiativeLevelOptions,
                 selectedInitiativeLevel,
                 setSelectedInitiativeLevel
@@ -362,10 +327,7 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
             icon: selectedIsPublished === false ? <FaEyeSlash /> : <FaEye />,
             color: '#C65882',
             width: '11.65rem',
-            activeRedirect: 'all',
-            scrollLeft: 'endorsement_level',
-            scrollRight: 'all',
-            dropdownOverlay: optionDropdown(
+            menu: optionDropdown(
                 publishedOptions,
                 selectedIsPublished,
                 setSelectedIsPublished
@@ -377,110 +339,60 @@ export function useEndorsementFilters(endorsements: Endorsement[]) {
             icon: selectedFilterIcon,
             color: '#3A3A3C',
             width: '8.4rem',
-            activeRedirect: 'endorsement_level',
-            scrollLeft: 'endorsement_level',
-            scrollRight: 'all',
-            dropdownOverlay: ({ closeDropdown }) => (
-                <DropdownOverlay
-                    label="Filter by"
-                    onClose={closeDropdown}
-                    narrowLayoutMode="trigger"
-                    body={
-                        <div className={styles.filterMenu}>
-                            <DropdownOverlayButton
-                                icon={<FaClipboardUser />}
-                                selected={selectedIsPvMember !== null}
-                                menu={({ closeMenu }) => (
-                                    <YesNoMenu
-                                        selected={selectedIsPvMember}
-                                        onSelect={(value) => {
-                                            clearMoreFilters()
-                                            setSelectedIsPvMember(value)
-                                            closeMenu()
-                                            closeDropdown()
-                                        }}
-                                    />
-                                )}
-                            >
-                                PV Member
-                            </DropdownOverlayButton>
-                            <DropdownOverlayButton
-                                icon={<FaUserTie />}
-                                selected={selectedIsIncumbent !== null}
-                                menu={({ closeMenu }) => (
-                                    <YesNoMenu
-                                        selected={selectedIsIncumbent}
-                                        onSelect={(value) => {
-                                            clearMoreFilters()
-                                            setSelectedIsIncumbent(value)
-                                            closeMenu()
-                                            closeDropdown()
-                                        }}
-                                    />
-                                )}
-                            >
-                                Incumbent
-                            </DropdownOverlayButton>
-                            <DropdownOverlayButton
-                                icon={<FaMapMarkerAlt />}
-                                selected={selectedState !== null}
-                                menu={({ closeMenu }) => (
-                                    <div className={styles.nestedFilterMenu}>
-                                        {stateOptions.map((state) => (
-                                            <DropdownOverlayButton
-                                                key={state.value}
-                                                checked={
-                                                    selectedState ===
-                                                    state.value
-                                                }
-                                                onCheckedChange={(checked) => {
-                                                    clearMoreFilters()
-                                                    setSelectedState(
-                                                        checked
-                                                            ? state.value
-                                                            : null
-                                                    )
-                                                    closeMenu()
-                                                    closeDropdown()
-                                                }}
-                                            >
-                                                {state.label}
-                                            </DropdownOverlayButton>
-                                        ))}
-                                    </div>
-                                )}
-                            >
-                                State
-                            </DropdownOverlayButton>
-                            <DropdownOverlayButton
-                                icon={<FaCalendarAlt />}
-                                selected={selectedYear !== null}
-                                menu={({ closeMenu }) => (
-                                    <div className={styles.nestedFilterMenu}>
-                                        {electionYears.map((year) => (
-                                            <DropdownOverlayButton
-                                                key={year}
-                                                checked={selectedYear === year}
-                                                onCheckedChange={(checked) => {
-                                                    clearMoreFilters()
-                                                    setSelectedYear(
-                                                        checked ? year : null
-                                                    )
-                                                    closeMenu()
-                                                    closeDropdown()
-                                                }}
-                                            >
-                                                {year}
-                                            </DropdownOverlayButton>
-                                        ))}
-                                    </div>
-                                )}
-                            >
-                                Year
-                            </DropdownOverlayButton>
-                        </div>
-                    }
-                />
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
+                    <DropdownMenuList>
+                        <DropdownMenuOptions
+                            label="PV Member"
+                            icon={<FaClipboardUser />}
+                            options={yesNoOptions}
+                            value={toOptionKey(selectedIsPvMember)}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) => {
+                                clearMoreFilters()
+                                setSelectedIsPvMember(option?.value ?? null)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Incumbent"
+                            icon={<FaUserTie />}
+                            options={yesNoOptions}
+                            value={toOptionKey(selectedIsIncumbent)}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) => {
+                                clearMoreFilters()
+                                setSelectedIsIncumbent(option?.value ?? null)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="State"
+                            icon={<FaMapMarkerAlt />}
+                            options={stateOptions}
+                            value={selectedState}
+                            getKey={(state) => state.value}
+                            getLabel={(state) => state.label}
+                            onChange={(state) => {
+                                clearMoreFilters()
+                                setSelectedState(state?.value ?? null)
+                            }}
+                        />
+                        <DropdownMenuOptions
+                            label="Year"
+                            icon={<FaCalendarAlt />}
+                            options={electionYears}
+                            value={selectedYear}
+                            getKey={(year) => year}
+                            getLabel={(year) => year}
+                            onChange={(year) => {
+                                clearMoreFilters()
+                                setSelectedYear(year ?? null)
+                            }}
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
             ),
         },
     ]

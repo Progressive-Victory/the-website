@@ -1,0 +1,171 @@
+.readOnlyPoint {
+    fill: var(--xy-edge-stroke, var(--xy-edge-stroke-default));
+}
+
+.lineHitbox {
+    fill: rgba(230, 230, 230, 0.5);
+}
+
+.selectedLine.selectedLine {
+    stroke-dasharray: calc(3px * var(--line-scale, 1))
+        calc(4px * var(--line-scale, 1));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.pointHitbox {
+    fill: rgba(230, 230, 230, 0.5);
+    stroke: rgba(61, 61, 61, 0.35);
+    stroke-width: calc(1px * var(--line-scale, 1));
+}
+
+.lineHitboxGroup:hover .lineHitbox,
+.lineHitboxGroup[data-hitbox-hovered='true'] .lineHitbox {
+    fill: rgba(14, 165, 233, 0.14);
+}
+
+.splitCircle:hover .pointHitbox {
+    fill: rgba(14, 165, 233, 0.14);
+    stroke: rgba(2, 132, 199, 0.5);
+}
+
+.selectedPointLayer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 20000;
+}
+
+.pointButton {
+    outline: none;
+}
+
+.placementDiamond {
+    fill: #fff;
+    stroke: rgba(2, 132, 199, 1);
+    stroke-width: calc(2px * var(--line-scale, 1));
+    paint-order: stroke fill;
+    filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.28));
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: rotate(-45deg) scale(1.25);
+    opacity: 0.55;
+
+    &.placementSettling {
+        animation: placementSettle 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+}
+
+@keyframes placementSettle {
+    0% {
+        transform: rotate(-45deg) scale(1.25);
+        filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.28));
+        opacity: 0.55;
+    }
+    70% {
+        transform: rotate(5deg) scale(0.94);
+        opacity: 1;
+    }
+    100% {
+        transform: rotate(0deg) scale(1);
+        filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.2));
+        opacity: 1;
+    }
+}
+
+.angleGuide {
+    color: rgba(100, 116, 139, 0.85);
+
+    &.angleSnapped {
+        color: #0284c7;
+    }
+}
+
+.angleBaseline,
+.angleRay,
+.angleArc {
+    fill: none;
+    stroke: currentColor;
+}
+
+.angleBaseline {
+    opacity: 0.6;
+}
+
+.angleSquare {
+    stroke: rgba(100, 116, 139, 0.85);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.angleLabel {
+    fill: currentColor;
+    stroke: #fff;
+    paint-order: stroke fill;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.drawingBranch,
+.drawingBranch * {
+    cursor: crosshair !important;
+}
+
+.splitHandle {
+    fill: #fff;
+    stroke: rgba(2, 132, 199, 1);
+    stroke-width: calc(2px * var(--line-scale, 1));
+    paint-order: stroke fill;
+    filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.2));
+    transition:
+        fill 150ms ease-in-out,
+        stroke 150ms ease-in-out,
+        stroke-width 150ms ease-in-out,
+        filter 150ms ease-in-out;
+
+    .splitCircle:hover &,
+    .splitCircle[data-selected='true'] & {
+        fill: rgba(2, 132, 199, 1);
+    }
+}
+
+.splitHalo {
+    fill: none;
+    stroke: rgba(14, 165, 233, 0.25);
+    stroke-width: 0;
+    transition: stroke-width 150ms ease-in-out;
+}
+
+.splitCircle[data-selected='true'] .haloEditable {
+    stroke-width: calc(6px * var(--line-scale, 1));
+}
+
+.splitCircle:hover .haloEditable {
+    stroke-width: calc(12px * var(--line-scale, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splitHandle,
+    .splitHalo {
+        transition: none;
+    }
+}
+
+.directionChevron,
+.directionChevronHalo {
+    fill: none;
+    stroke-width: 1.75px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.directionChevronHalo {
+    stroke: white;
+    stroke-width: 3.75px;
+}

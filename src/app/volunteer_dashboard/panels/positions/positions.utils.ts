@@ -6,7 +6,10 @@ import {
 
 export const positionTypeLabels: Record<PositionTypes, string> = {
     [PositionTypes.POSITION]: 'Position',
-    [PositionTypes.GROUP]: 'Group',
+    [PositionTypes.POSITION_GROUP]: 'Position Group',
+    [PositionTypes.DISPLAY_GROUP]: 'Display Group',
+    [PositionTypes.PERMISSION_GROUP]: 'Permission Group',
+    [PositionTypes.ROLE_GROUP]: 'Role Group',
 }
 
 export const positionTypeOptions = Object.entries(positionTypeLabels).map(

@@ -1,7 +1,7 @@
 'use client'
 
 import { DropdownButton } from '../dropdown/DropdownButton'
-import { DropdownOverlay } from '../dropdown/DropdownOverlay'
+import { DropdownMenu } from '../dropdown/DropdownMenu'
 import { CloseCircleIcon } from '../icons/CloseCircleIcon'
 import styles from './SearchBar.module.css'
 import { cn } from '@/util'
@@ -82,16 +82,13 @@ export function SearchBar({
                             aria-label={filterLabel}
                             title={filterLabel}
                             menu={({ closeDropdown }) => (
-                                <DropdownOverlay
-                                    body={
-                                        typeof filterContent === 'function'
-                                            ? filterContent({
-                                                  close: closeDropdown,
-                                              })
-                                            : filterContent
-                                    }
-                                    onClose={closeDropdown}
-                                />
+                                <DropdownMenu>
+                                    {typeof filterContent === 'function'
+                                        ? filterContent({
+                                              close: closeDropdown,
+                                          })
+                                        : filterContent}
+                                </DropdownMenu>
                             )}
                         >
                             <IoMdOptions aria-hidden="true" />

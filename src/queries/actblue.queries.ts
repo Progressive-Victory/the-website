@@ -9,6 +9,7 @@ import {
 } from 'pv-contracts/data'
 import {
     ActBlueDonorLinkRequest,
+    ActBlueFundraisingTimeseriesRequest,
     SearchRequest,
     UpdateMembershipRequest,
     UpdateUserAddressRequest,
@@ -16,11 +17,14 @@ import {
 } from 'pv-contracts/requests'
 import {
     zPaginatedResponse,
+    zActBlueFundraisingDonorsResponse,
+    zActBlueFundraisingFormsResponse,
     zActBlueFundraisingStatsResponse,
+    zActBlueFundraisingTimeseriesResponse,
 } from 'pv-contracts/responses'
 
 export function useActblueQueries() {
-    const { ready, onGet } = useFetch()
+    const { ready, onGet, onPost } = useFetch()
 
     return {
         ready,
@@ -38,15 +42,54 @@ export function useActblueQueries() {
         getFundraisingStats: (options?: {
             startDate?: string
             endDate?: string
+            forms?: string[]
             signal?: AbortSignal
         }) => {
-            const { startDate, endDate, signal } = options ?? {}
+            const { startDate, endDate, forms, signal } = options ?? {}
             return onGet(
                 '/actblue/fundraising/stats',
                 zActBlueFundraisingStatsResponse,
-                { query: { startDate, endDate }, signal }
+                { query: { startDate, endDate, forms }, signal }
             )
         },
+        getFundraisingForms: (options?: {
+            startDate?: string
+            endDate?: string
+            limit?: number
+            signal?: AbortSignal
+        }) => {
+            const { startDate, endDate, limit, signal } = options ?? {}
+            return onGet(
+                '/actblue/fundraising/forms',
+                zActBlueFundraisingFormsResponse,
+                { query: { startDate, endDate, limit }, signal }
+            )
+        },
+        getFundraisingDonors: (options?: {
+            startDate?: string
+            endDate?: string
+            forms?: string[]
+            limit?: number
+            signal?: AbortSignal
+        }) => {
+            const { startDate, endDate, forms, limit, signal } = options ?? {}
+            return onGet(
+                '/actblue/fundraising/donors',
+                zActBlueFundraisingDonorsResponse,
+                { query: { startDate, endDate, forms, limit }, signal }
+            )
+        },
+        // Read-only POST: the bucket list is too long to fit in a URL.
+        getFundraisingTimeseries: (
+            request: ActBlueFundraisingTimeseriesRequest,
+            options?: { signal?: AbortSignal }
+        ) =>
+            onPost(
+                '/actblue/fundraising/timeseries',
+                request,
+                zActBlueFundraisingTimeseriesResponse,
+                { signal: options?.signal }
+            ),
     }
 }
 

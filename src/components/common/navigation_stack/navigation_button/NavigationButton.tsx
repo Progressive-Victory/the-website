@@ -8,11 +8,12 @@ import { cn } from '@/util'
 import { useCollapse } from '@/util/hooks/useCollapse'
 import Link from 'next/link'
 import { type CSSProperties, type ReactElement, type ReactNode } from 'react'
-import type { MouseEvent } from 'react'
+import type { DragEventHandler, MouseEvent } from 'react'
 import type { IconType } from 'react-icons/lib'
 
 export type NavigationButtonType = 'default' | 'group' | 'card' | 'account'
 export type IndicatorDirection = 'up' | 'down' | 'none'
+export type LabelPillPlacement = 'label' | 'subtitle'
 
 export interface SubTagProps {
     label: string
@@ -23,6 +24,7 @@ interface LabelSectionProps {
     label: string
     subtitle?: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     isAccountButton: boolean
     className?: string
 }
@@ -31,13 +33,16 @@ function LabelSection({
     label,
     subtitle,
     labelPill,
+    labelPillPlacement = 'subtitle',
     isAccountButton,
     className,
 }: LabelSectionProps) {
     const hasSubtitle = subtitle != null && subtitle !== ''
+    const pillBesideLabel = labelPillPlacement === 'label'
     const pill = labelPill && (
         <span className={styles.labelPill}>{labelPill}</span>
     )
+    const labelText = <span className={styles.labelText}>{label}</span>
 
     return (
         <span
@@ -50,7 +55,14 @@ function LabelSection({
                 className
             )}
         >
-            <span className={styles.labelText}>{label}</span>
+            {pillBesideLabel ? (
+                <span className={styles.labelRow}>
+                    {labelText}
+                    {pill}
+                </span>
+            ) : (
+                labelText
+            )}
             {hasSubtitle ? (
                 <span className={styles.subtitleRow}>
                     <span
@@ -61,10 +73,10 @@ function LabelSection({
                     >
                         {subtitle}
                     </span>
-                    {pill}
+                    {!pillBesideLabel && pill}
                 </span>
             ) : (
-                pill
+                !pillBesideLabel && pill
             )}
         </span>
     )
@@ -73,6 +85,7 @@ function LabelSection({
 export interface NavigationButtonProps {
     label: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     ariaLabel?: string
     subtitle?: string
     tag?: TagProps
@@ -87,6 +100,8 @@ export interface NavigationButtonProps {
     trackPanelHistory?: boolean
     resetPanelHistoryOnClick?: boolean
     onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
+    draggable?: boolean
+    onDragStart?: DragEventHandler<HTMLAnchorElement>
     showIndicator?: boolean
     active?: boolean
     disabled?: boolean
@@ -167,6 +182,7 @@ function NavigationButtonSkeleton({
 export function NavigationButton({
     label,
     labelPill,
+    labelPillPlacement,
     ariaLabel,
     subtitle,
     tag,
@@ -179,6 +195,8 @@ export function NavigationButton({
     hasActiveGroupChild = false,
     indicatorDirection = 'none',
     onClick,
+    draggable,
+    onDragStart,
     showIndicator = true,
     active = false,
     disabled = false,
@@ -253,6 +271,7 @@ export function NavigationButton({
                 label={label}
                 subtitle={subtitle}
                 labelPill={labelPill}
+                labelPillPlacement={labelPillPlacement}
                 isAccountButton={isAccountButton}
                 className={classNames?.label}
             />
@@ -317,6 +336,8 @@ export function NavigationButton({
                     data-show-indicator={showIndicator ? undefined : 'false'}
                     href={href}
                     onClick={onClick}
+                    draggable={draggable}
+                    onDragStart={onDragStart}
                     title={label}
                 >
                     {renderLinkContent()}

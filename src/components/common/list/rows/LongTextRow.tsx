@@ -6,12 +6,13 @@ import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './LongTextRow.module.css'
 import fields from './fields.module.css'
 import { cn } from '@/util'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 
 export interface LongTextRowProps
     extends ListRowBaseProps, ListRowFieldProps<string> {
     placeholder?: string
     maxLength?: number
+    rows?: number
 }
 
 export function LongTextRow({
@@ -23,6 +24,7 @@ export function LongTextRow({
     validator,
     placeholder = 'Placeholder',
     maxLength,
+    rows = 3,
     labelAlign = 'top',
     ...rowProps
 }: LongTextRowProps) {
@@ -70,7 +72,8 @@ export function LongTextRow({
                         value={value ?? ''}
                         placeholder={placeholder}
                         maxLength={maxLength}
-                        rows={3}
+                        rows={rows}
+                        style={{ '--long-text-rows': rows } as CSSProperties}
                         onChange={(event) =>
                             onValueChange?.(event.target.value)
                         }

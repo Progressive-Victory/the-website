@@ -1,0 +1,12 @@
+.rowTitle {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rowAmount {
+    font-weight: 700;
+    color: rgba(15, 23, 42, 0.86);
+}

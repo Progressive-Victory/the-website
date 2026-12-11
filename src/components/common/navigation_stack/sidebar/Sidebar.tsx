@@ -13,7 +13,7 @@ import {
     DropdownButton,
     type DropdownButtonVariant,
 } from '@/components/common/dropdown/DropdownButton'
-import { DropdownOverlay } from '@/components/common/dropdown/DropdownOverlay'
+import { DropdownMenu } from '@/components/common/dropdown/DropdownMenu'
 import { cn } from '@/util'
 import { useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
@@ -322,6 +322,7 @@ function ProminentSidebar({
             style={sidebarInlineStyle}
             className={cn(
                 styles.sidebar,
+                visualMode === 'prominent' && styles.sidebarProminent,
                 visualMode === 'prominent-bare' && styles.sidebarMinimal,
                 styles.sidebarWithProminentHeader,
                 isExpanded ? styles.sidebarOpen : styles.sidebarClosed,
@@ -349,7 +350,7 @@ function ProminentSidebar({
             >
                 <div
                     className={cn(
-                        visualMode === 'prominent' && styles.sidebarProminent
+                        visualMode === 'prominent' && styles.prominentContent
                     )}
                 >
                     {largeTitleActive && (
@@ -463,14 +464,11 @@ export function SidebarHeaderButton({
             icon={icon}
             onClick={onClick}
             menu={({ closeDropdown }) => (
-                <DropdownOverlay
-                    body={
-                        typeof menu === 'function'
-                            ? menu({ close: closeDropdown })
-                            : menu
-                    }
-                    onClose={closeDropdown}
-                />
+                <DropdownMenu>
+                    {typeof menu === 'function'
+                        ? menu({ close: closeDropdown })
+                        : menu}
+                </DropdownMenu>
             )}
         />
     )

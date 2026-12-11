@@ -7,7 +7,16 @@ import {
     type SidebarListFooterProps,
     type SidebarListSearchProps,
 } from './sidebar_list/SidebarList'
+import {
+    SidebarFilterTags,
+    type SidebarFilterTagsConfig,
+} from './sidebar_list/filter_tags/SidebarFilterTags'
 import { NavigationStack } from '@/components/common/navigation_stack'
+import {
+    NavigationStackWidthContext,
+    useElementWidth,
+    useIsContainerDesktop,
+} from '@/components/common/navigation_stack/NavigationStack.helpers'
 import { Detail } from '@/components/common/navigation_stack/detail/Detail'
 import { PanelBackButton } from '@/components/common/navigation_stack/detail/PanelBackButton'
 import {
@@ -18,12 +27,12 @@ import { SidebarToggleButton } from '@/components/common/navigation_stack/sideba
 import type { SearchBarFilterContent } from '@/components/common/searchbar'
 import { cn } from '@/util'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { useMediaQuery } from 'usehooks-ts'
+import { useRef, useState } from 'react'
 
 export interface SidebarListConfig {
     search?: SidebarListSearchProps
     filters?: SidebarListFiltersConfig
+    filterTags?: SidebarFilterTagsConfig
     footer?: SidebarListFooterProps
 }
 
@@ -33,6 +42,7 @@ export interface PanelProps {
     includeHeader?: boolean
     includeSidebar?: boolean
     largeTitle?: boolean
+    hideSidebarHeaderLabel?: boolean
     sidebarList?: SidebarListConfig
     sidebarSearch?: ReactNode
     sidebarFooter?: ReactNode
@@ -65,6 +75,7 @@ export function Panel({
     includeHeader = false,
     includeSidebar = false,
     largeTitle = false,
+    hideSidebarHeaderLabel = false,
     sidebarList,
     sidebarSearch,
     sidebarFooter,
@@ -92,7 +103,9 @@ export function Panel({
 }: PanelProps) {
     const panelLabel = label ?? 'Panel'
     const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
+    const contentRef = useRef<HTMLDivElement>(null)
+    const contentWidth = useElementWidth(contentRef)
+    const isDesktop = useIsContainerDesktop(contentWidth)
     const showHeader = includeHeader
 
     const resolveSidebarToggle = () => {
@@ -158,110 +171,136 @@ export function Panel({
                     filterContent={searchFilterContent}
                 />
             ))
-        return { resolvedSidebarFooter, resolvedSidebarSearch }
+        const filterTags = sidebarList?.filterTags
+        const resolvedSidebarBody = filterTags ? (
+            <div className={styles.sidebarContent} data-dropdown-boundary>
+                <SidebarFilterTags {...filterTags} />
+                {sidebarBody}
+            </div>
+        ) : (
+            sidebarBody
+        )
+        return {
+            resolvedSidebarFooter,
+            resolvedSidebarSearch,
+            resolvedSidebarBody,
+        }
     }
-    const { resolvedSidebarFooter, resolvedSidebarSearch } =
-        resolveSidebarSlots()
+    const {
+        resolvedSidebarFooter,
+        resolvedSidebarSearch,
+        resolvedSidebarBody,
+    } = resolveSidebarSlots()
     const renderPanel = () => (
-        <div className={styles.content} aria-label={panelLabel}>
-            {includeSidebar && (
-                <NavigationStack
-                    overlay={
-                        showOverlaySidebarToggle && (
-                            <SidebarToggleButton
-                                isOpen={isSidebarOpen}
-                                onToggle={() =>
-                                    setIsSidebarOpen((previous) => !previous)
+        <NavigationStackWidthContext.Provider value={contentWidth}>
+            <div
+                ref={contentRef}
+                className={styles.content}
+                aria-label={panelLabel}
+            >
+                {includeSidebar && (
+                    <NavigationStack
+                        overlay={
+                            showOverlaySidebarToggle && (
+                                <SidebarToggleButton
+                                    isOpen={isSidebarOpen}
+                                    onToggle={() =>
+                                        setIsSidebarOpen(
+                                            (previous) => !previous
+                                        )
+                                    }
+                                />
+                            )
+                        }
+                        sidebar={
+                            <Sidebar
+                                className={sidebarClassName}
+                                variant="prominent"
+                                width={sidebarWidth}
+                                collapsedWidth={collapsedSidebarWidth}
+                                collapsedMode={collapsedSidebarMode}
+                                mobileVisible={sidebarMobileVisible}
+                                showScrollbar={showScrollbar}
+                                open={isSidebarOpen}
+                                onOpenChange={setIsSidebarOpen}
+                                showFooterToggle={
+                                    resolvedSidebarTogglePlacement === 'footer'
+                                }
+                                showFooterWhenCollapsed={
+                                    showSidebarFooterWhenCollapsed
+                                }
+                                showBorderWhenCollapsed={
+                                    showSidebarBorderWhenCollapsed
+                                }
+                                reserveHeaderToggleSpace={
+                                    resolvedSidebarTogglePlacement === 'header'
+                                }
+                                label={panelLabel}
+                                header={{
+                                    mode: includeHeader ? 'shown' : 'hidden',
+                                    label: hideSidebarHeaderLabel
+                                        ? ''
+                                        : panelLabel,
+                                    largeTitle,
+                                    search: resolvedSidebarSearch,
+                                    filters: {
+                                        open: sidebarFilterOpen,
+                                        onOpenChange: onSidebarFilterOpenChange,
+                                    },
+                                    content: prominentHeader,
+                                    left: resolvedProminentHeaderLeft,
+                                    right: prominentHeaderRight,
+                                    button: prominentHeaderButton,
+                                }}
+                                footer={resolvedSidebarFooter}
+                            >
+                                {resolvedSidebarBody}
+                            </Sidebar>
+                        }
+                        detail={
+                            <Detail
+                                bodyType="panel"
+                                label={panelLabel}
+                                body={
+                                    <>
+                                        {showHeader && (
+                                            <PanelHeader
+                                                panelLabel={panelLabel}
+                                                shiftForOverlayToggle={
+                                                    shiftHeaderLeftForToggle
+                                                }
+                                                headerLead={resolvedHeaderLead}
+                                                headerLeft={headerLeft}
+                                                headerRight={headerRight}
+                                            />
+                                        )}
+                                        {children}
+                                        {footer && (
+                                            <PanelFooter>{footer}</PanelFooter>
+                                        )}
+                                    </>
                                 }
                             />
-                        )
-                    }
-                    sidebar={
-                        <Sidebar
-                            className={sidebarClassName}
-                            variant="prominent"
-                            width={sidebarWidth}
-                            collapsedWidth={collapsedSidebarWidth}
-                            collapsedMode={collapsedSidebarMode}
-                            mobileVisible={sidebarMobileVisible}
-                            showScrollbar={showScrollbar}
-                            open={isSidebarOpen}
-                            onOpenChange={setIsSidebarOpen}
-                            showFooterToggle={
-                                resolvedSidebarTogglePlacement === 'footer'
-                            }
-                            showFooterWhenCollapsed={
-                                showSidebarFooterWhenCollapsed
-                            }
-                            showBorderWhenCollapsed={
-                                showSidebarBorderWhenCollapsed
-                            }
-                            reserveHeaderToggleSpace={
-                                resolvedSidebarTogglePlacement === 'header'
-                            }
-                            label={panelLabel}
-                            header={{
-                                mode: includeHeader ? 'shown' : 'hidden',
-                                label: panelLabel,
-                                largeTitle,
-                                search: resolvedSidebarSearch,
-                                filters: {
-                                    open: sidebarFilterOpen,
-                                    onOpenChange: onSidebarFilterOpenChange,
-                                },
-                                content: prominentHeader,
-                                left: resolvedProminentHeaderLeft,
-                                right: prominentHeaderRight,
-                                button: prominentHeaderButton,
-                            }}
-                            footer={resolvedSidebarFooter}
-                        >
-                            {sidebarBody}
-                        </Sidebar>
-                    }
-                    detail={
-                        <Detail
-                            bodyType="panel"
-                            label={panelLabel}
-                            body={
-                                <>
-                                    {showHeader && (
-                                        <PanelHeader
-                                            panelLabel={panelLabel}
-                                            shiftForOverlayToggle={
-                                                shiftHeaderLeftForToggle
-                                            }
-                                            headerLead={resolvedHeaderLead}
-                                            headerLeft={headerLeft}
-                                            headerRight={headerRight}
-                                        />
-                                    )}
-                                    {children}
-                                    {footer && (
-                                        <PanelFooter>{footer}</PanelFooter>
-                                    )}
-                                </>
-                            }
-                        />
-                    }
-                />
-            )}
-            {!includeSidebar && (
-                <>
-                    {showHeader && (
-                        <PanelHeader
-                            panelLabel={panelLabel}
-                            shiftForOverlayToggle={false}
-                            headerLead={resolvedHeaderLead}
-                            headerLeft={headerLeft}
-                            headerRight={headerRight}
-                        />
-                    )}
-                    {children}
-                    {footer && <PanelFooter>{footer}</PanelFooter>}
-                </>
-            )}
-        </div>
+                        }
+                    />
+                )}
+                {!includeSidebar && (
+                    <>
+                        {showHeader && (
+                            <PanelHeader
+                                panelLabel={panelLabel}
+                                shiftForOverlayToggle={false}
+                                headerLead={resolvedHeaderLead}
+                                headerLeft={headerLeft}
+                                headerRight={headerRight}
+                            />
+                        )}
+                        {children}
+                        {footer && <PanelFooter>{footer}</PanelFooter>}
+                    </>
+                )}
+            </div>
+        </NavigationStackWidthContext.Provider>
     )
 
     return renderPanel()

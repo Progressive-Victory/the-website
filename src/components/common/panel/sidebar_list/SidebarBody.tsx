@@ -3,6 +3,7 @@
 import styles from './SidebarList.module.css'
 import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
 import type {
+    LabelPillPlacement,
     NavigationButtonType,
     SubTagProps,
 } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
@@ -13,7 +14,9 @@ import type { ReactNode } from 'react'
 export interface SidebarBodyItemConfig<T> {
     key: string | number
     label: string
+    labelClassName?: string
     labelPill?: string
+    labelPillPlacement?: LabelPillPlacement
     ariaLabel?: string
     subtitle?: string
     tagLabel?: string
@@ -25,6 +28,8 @@ export interface SidebarBodyItemConfig<T> {
     buttonType?: NavigationButtonType
     children?: T[]
     onClick: (event: React.MouseEvent) => void
+    draggable?: boolean
+    onDragStart?: React.DragEventHandler<HTMLAnchorElement>
 }
 
 export interface SidebarBodyProps<T> {
@@ -94,7 +99,9 @@ export function SidebarBody<T>({
                 active={selectedKey === config.key}
                 href={config.href}
                 label={config.label}
+                classNames={{ label: config.labelClassName }}
                 labelPill={config.labelPill}
+                labelPillPlacement={config.labelPillPlacement}
                 ariaLabel={config.ariaLabel}
                 subtitle={config.subtitle}
                 tag={
@@ -116,6 +123,8 @@ export function SidebarBody<T>({
                     (child) => renderItem(child).key === selectedKey
                 )}
                 onClick={config.onClick}
+                draggable={config.draggable}
+                onDragStart={config.onDragStart}
                 showIndicator={false}
                 className={cn(
                     styles.sidebarNavigationButton,
