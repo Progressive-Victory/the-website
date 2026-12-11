@@ -37,6 +37,7 @@ import {
     DropdownMenuFooter,
     DropdownMenuFooterButton,
     DropdownMenuItem,
+    DropdownMenuList,
     SearchBar,
     ToggleGroup,
 } from '@/components/common'
@@ -49,15 +50,29 @@ import { cn, DOT_SEPARATOR } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
 import { useIsMutating } from '@tanstack/react-query'
 import { UserProfile, zUserProfile } from 'pv-contracts/data'
-import { ChangeEvent, useCallback, useMemo, useState } from 'react'
+import { ChangeEvent, ReactNode, useCallback, useMemo, useState } from 'react'
 import {
     FaChevronDown,
     FaChevronUp,
     FaCog,
+    FaDiscord,
     FaEdit,
+    FaEnvelope,
+    FaList,
     FaSave,
     FaTrashAlt,
+    FaUser,
 } from 'react-icons/fa'
+import { useDebounceValue } from 'usehooks-ts'
+
+const SEARCH_DEBOUNCE_MS = 300
+
+const searchFieldIcons: Record<MembershipSearchField, ReactNode> = {
+    all: <FaList />,
+    name: <FaUser />,
+    discord: <FaDiscord />,
+    email: <FaEnvelope />,
+}
 
 const showHideChoices = [
     { value: true, label: 'Show' },
@@ -212,6 +227,11 @@ function EditToolbar({
 
     return (
         <>
+            {saveMutation.error && (
+                <span className={styles.saveError} role="alert">
+                    Nothing was saved: {saveMutation.error.message}
+                </span>
+            )}
             <span className={styles.editStatus}>
                 {hasInvalidEdits
                     ? 'Fix invalid fields to save'
@@ -385,11 +405,14 @@ function TableOptionsMenu({
 
 export default function Page() {
     const [memberToMatch, setMemberToMatch] = useState<Member | null>(null)
-    // not wired to the query yet
     const [searchDraft, setSearchDraft] = useState('')
     const [searchField, setSearchField] = useState<MembershipSearchField>('all')
     const [scrollToMatchToken, setScrollToMatchToken] = useState(0)
     const [changeTarget, setChangeTarget] = useState<ChangeTarget | null>(null)
+    const [searchQuery] = useDebounceValue(
+        searchDraft.trim(),
+        SEARCH_DEBOUNCE_MS
+    )
     const { columnOrder, onColumnOrderChange, resetColumnOrder } =
         useColumnOrder()
     const linkMutation = useLinkDonorToUser('Membership Panel')
@@ -418,7 +441,7 @@ export default function Page() {
         isPlaceholderData,
         error,
         refetch,
-    } = useMembershipPanel()
+    } = useMembershipPanel({ searchQuery, searchField })
 
     const {
         query: userSearchQuery,
@@ -485,10 +508,11 @@ export default function Page() {
         [searchDraft, searchField]
     )
 
-    const matchCount = useMemo(
-        () => members.filter(isSearchMatch).length,
-        [members, isSearchMatch]
-    )
+    const isSearchSettled =
+        searchQuery !== '' &&
+        searchQuery === searchDraft.trim() &&
+        !isPlaceholderData
+    const matchCount = isSearchSettled ? totalEntries : undefined
 
     const searchColumnKeys = useMemo(() => {
         if (searchField !== 'all') return searchField
@@ -595,26 +619,29 @@ export default function Page() {
                             }
                             onClear={() => setSearchDraft('')}
                             onKeyDown={(event) => {
-                                if (event.key !== 'Enter' || matchCount === 0)
-                                    return
+                                if (event.key !== 'Enter' || !matchCount) return
                                 event.preventDefault()
                                 setChangeTarget(null)
                                 setScrollToMatchToken((token) => token + 1)
                             }}
                             filterLabel="Search column"
-                            filterContent={({ close }) =>
-                                membershipSearchFields.map((field) => (
-                                    <DropdownMenuItem
-                                        key={field.value}
-                                        selected={searchField === field.value}
-                                        onClick={() => {
-                                            setSearchField(field.value)
-                                            close()
-                                        }}
-                                    >
-                                        {field.label}
-                                    </DropdownMenuItem>
-                                ))
+                            filterContent={
+                                <DropdownMenuList>
+                                    {membershipSearchFields.map((field) => (
+                                        <DropdownMenuItem
+                                            key={field.value}
+                                            icon={searchFieldIcons[field.value]}
+                                            checked={
+                                                searchField === field.value
+                                            }
+                                            onSelect={() =>
+                                                setSearchField(field.value)
+                                            }
+                                        >
+                                            {field.label}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuList>
                             }
                         />
                     </div>

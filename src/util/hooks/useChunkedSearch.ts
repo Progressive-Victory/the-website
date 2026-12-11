@@ -1,5 +1,5 @@
 import { QueryParams, useFetch } from './useFetch'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PaginatedResponse, zPaginatedResponse } from 'pv-contracts/responses'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import z from 'zod'
@@ -58,9 +58,23 @@ export function useChunkedSearch<S extends z.ZodObject>(
         [endpoint, search, chunkSize]
     )
 
-    const count =
-        queryClient.getQueryData<PaginatedResponse<Row>>(chunkKey(0))?.count ??
-        countHint
+    const fetchChunk = useCallback(
+        (page: number, signal: AbortSignal) =>
+            onGet(endpoint, zPaginatedResponse(schema), {
+                query: { ...search, page, limit: chunkSize },
+                signal,
+            }),
+        [onGet, endpoint, schema, search, chunkSize]
+    )
+
+    const { data: firstChunkCount } = useQuery({
+        queryKey: chunkKey(0),
+        queryFn: ({ signal }) => fetchChunk(0, signal),
+        select: (data: PaginatedResponse<Row>) => data.count,
+        enabled: false,
+    })
+
+    const count = firstChunkCount ?? countHint
 
     const visibleChunks = chunksInRange(
         range.searchKey === searchKey ? range : EMPTY_RANGE,
@@ -82,10 +96,7 @@ export function useChunkedSearch<S extends z.ZodObject>(
         queries: chunks.map((page) => ({
             queryKey: chunkKey(page),
             queryFn: ({ signal }: { signal: AbortSignal }) =>
-                onGet(endpoint, zPaginatedResponse(schema), {
-                    query: { ...search, page, limit: chunkSize },
-                    signal,
-                }),
+                fetchChunk(page, signal),
             enabled: ready && visibleSet.has(page),
         })),
         combine: (results) =>

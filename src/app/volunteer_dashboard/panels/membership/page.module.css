@@ -263,6 +263,16 @@
     color: rgba(15, 23, 42, 0.6);
 }
 
+.saveError {
+    max-width: 28rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.5rem;
+    background-color: rgba(239, 68, 68, 0.1);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #b91c1c;
+}
+
 .changeNav {
     display: flex;
     flex-direction: column;

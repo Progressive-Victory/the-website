@@ -471,6 +471,8 @@ export default function Page() {
 
     const isMembershipTag = activeFilterTag === 'dues'
     const activeMembers = useActiveMatchedUsers(isMembershipTag, {
+        page: search.page ?? 0,
+        limit: search.limit ?? 25,
         tier: selectedMembershipTier,
         eligible: selectedLapsedEligibility,
     })
@@ -478,7 +480,7 @@ export default function Page() {
         ? {
               isPending: activeMembers.isPending,
               error: activeMembers.error,
-              count: activeMembers.users.length,
+              count: activeMembers.count,
           }
         : {
               isPending: isLoadingFreshData(searchQuery),
@@ -757,13 +759,8 @@ export default function Page() {
         return currentUser ? [currentUser] : []
     }, [loggedInUser.data])
 
-    const listPage = search.page ?? 0
-    const listLimit = search.limit ?? 25
     const listUsers: (User | UserProfile)[] = isMembershipTag
-        ? activeMembers.users.slice(
-              listPage * listLimit,
-              (listPage + 1) * listLimit
-          )
+        ? activeMembers.users
         : (searchQuery.data?.data ?? [])
     const users = listUsers.filter((user) => user.id !== loggedInUser.data?.id)
 

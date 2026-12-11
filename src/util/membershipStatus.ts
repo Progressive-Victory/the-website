@@ -15,7 +15,7 @@ const statusByPackageShipped: Record<
     PackageShipped,
     MembershipDeliverableStatus
 > = {
-    Yes: MembershipDeliverableStatus.Recieved,
+    Yes: MembershipDeliverableStatus.Received,
     No: MembershipDeliverableStatus.NotEligible,
     Returned: MembershipDeliverableStatus.Returned,
     'Not Received': MembershipDeliverableStatus.NotStarted,
@@ -31,7 +31,7 @@ const packageShippedByStatus: Record<
     [MembershipDeliverableStatus.NotStarted]: 'Not Received',
     [MembershipDeliverableStatus.Printed]: 'No',
     [MembershipDeliverableStatus.InTransit]: 'Canceled',
-    [MembershipDeliverableStatus.Recieved]: 'Yes',
+    [MembershipDeliverableStatus.Received]: 'Yes',
     [MembershipDeliverableStatus.Returned]: 'Returned',
 }
 
