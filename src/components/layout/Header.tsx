@@ -44,6 +44,7 @@ const navitems: NavItem[] = [
                     items: [
                         { name: 'Mission', href: '/about' },
                         { name: 'Community', href: '/about' },
+                        { name: 'Staff', href: '/about/staff' },
                     ],
                 },
             ],

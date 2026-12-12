@@ -1,0 +1,17 @@
+.expandableTextContainer {
+    visibility: visible;
+    padding: 10px;
+}
+
+.text {
+    font-size: clamp(0.05rem, 5cqi, 1rem);
+    font-weight: 400;
+    overflow-wrap: break-word;
+    color: #c6e5ff;
+}
+
+.expandButton {
+    color: #4cb1ff;
+    cursor: pointer;
+    font-weight: 600;
+}
