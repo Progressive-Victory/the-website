@@ -35,6 +35,11 @@ const indicators = {
         title: 'Required Field',
         className: styles.required,
     },
+    partiallyRequired: {
+        symbol: '*',
+        title: 'Partially Required Field',
+        className: styles.partiallyRequired,
+    },
     deprecated: {
         symbol: '**',
         title: 'Deprecated Field',

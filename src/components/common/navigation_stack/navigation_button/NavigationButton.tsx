@@ -4,6 +4,7 @@ import styles from './NavigationButton.module.css'
 import { TagSection } from './TagSection'
 import type { TagProps } from './TagSection'
 import skeleton from '@/components/common/Skeleton.module.css'
+import { HoverTooltip } from '@/components/common/hover_tooltip/HoverTooltip'
 import { cn } from '@/util'
 import { useCollapse } from '@/util/hooks/useCollapse'
 import Link from 'next/link'
@@ -22,6 +23,8 @@ export interface SubTagProps {
 
 interface LabelSectionProps {
     label: string
+    labelAddon?: ReactNode
+    labelAddonTooltip?: ReactNode
     subtitle?: string
     labelPill?: string
     labelPillPlacement?: LabelPillPlacement
@@ -31,6 +34,8 @@ interface LabelSectionProps {
 
 function LabelSection({
     label,
+    labelAddon,
+    labelAddonTooltip,
     subtitle,
     labelPill,
     labelPillPlacement = 'subtitle',
@@ -43,6 +48,7 @@ function LabelSection({
         <span className={styles.labelPill}>{labelPill}</span>
     )
     const labelText = <span className={styles.labelText}>{label}</span>
+    const hasAddon = !!labelAddon
 
     return (
         <span
@@ -55,10 +61,24 @@ function LabelSection({
                 className
             )}
         >
-            {pillBesideLabel ? (
+            {pillBesideLabel || hasAddon ? (
                 <span className={styles.labelRow}>
                     {labelText}
-                    {pill}
+                    {hasAddon &&
+                        (labelAddonTooltip ? (
+                            <HoverTooltip
+                                content={labelAddonTooltip}
+                                variant="card"
+                                className={styles.labelAddon}
+                            >
+                                {labelAddon}
+                            </HoverTooltip>
+                        ) : (
+                            <span className={styles.labelAddon}>
+                                {labelAddon}
+                            </span>
+                        ))}
+                    {pillBesideLabel && pill}
                 </span>
             ) : (
                 labelText
@@ -84,6 +104,8 @@ function LabelSection({
 
 export interface NavigationButtonProps {
     label: string
+    labelAddon?: ReactNode
+    labelAddonTooltip?: ReactNode
     labelPill?: string
     labelPillPlacement?: LabelPillPlacement
     ariaLabel?: string
@@ -181,6 +203,8 @@ function NavigationButtonSkeleton({
 
 export function NavigationButton({
     label,
+    labelAddon,
+    labelAddonTooltip,
     labelPill,
     labelPillPlacement,
     ariaLabel,
@@ -269,6 +293,8 @@ export function NavigationButton({
 
             <LabelSection
                 label={label}
+                labelAddon={labelAddon}
+                labelAddonTooltip={labelAddonTooltip}
                 subtitle={subtitle}
                 labelPill={labelPill}
                 labelPillPlacement={labelPillPlacement}

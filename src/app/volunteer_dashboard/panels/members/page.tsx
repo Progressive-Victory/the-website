@@ -24,24 +24,35 @@ import {
     StateView,
 } from '@/components/common'
 import { FormState } from '@/components/common/forms'
+import { VerifiedBadgeIcon } from '@/components/common/icons/VerifiedBadgeIcon'
+import listRowStyles from '@/components/common/list/ListRow.module.css'
 import Panel from '@/components/common/panel/Panel'
 import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { PanelBanner } from '@/components/common/panel/panel_components/PanelBanner'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
 import {
-    SidebarListFilters,
     type SidebarListFieldOption,
     type SidebarListFiltersProps,
 } from '@/components/common/panel/sidebar_list/SidebarList'
 import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { TabBar, TabSpec } from '@/components/common/tab_bar/TabBar'
-import { FetchError, PermissionIds, stateOptions } from '@/models'
+import {
+    FetchError,
+    PermissionIds,
+    stateOptions,
+    verificationStatusOptions,
+} from '@/models'
 import {
     useLinkDonorToUser,
     usePositionQueries,
     useUnlinkDonorFromUser,
 } from '@/queries'
-import { isLoadingFreshData, parseErrorMessage, DOT_SEPARATOR } from '@/util'
+import {
+    cn,
+    isLoadingFreshData,
+    parseErrorMessage,
+    DOT_SEPARATOR,
+} from '@/util'
 import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     keepPreviousData,
@@ -57,6 +68,7 @@ import {
     Role,
     User,
     UserProfile,
+    VerificationStatus,
     zActBlueDonor,
     zLocation,
     zRole,
@@ -83,7 +95,6 @@ import {
 } from 'react-icons/fa'
 import { FaClipboardUser, FaDollarSign, FaAddressCard } from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
-import { MdVerified } from 'react-icons/md'
 import z from 'zod'
 
 /* eslint-disable complexity */
@@ -131,14 +142,87 @@ const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
 ]
 
 const NO_STATE = 'none'
+const STATUS_FILTER_OPTIONS = [...verificationStatusOptions].reverse()
+
+type BadgeMode = 'off' | 'simple' | 'complex'
+interface BadgeStyle {
+    className?: string
+}
+
+const BADGE_MODE_OPTIONS: { value: BadgeMode; label: string }[] = [
+    { value: 'complex', label: 'Complex' },
+    { value: 'simple', label: 'Simple' },
+    { value: 'off', label: 'Off' },
+]
+
+const VERIFIED_BADGES: Record<
+    BadgeMode,
+    Partial<Record<VerificationStatus, BadgeStyle>>
+> = {
+    off: {},
+    simple: {
+        [VerificationStatus.VERIFIED]: {
+            className: styles.verifiedBadgeVerified,
+        },
+        [VerificationStatus.VERIFIED_PLUS]: {
+            className: styles.verifiedBadgeVerified,
+        },
+    },
+    complex: {
+        [VerificationStatus.PARTIALLY_VERIFIED]: {
+            className: styles.verifiedBadgePartial,
+        },
+        [VerificationStatus.VERIFIED]: {
+            className: styles.verifiedBadgeVerified,
+        },
+        [VerificationStatus.VERIFIED_PLUS]: {
+            className: styles.verifiedBadgePlus,
+        },
+    },
+}
+
+const renderVerifiedBadge = (status: VerificationStatus, mode: BadgeMode) => {
+    const badge = VERIFIED_BADGES[mode][status]
+    return (
+        badge && (
+            <VerifiedBadgeIcon
+                className={cn(styles.verifiedBadge, badge.className)}
+            />
+        )
+    )
+}
+
+const renderVerificationLegend = (
+    status: VerificationStatus,
+    mode: BadgeMode
+) => {
+    if (mode === 'simple') return 'Verified'
+    return [...verificationStatusOptions].reverse().map((option) => (
+        <span
+            key={option.value}
+            className={cn(
+                listRowStyles.legendItem,
+                option.value === status && listRowStyles.legendItemActive
+            )}
+        >
+            {renderVerifiedBadge(option.value, mode) ?? (
+                <VerifiedBadgeIcon
+                    variant="outline"
+                    mark="none"
+                    className={cn(
+                        styles.verifiedBadge,
+                        styles.verifiedBadgeUnverified
+                    )}
+                />
+            )}
+            {option.label}
+        </span>
+    ))
+}
+
 const STATE_FILTER_OPTIONS = [
     { value: NO_STATE, label: 'No State Listed' },
     ...stateOptions,
-]
-
-// # TODO:Behavior is pending API support for these filters.
-const userFilterOptions = [
-    { key: 'verified', label: 'Verified', icon: <MdVerified /> },
 ]
 
 const currentYear = new Date().getFullYear()
@@ -171,6 +255,9 @@ export default function Page() {
     const [selectedPosition, setSelectedPosition] = useState<Position>()
     const [selectedRole, setSelectedRole] = useState<Role>()
     const [selectedLinkedDonors, setSelectedLinkedDonors] = useState<boolean>()
+    const [selectedVerificationStatus, setSelectedVerificationStatus] =
+        useState<VerificationStatus>()
+    const [badgeMode, setBadgeMode] = useState<BadgeMode>('simple')
 
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
 
@@ -232,6 +319,22 @@ export default function Page() {
         onSearch({ ...rest, page: 0, ...stateFilter })
     }
 
+    const handleVerificationStatusFilterChange = (
+        verificationStatus?: VerificationStatus
+    ) => {
+        setSelectedVerificationStatus(verificationStatus)
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(
+                ([key]) => key !== 'verificationStatus'
+            )
+        )
+        onSearch({
+            ...rest,
+            page: 0,
+            ...(verificationStatus && { verificationStatus }),
+        })
+    }
+
     const handleLinkedDonorsFilterChange = (hasLinkedDonors?: boolean) => {
         setSelectedLinkedDonors(hasLinkedDonors)
         const rest = Object.fromEntries(
@@ -250,6 +353,9 @@ export default function Page() {
         )?.label
         return (
             [
+                verificationStatusOptions.find(
+                    (option) => option.value === selectedVerificationStatus
+                )?.label,
                 selectedStateLabel,
                 selectedBirthYear,
                 selectedPosition?.name,
@@ -264,7 +370,9 @@ export default function Page() {
     }
 
     const renderFilterIcon = () =>
-        selectedState ? (
+        selectedVerificationStatus ? (
+            <VerifiedBadgeIcon />
+        ) : selectedState ? (
             <FaMapMarkerAlt />
         ) : selectedBirthYear ? (
             <FaBirthdayCake />
@@ -388,14 +496,19 @@ export default function Page() {
                 <DropdownMenu narrowLayoutMode="trigger">
                     <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
-                        {userFilterOptions.map((option) => (
-                            <DropdownMenuItem
-                                key={option.key}
-                                icon={option.icon}
-                            >
-                                {option.label}
-                            </DropdownMenuItem>
-                        ))}
+                        <DropdownMenuOptions
+                            label="Status"
+                            icon={<VerifiedBadgeIcon />}
+                            options={STATUS_FILTER_OPTIONS}
+                            value={selectedVerificationStatus}
+                            getKey={(option) => option.value}
+                            getLabel={(option) => option.label}
+                            onChange={(option) =>
+                                handleVerificationStatusFilterChange(
+                                    option?.value
+                                )
+                            }
+                        />
                         <DropdownMenuOptions
                             label="Age"
                             icon={<FaBirthdayCake />}
@@ -1008,7 +1121,23 @@ export default function Page() {
                 }}
                 prominentHeaderButton={{
                     icon: <IoEllipsisVertical size={20} />,
-                    menu: () => <SidebarListFilters {...sidebarFilters} />,
+                    label: 'More options',
+                    menu: (
+                        <DropdownMenuList>
+                            <DropdownMenuOptions
+                                label="Verification Badges"
+                                icon={<VerifiedBadgeIcon />}
+                                options={BADGE_MODE_OPTIONS}
+                                value={badgeMode}
+                                defaultValue="simple"
+                                getKey={(option) => option.value}
+                                getLabel={(option) => option.label}
+                                onChange={(option) =>
+                                    setBadgeMode(option?.value ?? 'simple')
+                                }
+                            />
+                        </DropdownMenuList>
+                    ),
                 }}
                 sidebarBody={
                     <SidebarBody<User | UserProfile>
@@ -1032,6 +1161,14 @@ export default function Page() {
                         renderItem={(user) => ({
                             key: user.id,
                             label: makeTitle(user),
+                            labelAddon: renderVerifiedBadge(
+                                user.verificationStatus,
+                                badgeMode
+                            ),
+                            labelAddonTooltip: renderVerificationLegend(
+                                user.verificationStatus,
+                                badgeMode
+                            ),
                             subtitle: user.discordUsers?.[0]?.username
                                 ? `@${user.discordUsers[0].username}`
                                 : 'NOT FOUND',

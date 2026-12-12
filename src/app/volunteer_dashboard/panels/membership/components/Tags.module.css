@@ -45,8 +45,8 @@
     color: rgba(255, 207, 201, 1);
 }
 .tagGray {
-    background: #e6e6e6;
-    color: #3d3d3d;
+    background: rgba(15, 23, 42, 0.06);
+    color: rgba(15, 23, 42, 0.72);
 }
 .tagMember {
     background: #ffe5ec;

@@ -1,12 +1,14 @@
 'use client'
 
+import tags from '../../membership/components/Tags.module.css'
 import * as Info from '../info'
-// import styles from '../page.module.css'
+import styles from '../page.module.css'
 import {
     AddList,
     AddressRow,
     DateRow,
     List,
+    ListRow,
     NameRow,
     PhoneRow,
     PickerRow,
@@ -16,8 +18,9 @@ import {
     ToggleRow,
 } from '@/components/common'
 import { Form, FormState } from '@/components/common/forms'
-import { pronounOptionsWith } from '@/models'
+import { pronounOptionsWith, verificationStatusOptions } from '@/models'
 import { dateService } from '@/services'
+import { cn } from '@/util'
 import { useFetch } from '@/util/hooks'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import {
@@ -27,6 +30,7 @@ import {
     ShirtSize,
     UpdateHistory,
     User,
+    VerificationStatus,
 } from 'pv-contracts/data'
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
 import type { ComponentType } from 'react'
@@ -39,13 +43,6 @@ const shirtSizeOptions = [
     { value: 'L', label: 'Large' },
     { value: 'XL', label: 'Extra Large' },
     { value: '2XL', label: 'Double XL' },
-]
-
-const memberStatusOptions = [
-    { value: 'account_created', label: 'Account Created' },
-    { value: 'intake_complete', label: 'Intake Complete' },
-    { value: 'verified', label: 'Verified' },
-    { value: 'verified_with_donor', label: 'Verified w/ Donor' },
 ]
 
 const calcFutureDate = (
@@ -83,6 +80,30 @@ const toListItem = ({ id, name }: { id: number; name: string }) => ({
     id,
     label: name,
 })
+
+const VERIFICATION_STATUS_TAGS: Record<VerificationStatus, string> = {
+    [VerificationStatus.UNVERIFIED]: tags.tagGray,
+    [VerificationStatus.PARTIALLY_VERIFIED]: tags.tagGreen,
+    [VerificationStatus.VERIFIED]: tags.tagLightBlue,
+    [VerificationStatus.VERIFIED_PLUS]: tags.tagPurple,
+}
+
+const renderVerificationStatusTag = (status?: VerificationStatus) =>
+    status && (
+        <span
+            className={cn(
+                tags.tag,
+                styles.statusTag,
+                VERIFICATION_STATUS_TAGS[status]
+            )}
+        >
+            {
+                verificationStatusOptions.find(
+                    (option) => option.value === status
+                )?.label
+            }
+        </span>
+    )
 
 const accountDateFormat: Intl.DateTimeFormatOptions = {
     dateStyle: 'long',
@@ -198,7 +219,7 @@ export function MemberView({
                 <ListBreak />
                 <AddressRow
                     label="Address"
-                    indicator="required"
+                    indicator="partiallyRequired"
                     showCounty
                     location={location}
                     invalidZip={invalidZip}
@@ -320,10 +341,11 @@ export function MemberView({
             </List>
 
             <List title="Account Status" defaultCollapsed>
-                <PickerRow
+                <ListRow
                     label="Status"
-                    options={memberStatusOptions}
-                    indicator="unsupported"
+                    value={renderVerificationStatusTag(
+                        (selectedHistory ?? user).verificationStatus
+                    )}
                     readOnly
                 />
                 <ToggleRow label="Verified" field="verified" readOnly />

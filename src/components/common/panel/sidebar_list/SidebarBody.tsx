@@ -16,6 +16,8 @@ import { FiAlertTriangle, FiSearch } from 'react-icons/fi'
 export interface SidebarBodyItemConfig<T> {
     key: string | number
     label: string
+    labelAddon?: ReactNode
+    labelAddonTooltip?: ReactNode
     labelClassName?: string
     labelPill?: string
     labelPillPlacement?: LabelPillPlacement
@@ -89,6 +91,8 @@ export function SidebarBody<T>({
                 active={selectedKey === config.key}
                 href={config.href}
                 label={config.label}
+                labelAddon={config.labelAddon}
+                labelAddonTooltip={config.labelAddonTooltip}
                 classNames={{ label: config.labelClassName }}
                 labelPill={config.labelPill}
                 labelPillPlacement={config.labelPillPlacement}

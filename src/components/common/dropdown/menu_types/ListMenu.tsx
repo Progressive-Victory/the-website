@@ -36,7 +36,8 @@ import { FiCheck, FiChevronRight, FiX } from 'react-icons/fi'
  *   menu unless `keepOpen` is set. Supports `icon`, `checked`, `selected`,
  *   `clearable` and a nested `menu`.
  * - DropdownMenuOptions: A row that opens a single-choice sub-menu built
- *   from `options`. Picking the checked option clears it.
+ *   from `options`. Picking the checked option clears it. The row is
+ *   highlighted while a value is set, unless it equals `defaultValue`.
  * - DropdownMenuEmpty: Muted message for empty menus.
  *
  *
@@ -374,6 +375,7 @@ export interface DropdownMenuOptionsProps<T> {
     icon?: ReactNode
     options: readonly T[]
     value: Key | null | undefined
+    defaultValue?: Key
     onChange: (option: T | undefined) => void
     getKey: (option: T) => Key
     getLabel: (option: T) => ReactNode
@@ -385,6 +387,7 @@ export function DropdownMenuOptions<T>({
     icon,
     options,
     value,
+    defaultValue,
     onChange,
     getKey,
     getLabel,
@@ -393,7 +396,7 @@ export function DropdownMenuOptions<T>({
     return (
         <DropdownMenuItem
             icon={icon}
-            selected={value != null}
+            selected={value != null && value !== defaultValue}
             menu={
                 <DropdownMenuList>
                     {emptyMessage && !options.length && (

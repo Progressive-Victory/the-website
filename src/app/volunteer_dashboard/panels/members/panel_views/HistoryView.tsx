@@ -22,14 +22,16 @@ export interface HistoryViewProps {
     isRefetching: boolean
 }
 
+type AccountHistory = NonNullable<User['history']>[number]
+
 interface HistoryEvent {
     key: string
     when: Date
     whoId: number | null
     source: string | null
     changes: string[]
-    account?: UpdateHistory<User>
-    previousAccount?: UpdateHistory<User>
+    account?: AccountHistory
+    previousAccount?: AccountHistory
     donor?: UpdateHistory<ActBlueDonor>
     previousDonor?: UpdateHistory<ActBlueDonor>
 }
@@ -70,8 +72,8 @@ function byTime<T extends { historyWhenUpdatedUtc: Date }>(updates: T[]) {
     )
 }
 
-function accountEvents(history: UpdateHistory<User>[]) {
-    let previous: UpdateHistory<User> | undefined
+function accountEvents(history: AccountHistory[]) {
+    let previous: AccountHistory | undefined
 
     return byTime(history).flatMap<HistoryEvent>((account) => {
         const previousAccount = previous

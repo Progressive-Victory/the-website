@@ -428,7 +428,9 @@ export default function Page() {
                         selectedKey={selectedEndorsement?.id}
                         renderItem={(item) => ({
                             key: item.id,
-                            label: `${item.name}${item.incumbent ? '*' : ''}`,
+                            label: item.name,
+                            labelAddon: item.incumbent && '*',
+                            labelAddonTooltip: 'Incumbent',
                             subtitle: getStateLabel(item.state),
                             tagLabel: makeDateTag(item),
                             tagClassName: styles.dateTag,

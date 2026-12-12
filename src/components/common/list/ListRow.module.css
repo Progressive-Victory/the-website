@@ -79,6 +79,11 @@
     color: #ef4444;
 }
 
+.partiallyRequired {
+    margin-left: 0.25rem;
+    color: #f97316;
+}
+
 .deprecated {
     margin-left: 0.25rem;
     color: #eab308;

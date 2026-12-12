@@ -320,6 +320,13 @@
         flex-shrink: 0;
         padding-inline: 0.3rem;
     }
+
+    & .labelAddon {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        margin-left: -0.15rem;
+    }
 }
 
 .subtitleSection {
