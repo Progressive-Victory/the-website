@@ -17,6 +17,7 @@ interface NavDrawerProps {
     session: TokenClaims | null
     discordUserId: string | undefined
     avatarImageId: string | undefined
+    avatarLoading: boolean
     onLogin: () => Promise<void>
 }
 
@@ -29,6 +30,7 @@ export function NavDrawer({
     session,
     discordUserId,
     avatarImageId,
+    avatarLoading,
     onLogin,
 }: NavDrawerProps) {
     return (
@@ -59,6 +61,7 @@ export function NavDrawer({
                                     session={session}
                                     discordUserId={discordUserId}
                                     avatarImageId={avatarImageId}
+                                    avatarLoading={avatarLoading}
                                     onLogin={onLogin}
                                 />
                             )}

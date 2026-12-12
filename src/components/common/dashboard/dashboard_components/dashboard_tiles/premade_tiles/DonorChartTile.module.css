@@ -1,0 +1,25 @@
+.resetViewButton {
+    border-radius: 0.48rem;
+    background: rgb(241, 241, 242);
+    color: rgba(15, 23, 42, 0.72);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    padding: 0.26rem 0.5rem;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+
+    &:hover:not(:disabled) {
+        background-color: #d1d5db;
+        color: rgba(9, 34, 58, 0.9);
+    }
+}
+
+.chartWidget {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}

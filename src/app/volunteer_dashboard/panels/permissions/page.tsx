@@ -1,32 +1,42 @@
 'use client'
 
+import { MyPermissions, MyPermissionsSidebarItem } from './MyPermissions'
 import styles from './page.module.css'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
+import { Form, FormState } from '@/components/common/forms'
 import {
-    Form,
-    FormGroup,
-    FormState,
-    TextField,
-} from '@/components/common/forms'
+    List,
+    ListBreak,
+    ListRow,
+    NavigationRow,
+    TextRow,
+} from '@/components/common/list'
 import Panel from '@/components/common/panel/Panel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
+import {
+    SidebarListFilters,
+    type SidebarListFiltersProps,
+} from '@/components/common/panel/sidebar_list/SidebarList'
 import { FetchError } from '@/models'
+import { usePositionQueries } from '@/queries'
+import { isLoadingFreshData, parseErrorMessage } from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Permission, zPermission } from 'pv-contracts/data'
 import { SortDirection, UpdatePermissionRequest } from 'pv-contracts/requests'
 import { PaginatedResponse } from 'pv-contracts/responses'
 import { useState } from 'react'
-import { useMediaQuery } from 'usehooks-ts'
+import { IoEllipsisVertical } from 'react-icons/io5'
 
 export default function Page() {
     const queryClient = useQueryClient()
     const { onPatch } = useFetch()
+    const positionQueries = usePositionQueries()
 
     const [selectedPermission, setSelectedPermission] =
         useState<Permission | null>(null)
+    const [featuredSelected, setFeaturedSelected] = useState(true)
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
 
     const [formState, setFormState] = useState<FormState<Permission> | null>(
         null
@@ -94,11 +104,20 @@ export default function Page() {
             )
         },
         onSettled: () =>
-            queryClient.invalidateQueries({ queryKey: ['/roles', search] }),
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['/permissions'] }),
+                queryClient.invalidateQueries({
+                    queryKey: ['positionHierarchy'],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ['/users/current'],
+                }),
+            ]),
     })
 
-    const handleSelectItem = (value: Permission): boolean => {
-        if (value.id === selectedPermission?.id) return false
+    const handleSelectItem = (value: Permission | null): boolean => {
+        if (value && value.id === selectedPermission?.id) return true
+        if (!value && featuredSelected) return true
 
         if (formState?.dirty) {
             const proceed = confirm(
@@ -108,6 +127,8 @@ export default function Page() {
         }
 
         setSelectedPermission(value)
+        setFeaturedSelected(value === null)
+        setFormState(null)
         return true
     }
 
@@ -119,8 +140,29 @@ export default function Page() {
         })
     }
 
-    const permissions = searchQuery.data?.data ?? []
+    const permissions = [...(searchQuery.data?.data ?? [])].sort((a, b) =>
+        search.sort === SortDirection.DESC ? b.id - a.id : a.id - b.id
+    )
     const resultCount = searchQuery.data?.count
+
+    const positionHierarchy = useQuery({
+        queryKey: ['positionHierarchy'],
+        queryFn: positionQueries.getPositionHierarchy,
+        enabled: positionQueries.ready,
+    })
+    const assignedPositions = (positionHierarchy.data?.positions ?? [])
+        .filter((position) =>
+            position.permissions.some(
+                (permission) => permission.id === selectedPermission?.id
+            )
+        )
+        .sort((a, b) => a.name.localeCompare(b.name))
+    const sidebarFilters: SidebarListFiltersProps = {
+        search,
+        onSearch,
+        showSort: true,
+        showLimit: true,
+    }
 
     return (
         <Panel
@@ -128,7 +170,7 @@ export default function Page() {
             largeTitle
             sidebarWidth="24rem"
             sidebarClassName={styles.sidebarBg}
-            sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+            sidebarMobileVisible={sidebarMobileVisible}
             label="Permissions"
             showScrollbar={false}
             sidebarList={{
@@ -137,45 +179,56 @@ export default function Page() {
                     page: search.page ?? 0,
                     pageSize: search.limit ?? 25,
                     count: resultCount,
-                    isPending: searchQuery.isPending,
+                    isPending: isLoadingFreshData(searchQuery),
                     onPageChange: (nextPage: number) =>
                         onSearch({ ...search, page: nextPage }),
                 },
-                filters: {
-                    search,
-                    onSearch,
-                    showSort: true,
-                    showLimit: true,
-                },
+                filters: sidebarFilters,
+            }}
+            prominentHeaderButton={{
+                icon: <IoEllipsisVertical size={20} />,
+                menu: () => <SidebarListFilters {...sidebarFilters} />,
             }}
             sidebarBody={
-                <SidebarBody<Permission>
-                    items={permissions}
-                    isLoading={searchQuery.isPending}
-                    error={searchQuery.error}
-                    selectedKey={selectedPermission?.id}
-                    renderItem={(permission) => ({
-                        key: permission.id,
-                        label: permission.name,
-                        href: `/volunteer_dashboard/panels/permissions?permissionId=${permission.id}`,
-                        onClick: (event) => {
-                            event.preventDefault()
-                            const selected = handleSelectItem(permission)
-                            if (selected && !isDesktop) {
+                <>
+                    <MyPermissionsSidebarItem
+                        selected={featuredSelected}
+                        onSelect={() => {
+                            const selected = handleSelectItem(null)
+                            if (selected) {
                                 setSidebarMobileVisible(false)
                             }
-                        },
-                    })}
-                />
+                        }}
+                    />
+                    <SidebarBody<Permission>
+                        items={permissions}
+                        isLoading={isLoadingFreshData(searchQuery)}
+                        error={searchQuery.error}
+                        selectedKey={selectedPermission?.id}
+                        renderItem={(permission) => ({
+                            key: permission.id,
+                            label: permission.name,
+                            href: `/volunteer_dashboard/panels/permissions?permissionId=${permission.id}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                const selected = handleSelectItem(permission)
+                                if (selected) {
+                                    setSidebarMobileVisible(false)
+                                }
+                            },
+                        })}
+                    />
+                </>
             }
         >
             <div className={styles.detailPane}>
                 <MobileSidebarBackButton
                     label="Permissions"
-                    sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+                    sidebarMobileVisible={sidebarMobileVisible}
                     onBack={() => setSidebarMobileVisible(true)}
                 />
-                {selectedPermission ? (
+                {featuredSelected && <MyPermissions />}
+                {selectedPermission && (
                     <Form<Permission>
                         key={selectedPermission.id}
                         form={selectedPermission}
@@ -184,14 +237,67 @@ export default function Page() {
                         onUpdate={setFormState}
                         onSave={handleSave}
                     >
-                        <FormGroup title="Details">
-                            <TextField label="Name" field="name" required />
-                        </FormGroup>
+                        <List title="Details">
+                            <TextRow label="Name" field="name" />
+                            {/* # TODO: use the real field once the API adds permission descriptions. */}
+                            <TextRow
+                                label="Description"
+                                value="No description yet"
+                                readOnly
+                                muted
+                            />
+                            <ListBreak />
+                            <TextRow
+                                label="ID"
+                                getter={(permission: Permission) =>
+                                    String(permission.id)
+                                }
+                                readOnly
+                                muted
+                            />
+                        </List>
+                        <List title="Positions">
+                            {positionHierarchy.isPending ? (
+                                <ListRow
+                                    label={
+                                        <span className={styles.secondaryValue}>
+                                            Loading positions...
+                                        </span>
+                                    }
+                                />
+                            ) : positionHierarchy.error ? (
+                                <ListRow
+                                    label={
+                                        <span
+                                            role="alert"
+                                            className={styles.secondaryValue}
+                                        >
+                                            Error:{' '}
+                                            {parseErrorMessage(
+                                                positionHierarchy.error
+                                            )}
+                                        </span>
+                                    }
+                                />
+                            ) : assignedPositions.length === 0 ? (
+                                <ListRow
+                                    label={
+                                        <span className={styles.secondaryValue}>
+                                            No positions grant this permission
+                                        </span>
+                                    }
+                                />
+                            ) : (
+                                assignedPositions.map((position) => (
+                                    <NavigationRow
+                                        key={position.id}
+                                        label={position.name}
+                                        href={`/volunteer_dashboard/panels/positions?positionId=${position.id}`}
+                                    />
+                                ))
+                            )}
+                        </List>
                     </Form>
-                ) : (
-                    <div className={styles.emptyState}>
-                        No permission selected
-                    </div>
                 )}
             </div>
         </Panel>

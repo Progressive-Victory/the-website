@@ -19,6 +19,7 @@ export interface HeaderNavState {
     mobileSubnavItem: NavItem | null
     setMobileSubnavItem: (item: NavItem | null) => void
     discordUsers: DiscordUser[] | undefined
+    avatarLoading: boolean
     resolvedNavitems: NavItem[]
     openSubnav: (item: NavItem) => void
     closeSubnav: () => void
@@ -61,7 +62,7 @@ export function useHeaderNav(): HeaderNavState {
         null
     )
 
-    const { data: discordUsers } = useQuery({
+    const discordUsersQuery = useQuery({
         queryKey: [`/discordUsers/${session?.userId}`],
         queryFn:
             session?.discordUserId != null && ready
@@ -73,6 +74,10 @@ export function useHeaderNav(): HeaderNavState {
                       )
                 : skipToken,
     })
+    const discordUsers = discordUsersQuery.data
+    const avatarLoading =
+        isSessionLoading ||
+        (session?.discordUserId != null && discordUsersQuery.isPending)
 
     const resolvedNavitems = useMemo((): NavItem[] => {
         const discordId = discordUsers?.[0]?.id
@@ -185,6 +190,7 @@ export function useHeaderNav(): HeaderNavState {
         mobileSubnavItem,
         setMobileSubnavItem,
         discordUsers,
+        avatarLoading,
         resolvedNavitems,
         openSubnav,
         closeSubnav,

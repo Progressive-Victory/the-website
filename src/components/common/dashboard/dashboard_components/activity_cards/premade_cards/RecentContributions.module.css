@@ -1,0 +1,18 @@
+.titleRow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.firstTimePill {
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding-inline: 0.45rem;
+    padding-block: 0.07rem;
+    border-radius: 0.25rem;
+    white-space: nowrap;
+    color: rgba(15, 23, 42, 0.72);
+    background: rgba(15, 23, 42, 0.06);
+}

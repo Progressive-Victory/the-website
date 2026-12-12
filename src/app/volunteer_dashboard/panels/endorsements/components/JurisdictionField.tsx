@@ -2,17 +2,19 @@
 
 import styles from './JurisdictionField.module.css'
 import {
-    DropdownButton,
-    DropdownOverlay,
-    DropdownOverlayButton,
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuFooter,
+    DropdownMenuFooterButton,
+    DropdownMenuItem,
+    DropdownMenuList,
 } from '@/components/common'
+import { useListEditing } from '@/components/common/list/ListContext'
+import { DropdownRow } from '@/components/common/list/rows/DropdownRow'
 import {
-    FormField,
-    FormFieldProps,
-    useConfigure,
-} from '@/components/common/forms'
-import formFieldStyles from '@/components/common/forms/FormField.module.css'
-import { Endorsement } from 'pv-contracts/data'
+    useListField,
+    type ListRowFieldProps,
+} from '@/components/common/list/useListField'
 import {
     Dispatch,
     KeyboardEvent,
@@ -68,14 +70,41 @@ const getJurisdictionSelection = (jurisdiction: string) => {
     }
 }
 
-export function JurisdictionField(
-    props: FormFieldProps<Endorsement, string | null | undefined>
-) {
-    const { getter, onChange, readonly, disabled } = useConfigure(
-        props,
-        useCallback(() => true, [])
+export interface JurisdictionFieldProps extends ListRowFieldProps<
+    string | null
+> {
+    label: string
+    editing?: boolean
+    readOnly?: boolean
+}
+
+export function JurisdictionField({
+    value: valueProp,
+    onValueChange: onValueChangeProp,
+    field,
+    getter,
+    setter,
+    validator,
+    editing: editingOverride,
+    ...rowProps
+}: JurisdictionFieldProps) {
+    const { value, onValueChange } = useListField<string | null>(
+        {
+            value: valueProp,
+            onValueChange: onValueChangeProp,
+            field,
+            getter,
+            setter,
+            validator: validator ?? (() => true),
+        },
+        {
+            required: false,
+            isEmpty: (value) => !value?.trim(),
+            editing: editingOverride,
+        }
     )
-    const jurisdiction = props.dynamic ? (getter(props.dynamic.form) ?? '') : ''
+    const jurisdiction = value ?? ''
+    const editing = useListEditing(editingOverride)
     const initialSelection = getJurisdictionSelection(jurisdiction)
     const [selectedType, setSelectedType] = useState<JurisdictionType | null>(
         initialSelection.type
@@ -84,6 +113,7 @@ export function JurisdictionField(
         initialSelection.districtValue
     )
     const otherInputRef = useRef<HTMLInputElement>(null)
+    const previousEditing = useRef(editing)
 
     const normalizedDistrictValue = districtValue.trim()
     const draftJurisdiction = !selectedType
@@ -105,57 +135,67 @@ export function JurisdictionField(
     }, [jurisdiction])
 
     useEffect(syncToJurisdiction, [syncToJurisdiction])
+    useEffect(() => {
+        if (previousEditing.current === editing) return
+        previousEditing.current = editing
+        syncToJurisdiction()
+    }, [editing, syncToJurisdiction])
 
     const confirm = (closeDropdown: () => void) => {
         if (!draftJurisdiction || !hasChange) return
 
-        onChange(draftJurisdiction)
+        onValueChange(draftJurisdiction)
         closeDropdown()
     }
 
-    if (readonly)
-        return (
-            <FormField {...props}>
-                <div className={formFieldStyles.readonly}>{jurisdiction}</div>
-            </FormField>
-        )
-
     return (
-        <FormField {...props}>
-            <DropdownButton
-                label={jurisdiction || 'Select jurisdiction'}
-                disabled={disabled}
-                className={styles.trigger}
-                onClick={syncToJurisdiction}
-                menu={({ closeDropdown }) => (
-                    <DropdownOverlay
-                        label="Select jurisdiction"
-                        onClose={closeDropdown}
-                        onClick={(event) => {
-                            event.preventDefault()
-                            event.stopPropagation()
+        <DropdownRow
+            {...rowProps}
+            editing={editingOverride}
+            readOnly={rowProps.readOnly}
+            value={jurisdiction}
+            onValueChange={(next) => onValueChange(String(next))}
+            placeholder="Select"
+            triggerLabel={jurisdiction || 'Select'}
+            onTriggerClick={syncToJurisdiction}
+            validator={(next) =>
+                validator ? validator(String(next ?? '')) : true
+            }
+            menu={({ closeDropdown }) => (
+                <DropdownMenu
+                    onClick={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }}
+                    narrowLayoutMode="trigger"
+                    className={styles.overlay}
+                >
+                    <DropdownMenuHeader title="Select jurisdiction" />
+                    <JurisdictionOptions
+                        jurisdiction={jurisdiction}
+                        selectedType={selectedType}
+                        setSelectedType={setSelectedType}
+                        districtValue={districtValue}
+                        setDistrictValue={setDistrictValue}
+                        otherInputRef={otherInputRef}
+                        onConfirm={() => confirm(closeDropdown)}
+                        onSelectGeneral={(type) => {
+                            onValueChange(type)
+                            closeDropdown()
                         }}
-                        narrowLayoutMode="trigger"
-                        className={styles.overlay}
-                        footerButtonLabel="Confirm"
-                        footerButtonClassName={styles.confirmButton}
-                        footerButtonDisabled={!hasChange}
-                        footerButtonOnClick={() => confirm(closeDropdown)}
-                        body={
-                            <JurisdictionOptions
-                                jurisdiction={jurisdiction}
-                                selectedType={selectedType}
-                                setSelectedType={setSelectedType}
-                                districtValue={districtValue}
-                                setDistrictValue={setDistrictValue}
-                                otherInputRef={otherInputRef}
-                                onConfirm={() => confirm(closeDropdown)}
-                            />
-                        }
                     />
-                )}
-            />
-        </FormField>
+                    <DropdownMenuFooter>
+                        <DropdownMenuFooterButton
+                            className={styles.confirmButton}
+                            disabled={!hasChange}
+                            onClick={() => confirm(closeDropdown)}
+                        >
+                            Confirm
+                        </DropdownMenuFooterButton>
+                    </DropdownMenuFooter>
+                </DropdownMenu>
+            )}
+        />
     )
 }
 
@@ -167,6 +207,7 @@ interface JurisdictionOptionsProps {
     setDistrictValue: Dispatch<SetStateAction<string>>
     otherInputRef: RefObject<HTMLInputElement | null>
     onConfirm: () => void
+    onSelectGeneral: (type: GeneralJurisdictionType) => void
 }
 
 function JurisdictionOptions({
@@ -177,6 +218,7 @@ function JurisdictionOptions({
     setDistrictValue,
     otherInputRef,
     onConfirm,
+    onSelectGeneral,
 }: JurisdictionOptionsProps) {
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key !== 'Enter') return
@@ -206,18 +248,20 @@ function JurisdictionOptions({
     }
 
     return (
-        <div className={styles.options}>
+        <DropdownMenuList>
             {generalJurisdiction.options.map((type) => (
-                <DropdownOverlayButton
+                <DropdownMenuItem
                     key={type}
-                    checked={selectedType === type}
-                    onCheckedChange={(checked) => {
-                        setSelectedType(checked ? type : null)
+                    selected={selectedType === type}
+                    onClick={() => {
+                        if (selectedType === type) return
+                        setSelectedType(type)
                         setDistrictValue('')
+                        onSelectGeneral(type)
                     }}
                 >
                     {type}
-                </DropdownOverlayButton>
+                </DropdownMenuItem>
             ))}
             {districtJurisdiction.options.map((type) => (
                 <DistrictOption
@@ -244,11 +288,9 @@ function JurisdictionOptions({
                     className={styles.otherInput}
                 />
             ) : (
-                <DropdownOverlayButton onClick={selectOther}>
-                    Other
-                </DropdownOverlayButton>
+                <DropdownMenuItem onClick={selectOther}>Other</DropdownMenuItem>
             )}
-        </div>
+        </DropdownMenuList>
     )
 }
 
@@ -271,13 +313,13 @@ function DistrictOption({
 }: DistrictOptionProps) {
     return (
         <div className={styles.option}>
-            <DropdownOverlayButton
+            <DropdownMenuItem
                 className={styles.optionButton}
                 selected={selected}
                 onClick={() => !selected && onSelect()}
             >
                 {type}
-            </DropdownOverlayButton>
+            </DropdownMenuItem>
             {selected && (
                 <input
                     autoFocus

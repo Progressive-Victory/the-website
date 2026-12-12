@@ -5,22 +5,29 @@ import { useEndorsementFilters } from './endorsementFilters'
 import styles from './page.module.css'
 import { DetailView } from './panel_views/DetailView'
 import { HistoryView } from './panel_views/HistoryView'
-import { FilterTags } from '@/app/volunteer_dashboard/layout/FilterTags'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
 import { EndorsementAvatar } from '@/components/common'
-import { FormState } from '@/components/common/forms'
+import { FormControls, FormState } from '@/components/common/forms'
 import Panel from '@/components/common/panel/Panel'
+import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
-import { TabSpec } from '@/components/common/tab_bar/TabBar'
+import {
+    type SidebarListFieldOption,
+    type SidebarListFiltersProps,
+} from '@/components/common/panel/sidebar_list/SidebarList'
+import { TabBar, TabSpec } from '@/components/common/tab_bar/TabBar'
 import {
     ENDORSEMENT_TYPE_LABELS,
     INITIATIVE_TYPE_LABELS,
+    PermissionIds,
     getRelevantElectionDate,
     getStateLabel,
 } from '@/models'
 import { useEndorsementQueries } from '@/queries'
 import { cn } from '@/util'
 import {
+    hasPermission,
+    useCurrentUser,
     useOptimisticDelete,
     useOptimisticUpdate,
     useUnpaginatedSearch,
@@ -34,8 +41,8 @@ import {
     InitiativeType,
 } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
-import { useState } from 'react'
-import { useMediaQuery } from 'usehooks-ts'
+import { useRef, useState } from 'react'
+import { FaRegPenToSquare } from 'react-icons/fa6'
 
 const blankEndorsement: Endorsement = {
     id: -1,
@@ -61,10 +68,18 @@ const blankEndorsement: Endorsement = {
     electionStatus: ElectionStatus.NoElection,
 }
 
-const endorsementSortFields = [
-    { value: 'name', label: 'Name' },
-    { value: 'primaryElectionDate', label: 'Primary Date' },
-    { value: 'generalElectionDate', label: 'General Date' },
+const endorsementSortFields: SidebarListFieldOption[] = [
+    { value: 'name', label: 'Name', kind: 'alphabetical' },
+    {
+        value: 'primaryElectionDate',
+        label: 'Primary Date',
+        kind: 'chronological',
+    },
+    {
+        value: 'generalElectionDate',
+        label: 'General Date',
+        kind: 'chronological',
+    },
 ]
 
 type EndorsementTabKey = 'detail' | 'history'
@@ -126,6 +141,10 @@ const makeLevelTags = (endorsement: Endorsement) => [
 export default function Page() {
     const queryClient = useQueryClient()
     const endorsementQueries = useEndorsementQueries()
+    const currentUser = useCurrentUser()
+    const canEditEndorsements =
+        !!currentUser.data &&
+        hasPermission(currentUser.data, PermissionIds.EDIT_ENDORSEMENTS)
 
     const [selectedEndorsement, setSelectedEndorsement] =
         useState<Endorsement | null>(null)
@@ -134,7 +153,6 @@ export default function Page() {
     )
     const [selectedTab, setSelectedTab] = useState<EndorsementTabKey>('detail')
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
 
     const endorsementsQuery = useQuery({
         queryKey: ['endorsements'],
@@ -242,6 +260,7 @@ export default function Page() {
     })
 
     const handleCreate = () => blankEndorsement
+    const formControls = useRef<FormControls>(null)
 
     const handleSave = (newEndorsement: Endorsement) => {
         const originalPublished =
@@ -305,6 +324,8 @@ export default function Page() {
         if (formState?.mode === 'create') {
             setFormState(null)
             setSelectedEndorsement(null)
+        } else if (formState?.mode === 'edit') {
+            setFormState(null)
         }
     }
 
@@ -319,55 +340,77 @@ export default function Page() {
                     formState?.mode === 'edit' || formState?.mode === 'create'
                 }
                 saving={createMutation.isPending || updateMutation.isPending}
-                containerClassName={styles.detailsHeader}
-                coverClassName={styles.bannerCover}
-                selectedTab={selectedTab}
-                tabs={endorsementTabs}
-                onTabChange={(key) => setSelectedTab(key as EndorsementTabKey)}
+                tabBar={
+                    <TabBar
+                        tabs={endorsementTabs}
+                        value={selectedTab}
+                        onChange={(key) =>
+                            setSelectedTab(key as EndorsementTabKey)
+                        }
+                    />
+                }
             />
         ) : undefined
 
-    return (
-        <Panel
-            includeSidebar
-            collapsedSidebarMode="compact"
-            sidebarTogglePlacement="header"
-            showSidebarFooterWhenCollapsed={false}
-            showSidebarBorderWhenCollapsed
-            largeTitle
-            sidebarWidth="25.5rem"
-            collapsedSidebarWidth="5rem"
-            sidebarClassName={styles.sidebarBg}
-            sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+    const sidebarFilters: SidebarListFiltersProps = {
+        search,
+        onSearch,
+        sortFieldOptions: endorsementSortFields,
+        showSort: true,
+        showLimit: true,
+    }
+
+    const titleFormState =
+        formState?.mode === 'create'
+            ? formState.form.name || 'Create New Endorsement'
+            : (formState?.form?.name ??
+              selectedEndorsement?.name ??
+              'Endorsement')
+
+    const renderWholePage = () => (
+        <ProtectedPanel
             label="Endorsements"
-            showScrollbar={false}
-            sidebarList={{
-                search: { search, onSearch },
-                footer: {
-                    page: search.page ?? 0,
-                    pageSize: search.limit ?? 25,
-                    count: endorsementCount,
-                    isPending: endorsementsQuery.isPending,
-                    onPageChange: (nextPage: number) =>
-                        onSearch({ ...search, page: nextPage }),
-                },
-                filters: {
-                    search,
-                    onSearch,
-                    sortFieldOptions: endorsementSortFields,
-                    showSort: true,
-                    showLimit: true,
-                },
-            }}
-            sidebarBody={
-                <>
-                    <div className={styles.filterTagsWrapper}>
-                        <FilterTags
-                            tags={endorsementFilterTags}
-                            activeTag={activeFilterTag}
-                            onChange={setActiveFilterTag}
-                        />
-                    </div>
+            requiredPermissions={[PermissionIds.VIEW_ENDORSEMENT_PANEL]}
+        >
+            <Panel
+                includeSidebar
+                collapsedSidebarMode="compact"
+                sidebarTogglePlacement="header"
+                showSidebarFooterWhenCollapsed={false}
+                showSidebarBorderWhenCollapsed
+                largeTitle
+                sidebarWidth="25.5rem"
+                collapsedSidebarWidth="5rem"
+                sidebarClassName={styles.sidebarBg}
+                sidebarMobileVisible={sidebarMobileVisible}
+                label="Endorsements"
+                showScrollbar={false}
+                sidebarList={{
+                    search: { search, onSearch },
+                    footer: {
+                        page: search.page ?? 0,
+                        pageSize: search.limit ?? 25,
+                        count: endorsementCount,
+                        isPending: endorsementsQuery.isPending,
+                        onPageChange: (nextPage: number) =>
+                            onSearch({ ...search, page: nextPage }),
+                    },
+                    filters: sidebarFilters,
+                    filterTags: {
+                        tags: endorsementFilterTags,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
+                }}
+                prominentHeaderButton={{
+                    icon: <FaRegPenToSquare size={20} />,
+                    label: canEditEndorsements
+                        ? 'Create Endorsement'
+                        : 'Not Allowed To Create Endorsements',
+                    disabled: !canEditEndorsements,
+                    onClick: () => formControls.current?.create(),
+                }}
+                sidebarBody={
                     <SidebarBody<Endorsement>
                         items={endorsements}
                         isLoading={endorsementsQuery.isPending}
@@ -385,6 +428,7 @@ export default function Page() {
                                     endorsement={item}
                                     size={40}
                                     badgeTooltipPosition="bottom"
+                                    skeletonDelay={1000}
                                     className={styles.listAvatar}
                                 />
                             ),
@@ -392,55 +436,61 @@ export default function Page() {
                             onClick: (event) => {
                                 event.preventDefault()
                                 const selected = handleSelectItem(item)
-                                if (selected && !isDesktop) {
+                                if (selected) {
                                     setSidebarMobileVisible(false)
                                 }
                             },
                         })}
                     />
-                </>
-            }
-        >
-            <div className={styles.detailsPane}>
-                <MobileSidebarBackButton
-                    label="Endorsements"
-                    sidebarMobileVisible={isDesktop || sidebarMobileVisible}
-                    onBack={() => setSidebarMobileVisible(true)}
-                    className={styles.backButton}
-                />
-
-                {selectedTab !== 'detail' && renderBanner(false)}
-                {selectedTab === 'detail' && (
-                    <DetailView
-                        key={selectedEndorsement?.id ?? 'empty'}
-                        beforeHeader={renderBanner(true)}
-                        endorsement={
-                            formState?.form ?? selectedEndorsement ?? null
-                        }
-                        title={
-                            formState?.mode === 'create'
-                                ? formState.form.name ||
-                                  'Create New Endorsement'
-                                : (formState?.form?.name ??
-                                  selectedEndorsement?.name ??
-                                  'Endorsement')
-                        }
-                        saving={
-                            createMutation.isPending || updateMutation.isPending
-                        }
-                        onUpdate={setFormState}
-                        onSave={handleSave}
-                        onCreate={handleCreate}
-                        onDelete={handleDelete}
-                        onCancel={handleCancel}
-                        uploadImage={endorsementQueries.uploadImage}
-                        className={styles.detailsContent}
+                }
+            >
+                <div className={styles.detailsPane}>
+                    <MobileSidebarBackButton
+                        label="Endorsements"
+                        sidebarMobileVisible={sidebarMobileVisible}
+                        onBack={() => setSidebarMobileVisible(true)}
+                        className={styles.backButton}
                     />
-                )}
-                {selectedEndorsement && selectedTab === 'history' && (
-                    <HistoryView />
-                )}
-            </div>
-        </Panel>
+
+                    {selectedTab !== 'detail' && renderBanner(false)}
+                    {selectedTab === 'detail' && (
+                        <DetailView
+                            key={selectedEndorsement?.id ?? 'empty'}
+                            beforeHeader={renderBanner(true)}
+                            endorsement={selectedEndorsement}
+                            title={titleFormState}
+                            saving={
+                                createMutation.isPending ||
+                                updateMutation.isPending
+                            }
+                            onUpdate={setFormState}
+                            onSave={handleSave}
+                            onCreate={handleCreate}
+                            showCreateButton={false}
+                            controlsRef={formControls}
+                            onDelete={handleDelete}
+                            editDisabledReason={
+                                canEditEndorsements
+                                    ? undefined
+                                    : 'Not Allowed To Edit Endorsements'
+                            }
+                            deleteDisabledReason={
+                                canEditEndorsements
+                                    ? undefined
+                                    : 'Not Allowed To Delete Endorsements'
+                            }
+                            onCancel={handleCancel}
+                            uploadImage={endorsementQueries.uploadImage}
+                            className={styles.detailsContent}
+                        />
+                    )}
+                    {selectedEndorsement && selectedTab === 'history' && (
+                        <HistoryView />
+                    )}
+                </div>
+            </Panel>
+        </ProtectedPanel>
     )
+
+    return renderWholePage()
 }

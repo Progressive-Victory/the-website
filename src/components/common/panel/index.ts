@@ -1,3 +1,5 @@
 export { default } from './Panel'
 export * from './Panel'
+export * from './ProtectedPanel'
 export * from './sidebar_list/SidebarList'
+export * from './sidebar_list/filter_tags'

@@ -10,11 +10,13 @@ export type AccountButtonProps = BaseVisualProps & {
     href: string
     discordUserId: string | undefined
     imageId: string | undefined
+    loading?: boolean
 }
 
 export function AccountButton({
     discordUserId,
     imageId,
+    loading = false,
     label,
     buttonVariant = 'default',
     className,
@@ -43,6 +45,7 @@ export function AccountButton({
                                 discordUserId={discordUserId}
                                 imageId={imageId}
                                 size={44}
+                                loading={loading}
                                 className={styles.accountAvatar}
                             />
                             <span>{label}</span>
@@ -61,6 +64,7 @@ export function AccountButton({
                         discordUserId={discordUserId}
                         imageId={imageId}
                         size={52}
+                        loading={loading}
                         className={styles.accountAvatarSolo}
                     />
                 )

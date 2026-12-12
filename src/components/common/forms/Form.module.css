@@ -44,6 +44,16 @@
     margin: 0;
 }
 
+.skeletonTitle {
+    width: 12rem;
+    height: 1.1rem;
+}
+
+.skeletonSubtitle {
+    width: 6rem;
+    height: 0.6rem;
+}
+
 .buttonRow {
     display: flex;
     align-items: center;
@@ -75,6 +85,18 @@
 .discardButton {
     border-color: #dc2626;
     background-color: #ef4444;
+}
+
+.unavailable:disabled {
+    cursor: default;
+    opacity: 0.4;
+    border-color: #0284c7;
+    background-color: #0ea5e9;
+
+    &.discardButton {
+        border-color: #dc2626;
+        background-color: #ef4444;
+    }
 }
 
 .emptyContainer {

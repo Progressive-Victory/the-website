@@ -1,49 +1,231 @@
 'use client'
 
+import { donorDetailLists } from './donorDetails'
 import styles from './page.module.css'
 import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/MobileSidebarBackButton'
+import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/fundraising.helpers'
 import {
-    FormState,
-    Form,
-    TextField,
-    FormGroup,
-    DateField,
-} from '@/components/common/forms'
-import { NavigationButton } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
+    LAPSED_ELIGIBILITY_OPTIONS,
+    MEMBERSHIP_TIER_OPTIONS,
+} from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
+import type { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
+import {
+    DropdownMenu,
+    DropdownMenuHeader,
+    DropdownMenuEmpty,
+    DropdownMenuItem,
+    DropdownMenuList,
+    DropdownMenuOptions,
+    ListContext,
+} from '@/components/common'
+import { FormState, Form } from '@/components/common/forms'
+import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
 import Panel from '@/components/common/panel/Panel'
+import { ProtectedPanel } from '@/components/common/panel/ProtectedPanel'
 import { SidebarBody } from '@/components/common/panel/sidebar_list/SidebarBody'
-import { cn, parseErrorMessage } from '@/util'
+import {
+    SidebarListFilters,
+    type SidebarListFieldOption,
+    type SidebarListFiltersProps,
+} from '@/components/common/panel/sidebar_list/SidebarList'
+import { type FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
+import { PermissionIds, stateOptions } from '@/models'
+import {
+    cn,
+    DOT_SEPARATOR,
+    formatCurrency,
+    formatTimeAgo,
+    isLoadingFreshData,
+    parseErrorMessage,
+} from '@/util'
 import { useFetch, usePaginatedSearch } from '@/util/hooks'
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
-import {
-    ActBlueDonor,
-    zActBlueDonor,
-    ActBlueContribution,
-    ActBlueLineitem,
-    ActBlueContributionCustomField,
-} from 'pv-contracts/data'
+import { ActBlueDonor, zActBlueDonor } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
-import { useEffect, useMemo, useState } from 'react'
-import { useMediaQuery } from 'usehooks-ts'
+import { useEffect, useState, type ReactElement } from 'react'
+import {
+    FaGift,
+    FaLayerGroup,
+    FaMapMarkerAlt,
+    FaUserCheck,
+    FaUserClock,
+    FaUsers,
+    FaUserTag,
+} from 'react-icons/fa'
+import {
+    FaAddressCard,
+    FaCircleCheck,
+    FaDollarSign,
+    FaFileInvoiceDollar,
+    FaRepeat,
+} from 'react-icons/fa6'
+import { IoEllipsisVertical } from 'react-icons/io5'
 
-interface contributionData {
-    total: number
-    hasActiveRecurring: boolean
-    customFields: ActBlueContributionCustomField[]
-    lineitems: ActBlueLineitem[]
-}
-
-const DONOR_FIELD_OPTIONS = [
-    { value: 'firstname', label: 'First Name' },
-    { value: 'lastname', label: 'Last Name' },
+const DONOR_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'First Name' },
+    { value: 'last_name', label: 'Last Name' },
     { value: 'email', label: 'Email' },
     { value: 'state', label: 'State' },
 ]
 
-const DONOR_SORT_FIELD_OPTIONS = DONOR_FIELD_OPTIONS.filter(
-    (option) => option.value !== 'state'
-)
+const DONOR_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
+    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'email', label: 'Email', kind: 'alphabetical' },
+    { value: 'total_donated', label: 'Total Donated', kind: 'numeric' },
+    {
+        value: 'last_donation_at',
+        label: 'Last Donation',
+        kind: 'chronological',
+    },
+]
+
+const LOADING_DONOR = {} as ActBlueDonor
+
+function emptyFilterMenu(
+    label: string,
+    message: string,
+    align: 'start' | 'auto' = 'start'
+) {
+    return (
+        <DropdownMenu narrowLayoutMode="trigger" align={align}>
+            <DropdownMenuHeader title={label} />
+            <DropdownMenuList>
+                <DropdownMenuEmpty>{message}</DropdownMenuEmpty>
+            </DropdownMenuList>
+        </DropdownMenu>
+    )
+}
+
+const MY_LISTS_TAG: FilterTagConfig = {
+    key: 'members',
+    label: 'My Lists',
+    icon: <FaUserTag />,
+    color: '#5997E0',
+    width: '11.65rem',
+    menu: emptyFilterMenu('My Lists', 'No saved lists yet'),
+}
+
+const DONORS_TAG: FilterTagConfig = {
+    key: 'donors',
+    label: 'Donors',
+    icon: <FaDollarSign />,
+    color: '#7674B3',
+    width: '11.65rem',
+    menu: emptyFilterMenu('Donors', 'No donor filters yet'),
+}
+
+function contributionFormTag(
+    forms: string[],
+    selected: string | undefined,
+    onSelect: (form?: string) => void
+): FilterTagConfig {
+    return {
+        key: 'form',
+        label: selected ?? 'Contribution Form',
+        icon: <FaFileInvoiceDollar />,
+        color: '#62A46C',
+        width: '11.65rem',
+        menu: (
+            <DropdownMenu
+                style={{ maxWidth: '14rem' }}
+                narrowLayoutMode="trigger"
+                align="start"
+            >
+                <DropdownMenuHeader title="Contribution Form" />
+                <DropdownMenuList className={styles.formMenu}>
+                    <DropdownMenuItem
+                        checked={selected === undefined}
+                        onSelect={() => onSelect(undefined)}
+                    >
+                        All
+                    </DropdownMenuItem>
+                    {forms.map((form) => (
+                        <DropdownMenuItem
+                            key={form}
+                            checked={selected === form}
+                            onSelect={() =>
+                                onSelect(selected === form ? undefined : form)
+                            }
+                        >
+                            {form}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuList>
+            </DropdownMenu>
+        ),
+    }
+}
+
+type DonorFilterKey = 'matched' | 'form' | 'amount' | 'recurrence' | 'state'
+
+const MEMBERSHIP_STATUS_OPTIONS = ['Active', 'Canceled']
+
+const MEMBERSHIP_BENEFIT_OPTIONS = [
+    'Card Printed',
+    'Label Printed',
+    'Card Packed',
+    'Shipped',
+]
+
+interface MembershipFilters {
+    tier?: MembershipTier
+    eligible?: boolean
+    status?: string
+    benefit?: string
+}
+
+const membershipTagLabel = ({
+    tier,
+    eligible,
+    status,
+    benefit,
+}: MembershipFilters) =>
+    MEMBERSHIP_TIER_OPTIONS.find((option) => option.value === tier)?.label ??
+    LAPSED_ELIGIBILITY_OPTIONS.find((option) => option.value === eligible)
+        ?.label ??
+    status ??
+    benefit ??
+    'Membership'
+
+const DONOR_FILTER_SUBMENUS: {
+    key: DonorFilterKey
+    label: string
+    icon: ReactElement
+    options: string[]
+}[] = [
+    {
+        key: 'matched',
+        label: 'Donor Matched',
+        icon: <FaUserCheck />,
+        options: ['Matched', 'Not Matched'],
+    },
+    {
+        key: 'form',
+        label: 'Contribution Form',
+        icon: <FaFileInvoiceDollar />,
+        options: [],
+    },
+    {
+        key: 'amount',
+        label: 'Amount',
+        icon: <FaDollarSign />,
+        options: ['Under $25', '$25 – $99', '$100 – $499', '$500+'],
+    },
+    {
+        key: 'recurrence',
+        label: 'Recurrence',
+        icon: <FaRepeat />,
+        options: ['One-Time', 'Monthly', 'Weekly', 'Cancelled'],
+    },
+    {
+        key: 'state',
+        label: 'State',
+        icon: <FaMapMarkerAlt />,
+        options: stateOptions.map((state) => state.label),
+    },
+]
 
 export default function Page() {
     const { ready, onGet } = useFetch()
@@ -55,14 +237,143 @@ export default function Page() {
         null
     )
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-    const isDesktop = useMediaQuery('(min-width: 64rem)')
+    const [activeFilterTag, setActiveFilterTag] = useState('all')
+    const [donorFilters, setDonorFilters] = useState<
+        Partial<Record<DonorFilterKey, string>>
+    >({})
+    const [membershipFilters, setMembershipFilters] =
+        useState<MembershipFilters>({})
+    const setMembershipFilter = (next: MembershipFilters) =>
+        setMembershipFilters((current) => ({ ...current, ...next }))
+    const formOptions = useChartFormOptions(
+        null,
+        null,
+        donorFilters.form ? [donorFilters.form] : []
+    )
+
+    const filterTags: FilterTagConfig[] = [
+        MY_LISTS_TAG,
+        contributionFormTag(formOptions, donorFilters.form, (form) =>
+            setDonorFilters((current) => ({ ...current, form }))
+        ),
+        DONORS_TAG,
+        {
+            key: 'dues',
+            label: membershipTagLabel(membershipFilters),
+            icon: <FaAddressCard />,
+            color: '#C65882',
+            width: '11.65rem',
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger" align="start">
+                    <DropdownMenuHeader title="Membership" />
+                    <DropdownMenuList>
+                        <DropdownMenuItem
+                            checked={Object.values(membershipFilters).every(
+                                (value) => value === undefined
+                            )}
+                            onSelect={() => setMembershipFilters({})}
+                        >
+                            All
+                        </DropdownMenuItem>
+                        <DropdownMenuOptions
+                            label="Tier"
+                            icon={<FaLayerGroup />}
+                            options={MEMBERSHIP_TIER_OPTIONS}
+                            value={membershipFilters.tier}
+                            getKey={(tier) => tier.value}
+                            getLabel={(tier) => tier.label}
+                            onChange={(tier) =>
+                                setMembershipFilter({
+                                    tier: tier?.value,
+                                    eligible: undefined,
+                                })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Eligibility"
+                            icon={<FaUserClock />}
+                            options={LAPSED_ELIGIBILITY_OPTIONS}
+                            value={membershipFilters.eligible?.toString()}
+                            getKey={(option) => String(option.value)}
+                            getLabel={(option) => option.label}
+                            onChange={(option) =>
+                                setMembershipFilter({
+                                    tier: undefined,
+                                    eligible: option?.value,
+                                })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Status"
+                            icon={<FaCircleCheck />}
+                            options={MEMBERSHIP_STATUS_OPTIONS}
+                            value={membershipFilters.status}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={(status) =>
+                                setMembershipFilter({ status })
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Benefits"
+                            icon={<FaGift />}
+                            options={MEMBERSHIP_BENEFIT_OPTIONS}
+                            value={membershipFilters.benefit}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={(benefit) =>
+                                setMembershipFilter({ benefit })
+                            }
+                        />
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+        {
+            key: 'all',
+            label: 'All Donors',
+            icon: <FaUsers />,
+            color: '#3A3A3C',
+            width: '8.4rem',
+            truncate: false,
+            menu: (
+                <DropdownMenu narrowLayoutMode="trigger">
+                    <DropdownMenuHeader title="Filter by" />
+                    <DropdownMenuList>
+                        {DONOR_FILTER_SUBMENUS.map((submenu) => (
+                            <DropdownMenuOptions
+                                key={submenu.key}
+                                label={submenu.label}
+                                icon={submenu.icon}
+                                options={
+                                    submenu.key === 'form'
+                                        ? formOptions
+                                        : submenu.options
+                                }
+                                emptyMessage="No forms available"
+                                value={donorFilters[submenu.key]}
+                                getKey={(option) => option}
+                                getLabel={(option) => option}
+                                onChange={(option) =>
+                                    setDonorFilters((current) => ({
+                                        ...current,
+                                        [submenu.key]: option,
+                                    }))
+                                }
+                            />
+                        ))}
+                    </DropdownMenuList>
+                </DropdownMenu>
+            ),
+        },
+    ]
 
     const {
         query: searchQuery,
         search,
         onSearch,
     } = usePaginatedSearch('/actblue/donors', zActBlueDonor, {
-        search: { sort: SortDirection.ASC },
+        search: { sort: SortDirection.DESC, sortField: 'total_donated' },
     })
 
     const donorQuery = useQuery({
@@ -82,59 +393,6 @@ export default function Page() {
         setSelectedEmail(navEmail)
     }, [navEmail])
 
-    const calcFutureDate = (
-        initialTime: Date,
-        period: 'weekly' | 'monthly',
-        duration: number
-    ) => {
-        switch (period) {
-            case 'weekly':
-                return new Date(
-                    initialTime.getTime() +
-                        new Date(duration * 7 * 24 * 60 * 60 * 1000).getTime()
-                )
-            case 'monthly':
-                initialTime.setMonth(initialTime.getMonth())
-                return initialTime
-        }
-    }
-
-    const contributionData = useMemo(() => {
-        const li: ActBlueLineitem[] = []
-        let hasActiveRecurring = false
-        let total = 0
-        let customFields: ActBlueContributionCustomField[] = []
-        ;(donorQuery.data?.contributions ?? []).forEach(
-            (contribution: ActBlueContribution) => {
-                customFields = contribution.customFields
-                if (
-                    contribution.isRecurring &&
-                    ((contribution.recurringDuration ?? 1) < 0 ||
-                        calcFutureDate(
-                            contribution.createdAt,
-                            contribution.recurringPeriod as
-                                'weekly' | 'monthly',
-                            contribution.recurringDuration ?? 1
-                        ) > new Date())
-                )
-                    hasActiveRecurring = true
-                ;(contribution.lineitems ?? []).forEach(
-                    (lineitem: ActBlueLineitem) => {
-                        total += lineitem.amount
-                        li.push(lineitem)
-                    }
-                )
-            }
-        )
-
-        return {
-            total,
-            hasActiveRecurring,
-            customFields,
-            lineitems: li,
-        } satisfies contributionData
-    }, [donorQuery.data])
-
     const handleSelectItem = (value: ActBlueDonor) => {
         if (value?.email === selectedEmail) return
 
@@ -152,251 +410,117 @@ export default function Page() {
         return `${donor.firstname} ${donor.lastname}`
     }
 
-    const formatLineitemDate = (value: Date) =>
-        Intl.DateTimeFormat('en-US', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-        }).format(value)
-
     const donors = searchQuery.data?.data ?? []
     const resultCount = searchQuery.data?.count
+    const loadingDonor = donorQuery.isPending || donorQuery.isPlaceholderData
+    const donor = donorQuery.data ?? LOADING_DONOR
+    const sidebarFilters: SidebarListFiltersProps = {
+        search,
+        onSearch,
+        searchFieldOptions: DONOR_FIELD_OPTIONS,
+        sortFieldOptions: DONOR_SORT_FIELD_OPTIONS,
+        showSort: true,
+        showLimit: true,
+    }
 
     return (
-        <Panel
-            includeSidebar
-            largeTitle
-            sidebarWidth="24rem"
-            sidebarClassName={styles.sidebarBg}
-            sidebarMobileVisible={isDesktop || sidebarMobileVisible}
+        <ProtectedPanel
             label="Donors"
-            showScrollbar={false}
-            sidebarList={{
-                search: { search, onSearch },
-                footer: {
-                    page: search.page ?? 0,
-                    pageSize: search.limit ?? 25,
-                    count: resultCount,
-                    isPending: searchQuery.isPending,
-                    onPageChange: (nextPage: number) =>
-                        onSearch({ ...search, page: nextPage }),
-                },
-                filters: {
-                    search,
-                    onSearch,
-                    searchFieldOptions: DONOR_FIELD_OPTIONS,
-                    sortFieldOptions: DONOR_SORT_FIELD_OPTIONS,
-                    showSort: true,
-                    showLimit: true,
-                },
-            }}
-            sidebarBody={
-                <SidebarBody<ActBlueDonor>
-                    items={donors}
-                    isLoading={searchQuery.isPending}
-                    error={searchQuery.error}
-                    selectedKey={selectedEmail}
-                    renderItem={(donor) => ({
-                        key: donor.email,
-                        label: makeTitle(donor),
-                        href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
-                        onClick: (event) => {
-                            event.preventDefault()
-                            handleSelectItem(donor)
-                            if (!isDesktop) {
-                                setSidebarMobileVisible(false)
-                            }
-                        },
-                    })}
-                />
-            }
+            requiredPermissions={[PermissionIds.VIEW_DONORS_PANEL]}
         >
-            <div className={styles.detailPane}>
-                <MobileSidebarBackButton
-                    label="Donors"
-                    sidebarMobileVisible={isDesktop || sidebarMobileVisible}
-                    onBack={() => setSidebarMobileVisible(true)}
-                />
-                {selectedEmail == null && (
-                    <div className={styles.emptyState}>No donor selected</div>
-                )}
-                {selectedEmail && donorQuery.isPending && (
-                    <div className={styles.emptyState}>
-                        Loading donor details...
-                    </div>
-                )}
-                {selectedEmail && donorQuery.error && (
-                    <div className={cn(styles.emptyState, styles.errorState)}>
-                        Error: {parseErrorMessage(donorQuery.error)}
-                    </div>
-                )}
-                {selectedEmail && donorQuery.data && (
-                    <Form<ActBlueDonor>
-                        key={selectedEmail}
-                        form={donorQuery.data}
-                        title={makeTitle(donorQuery.data)}
-                        readonly={true}
-                        saving={false}
-                        isInvalid={false}
-                        onUpdate={setFormState}
-                        onSave={() => {
-                            return
-                        }}
-                    >
-                        <FormGroup title="Contact Info">
-                            <TextField
-                                label="First Name"
-                                field="firstname"
-                                required
-                            />
-                            <TextField
-                                label="Last Name"
-                                field="lastname"
-                                required
-                            />
-                            <TextField label="Email" field="email" readonly />
-                            <TextField label="Phone Number" field="phone" />
-                        </FormGroup>
-                        <FormGroup title="Address">
-                            <TextField label="Street Address" field="addr1" />
-                            <TextField label="City" field="city" />
-                            <TextField label="State" field="state" />
-                            <TextField label="Zip Code" field="zip" />
-                            <TextField label="Country" field="country" />
-                        </FormGroup>
-                        <FormGroup title="Employer Info">
-                            <TextField<ActBlueDonor>
-                                label="Employer Name"
-                                getter={(form) =>
-                                    form.employerData?.employer ?? 'N/A'
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Occupation"
-                                getter={(form) =>
-                                    form.employerData?.occupation ?? 'N/A'
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Employer Street Address"
-                                getter={(form) =>
-                                    form.employerData?.employerAddr1 ?? 'N/A'
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Employer City"
-                                getter={(form) =>
-                                    form.employerData?.employerCity ?? 'N/A'
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Employer State"
-                                getter={(form) =>
-                                    form.employerData?.employerState ?? 'N/A'
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Employer Zip Code"
-                                getter={(form) =>
-                                    `${form.employerData?.employerZip ?? 'N/A'}`
-                                }
-                            />
-                            <TextField<ActBlueDonor>
-                                label="Employer Country"
-                                getter={(form) =>
-                                    form.employerData?.employerCountry ?? 'N/A'
-                                }
-                            />
-                        </FormGroup>
-                        <FormGroup title="Contributions" wrapper>
-                            <FormGroup title="All Time Stats" subGroup>
-                                <TextField<ActBlueDonor>
-                                    label="Total Dollar Donations"
-                                    getter={() => `$${contributionData.total}`}
-                                />
-                                <TextField<ActBlueDonor>
-                                    label="Currently Has a Recurring Donation"
-                                    getter={() =>
-                                        `${contributionData.hasActiveRecurring}`
-                                    }
-                                />
-                                <TextField<ActBlueDonor>
-                                    label="Total Contributions"
-                                    getter={() =>
-                                        `${contributionData.lineitems.length}`
-                                    }
-                                />
-                            </FormGroup>
-                            {(contributionData.lineitems ?? []).map(
-                                (lineitem) => (
-                                    <FormGroup
-                                        title={`Donated $${lineitem.amount}`}
-                                        subtitle={formatLineitemDate(
-                                            lineitem.paidAt
-                                        )}
-                                        key={lineitem.lineitemId}
-                                        defaultCollapsed
-                                        subGroup
-                                    >
-                                        <DateField<ActBlueDonor>
-                                            label="Paid At"
-                                            getter={() => lineitem.paidAt}
-                                        />
-                                        <TextField<ActBlueDonor>
-                                            label="Sequence"
-                                            getter={() =>
-                                                `${lineitem.sequence}`
-                                            }
-                                        />
-                                        <TextField<ActBlueDonor>
-                                            label="Amount"
-                                            getter={() => `$${lineitem.amount}`}
-                                        />
-                                        <TextField<ActBlueDonor>
-                                            label="Recurring Amount"
-                                            getter={() =>
-                                                `$${lineitem.recurringAmount}`
-                                            }
-                                        />
-                                        <TextField<ActBlueDonor>
-                                            label="Amount Less AB Fees"
-                                            getter={() =>
-                                                `$${lineitem.amountLessAbFees}`
-                                            }
-                                        />
-                                        {contributionData.customFields?.map(
-                                            (customField) => (
-                                                <TextField
-                                                    key={customField.id}
-                                                    label={customField.label}
-                                                    getter={() =>
-                                                        customField.answer
-                                                    }
-                                                />
-                                            )
-                                        )}
-                                        <NavigationButton
-                                            className={
-                                                styles.detailsNavigationButton
-                                            }
-                                            href={`/volunteer_dashboard/panels/contributions?lineitemId=${lineitem.lineitemId}`}
-                                            label="Full Details"
-                                            trackPanelHistory
-                                            classNames={{
-                                                link: styles.detailsNavigationLink,
-                                                label: styles.detailsNavigationLabel,
-                                            }}
-                                            tag={{
-                                                className:
-                                                    styles.detailsNavigationTagSection,
-                                            }}
-                                        />
-                                    </FormGroup>
-                                )
-                            )}
-                        </FormGroup>
-                    </Form>
-                )}
-            </div>
-        </Panel>
+            <Panel
+                includeSidebar
+                largeTitle
+                sidebarWidth="25.5rem"
+                sidebarClassName={styles.sidebarBg}
+                sidebarMobileVisible={sidebarMobileVisible}
+                label="Donors"
+                showScrollbar={false}
+                sidebarList={{
+                    search: { search, onSearch },
+                    footer: {
+                        page: search.page ?? 0,
+                        pageSize: search.limit ?? 25,
+                        count: resultCount,
+                        isPending: isLoadingFreshData(searchQuery),
+                        onPageChange: (nextPage: number) =>
+                            onSearch({ ...search, page: nextPage }),
+                    },
+                    filters: sidebarFilters,
+                    filterTags: {
+                        tags: filterTags,
+                        activeTag: activeFilterTag,
+                        onChange: setActiveFilterTag,
+                    },
+                }}
+                prominentHeaderButton={{
+                    icon: <IoEllipsisVertical size={20} />,
+                    menu: () => <SidebarListFilters {...sidebarFilters} />,
+                }}
+                sidebarBody={
+                    <SidebarBody<ActBlueDonor>
+                        items={donors}
+                        isLoading={isLoadingFreshData(searchQuery)}
+                        error={searchQuery.error}
+                        selectedKey={selectedEmail}
+                        renderItem={(donor) => ({
+                            key: donor.email,
+                            label: makeTitle(donor),
+                            subtitle: donor.lastDonationAt
+                                ? `${formatCurrency(donor.lastDonationAmount)} ${DOT_SEPARATOR} ${formatTimeAgo(donor.lastDonationAt)}`
+                                : 'No donations',
+                            tagLabel: formatCurrency(donor.totalDonated ?? 0),
+                            tagClassName: tagStyles.tagLabelGray,
+                            href: `/volunteer_dashboard/panels/donors?email=${donor.email}`,
+                            onClick: (event) => {
+                                event.preventDefault()
+                                handleSelectItem(donor)
+                                setSidebarMobileVisible(false)
+                            },
+                        })}
+                    />
+                }
+            >
+                <div className={styles.detailPane}>
+                    <MobileSidebarBackButton
+                        label="Donors"
+                        sidebarMobileVisible={sidebarMobileVisible}
+                        onBack={() => setSidebarMobileVisible(true)}
+                    />
+                    {selectedEmail == null && (
+                        <div className={styles.emptyState}>
+                            No donor selected
+                        </div>
+                    )}
+                    {selectedEmail && donorQuery.error && (
+                        <div
+                            className={cn(styles.emptyState, styles.errorState)}
+                        >
+                            Error: {parseErrorMessage(donorQuery.error)}
+                        </div>
+                    )}
+                    {selectedEmail && !donorQuery.error && (
+                        <ListContext.Provider
+                            value={{ editing: false, loading: loadingDonor }}
+                        >
+                            <Form<ActBlueDonor>
+                                key={selectedEmail}
+                                form={donor}
+                                title={makeTitle(donor)}
+                                readonly={true}
+                                saving={false}
+                                isInvalid={false}
+                                onUpdate={setFormState}
+                                onSave={() => {
+                                    return
+                                }}
+                            >
+                                {donorDetailLists(donor)}
+                            </Form>
+                        </ListContext.Provider>
+                    )}
+                </div>
+            </Panel>
+        </ProtectedPanel>
     )
 }

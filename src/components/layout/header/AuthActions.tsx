@@ -11,6 +11,7 @@ interface AuthActionsProps {
     session: TokenClaims | null
     discordUserId: string | undefined
     avatarImageId: string | undefined
+    avatarLoading: boolean
     onLogin: () => Promise<void>
     buttonVariant?: ButtonVariant
     showDonate?: boolean
@@ -22,6 +23,7 @@ function AccountOrLogin({
     session,
     discordUserId,
     avatarImageId,
+    avatarLoading,
     onLogin,
     buttonVariant,
 }: Omit<AuthActionsProps, 'showDonate' | 'donateClassName'>) {
@@ -33,6 +35,7 @@ function AccountOrLogin({
                 discordUserId={discordUserId}
                 imageId={avatarImageId}
                 buttonVariant={buttonVariant}
+                loading
                 disabled
             />
         )
@@ -53,6 +56,7 @@ function AccountOrLogin({
             discordUserId={discordUserId}
             imageId={avatarImageId}
             buttonVariant={buttonVariant}
+            loading={avatarLoading}
         />
     )
 }

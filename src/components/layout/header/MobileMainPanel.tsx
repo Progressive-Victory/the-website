@@ -16,6 +16,7 @@ interface MobileMainPanelProps {
     session: TokenClaims | null
     discordUserId: string | undefined
     avatarImageId: string | undefined
+    avatarLoading: boolean
     onLogin: () => Promise<void>
 }
 
@@ -26,6 +27,7 @@ export function MobileMainPanel({
     session,
     discordUserId,
     avatarImageId,
+    avatarLoading,
     onLogin,
 }: MobileMainPanelProps) {
     return (
@@ -64,6 +66,7 @@ export function MobileMainPanel({
                         session={session}
                         discordUserId={discordUserId}
                         avatarImageId={avatarImageId}
+                        avatarLoading={avatarLoading}
                         onLogin={onLogin}
                         buttonVariant="long"
                         showDonate={false}

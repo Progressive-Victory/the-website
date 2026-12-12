@@ -1,0 +1,95 @@
+/* Selected chips and the trigger, in one wrapping line. */
+.container {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 14rem;
+    padding: 0.2rem 0.5rem;
+    border: none;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(2, 132, 199, 1);
+    background: rgba(14, 165, 233, 0.14);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+
+    &:hover {
+        background: rgba(14, 165, 233, 0.22);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: 1px;
+    }
+
+    /* The neutral "Filter By" button. */
+    &.chipTrigger {
+        color: rgba(15, 23, 42, 0.62);
+        background: rgba(15, 23, 42, 0.06);
+
+        &:hover {
+            background: rgba(15, 23, 42, 0.1);
+        }
+    }
+
+    /* With values selected, the trigger shrinks to a round + button. */
+    &.chipTriggerRound {
+        justify-content: center;
+        width: 1.45rem;
+        height: 1.45rem;
+        padding: 0;
+        border-radius: 9999px;
+    }
+}
+
+.chipLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu {
+    width: 16rem;
+}
+
+.list {
+    max-height: 18rem;
+    overflow-y: auto;
+
+    & button {
+        white-space: normal;
+    }
+}
+
+.clearButton {
+    padding: 0.2rem 0.45rem;
+    border: none;
+    border-radius: 0.375rem;
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2986cc;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: rgba(15, 23, 42, 0.06);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #2986cc;
+        outline-offset: -2px;
+    }
+}

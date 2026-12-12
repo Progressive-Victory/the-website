@@ -8,7 +8,11 @@ import {
 import { MemberMenuProps, MembershipTier } from '../membership.types'
 import tags from './Tags.module.css'
 import styles from './TierHistoryMenu.module.css'
-import { DropdownOverlay } from '@/components/common'
+import {
+    DropdownMenu,
+    DropdownMenuCustom,
+    DropdownMenuHeader,
+} from '@/components/common'
 import { cn } from '@/util'
 
 const tierTagClass: Record<MembershipTier, string> = {
@@ -39,13 +43,10 @@ const HistoryMenu = ({
     changeNoun: string
     segments: ReturnType<typeof buildTierTimeline>
 }) => (
-    <DropdownOverlay
-        label={label}
-        onClose={closeDropdown}
-        className={styles.tierHistoryOverlay}
-        bodyClassName={styles.tierHistoryBody}
-        body={
-            segments.length === 0 ? (
+    <DropdownMenu onClose={closeDropdown} className={styles.tierHistoryOverlay}>
+        <DropdownMenuHeader title={label} />
+        <DropdownMenuCustom className={styles.tierHistoryBody}>
+            {segments.length === 0 ? (
                 <span className={styles.tierHistoryEmpty}>
                     No recurring contributions found
                 </span>
@@ -92,9 +93,9 @@ const HistoryMenu = ({
                         ))}
                     </div>
                 </>
-            )
-        }
-    />
+            )}
+        </DropdownMenuCustom>
+    </DropdownMenu>
 )
 
 export const TierHistoryMenu = ({ member, closeDropdown }: MemberMenuProps) => (

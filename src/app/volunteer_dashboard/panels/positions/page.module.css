@@ -12,6 +12,20 @@
     padding-block: 1rem;
 }
 
+.positionForm > header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+
+.positionForm > header > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.positionForm > header > :last-child {
+    flex-wrap: wrap;
+}
+
 .emptyState {
     height: 100%;
     display: flex;
@@ -19,56 +33,11 @@
     justify-content: center;
 }
 
-.subPositions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding-top: 0.5rem;
-}
-
 .subPositionsLabel {
     font-size: 1.25rem;
     line-height: 1.75rem;
     font-weight: 600;
     color: inherit;
-}
-
-.subPositionsContainer {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    border-radius: 1rem;
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    border: 1px solid rgba(17, 24, 39, 0.1);
-    box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.75) inset,
-        0 18px 45px rgba(15, 23, 42, 0.03);
-    overflow: hidden;
-}
-
-.subPositionEntryEmpty {
-    padding: 0.75rem 0.9rem;
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: rgba(15, 23, 42, 0.45);
-}
-
-.subPositionEntry {
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding: 0.75rem 0.9rem;
-    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: rgba(15, 23, 42, 0.85);
-    overflow: hidden;
-
-    &:last-child {
-        border-bottom: 0;
-    }
 }
 
 .subPositionTags {
@@ -87,98 +56,42 @@
     white-space: nowrap;
     color: rgba(15, 23, 42, 0.72);
     background: rgba(15, 23, 42, 0.06);
+
+    &[data-enabled] {
+        display: inline-flex;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 3.25rem;
+        padding-inline: 0.75rem;
+    }
+
+    &[data-enabled='true'] {
+        color: var(--navigation-button-link-active-color, rgba(2, 132, 199, 1));
+        background: var(
+            --navigation-button-link-active-bg,
+            rgba(14, 165, 233, 0.14)
+        );
+    }
 }
 
-.subPositionEntryText {
-    transform: translateX(0);
-    transition: transform 280ms cubic-bezier(0.25, 1, 0.5, 1);
+.relationshipSelect {
+    box-sizing: border-box;
+    height: calc(1lh + 0.24rem);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding-inline: 0.5rem;
+    padding-block: 0;
+    border-radius: 9999px;
+    color: rgba(15, 23, 42, 0.72);
+    background: rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(17, 24, 39, 0.12);
+    outline: none;
 }
 
 .subPositionEntryTextSub {
-    transform: translateX(0);
-    transition: transform 280ms cubic-bezier(0.25, 1, 0.5, 1);
     font-size: 0.82rem;
     font-weight: 500;
     color: #6b7280;
-}
-
-.subPositionEntryEditing {
-    & .subPositionEntryText,
-    & .subPositionEntryTextSub {
-        transform: translateX(2rem);
-    }
-
-    & .deleteButton {
-        opacity: 1;
-        transform: scale(1);
-        pointer-events: auto;
-    }
-}
-
-.deleteButton {
-    position: absolute;
-    left: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border: none;
-    border-radius: 50%;
-    background: #ef4444;
-    color: #fff;
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0;
-    transform: scale(0.5);
-    transition:
-        opacity 200ms cubic-bezier(0.25, 1, 0.5, 1),
-        transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
-    pointer-events: none;
-
-    &:hover {
-        background: #dc2626;
-    }
-
-    &:active {
-        transform: scale(0.9);
-    }
-}
-
-.addRow {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    padding: 0.75rem 0.9rem;
-    padding-left: 0.75rem;
-    border: none;
-    background: transparent;
-    font-size: 0.92rem;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: rgba(15, 23, 42, 0.72);
-    cursor: pointer;
-    transition: background 140ms ease;
-
-    &:hover {
-        color: rgba(2, 132, 199, 1);
-        background: rgba(14, 165, 233, 0.14);
-    }
-}
-
-.addIcon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    flex-shrink: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    line-height: 1;
-    margin-left: 0;
-    margin-right: 0.5rem;
 }
 
 .pickerItem {

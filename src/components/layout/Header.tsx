@@ -33,6 +33,7 @@ export function Header() {
         mobileSubnavItem,
         setMobileSubnavItem,
         discordUsers,
+        avatarLoading,
         resolvedNavitems,
         openSubnav,
         closeSubnav,
@@ -107,6 +108,7 @@ export function Header() {
                         session={session}
                         discordUserId={discordUserId}
                         avatarImageId={avatarImageId}
+                        avatarLoading={avatarLoading}
                         onLogin={onLogin}
                     />
                 </div>
@@ -145,6 +147,7 @@ export function Header() {
                 session={session}
                 discordUserId={discordUserId}
                 avatarImageId={avatarImageId}
+                avatarLoading={avatarLoading}
                 onLogin={onLogin}
             />
         </>

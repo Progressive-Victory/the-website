@@ -1,0 +1,36 @@
+.anchor {
+    position: relative;
+    display: inline-block;
+    cursor: default;
+}
+
+/* Matches the fundraising chart's tooltip. */
+.tooltip {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.4rem);
+    transform: translateY(-50%);
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.24);
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 90ms ease;
+}
+
+.visible {
+    opacity: 1;
+}
+
+.left {
+    left: auto;
+    right: calc(100% + 0.4rem);
+}

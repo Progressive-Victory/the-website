@@ -1,6 +1,7 @@
 'use client'
 
 import {
+    applyPendingUpdate,
     buildPendingUpdates,
     isValidAddressDraft,
     isValidPhone,
@@ -16,15 +17,12 @@ import {
     HistoryEntry,
     Member,
     MemberEdits,
+    MembershipTier,
     PendingUpdate,
 } from './membership.types'
+import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
-    useCurrentUser,
-    useFetch,
-    useInfiniteScroll,
-    usePaginatedSearch,
-} from '@/util/hooks'
-import {
+    InfiniteData,
     skipToken,
     useInfiniteQuery,
     useMutation,
@@ -32,12 +30,9 @@ import {
     useQueryClient,
 } from '@tanstack/react-query'
 import { User, UserProfile, zUser, zUserProfile } from 'pv-contracts/data'
-import {
-    ActBlueDonorLinkRequest,
-    UpdateMembershipRequest,
-} from 'pv-contracts/requests'
 import type { MembershipSearchRequest } from 'pv-contracts/requests'
 import {
+    MembershipsResponsePacket,
     zMembershipsResponsePacket,
     zPaginatedResponse,
 } from 'pv-contracts/responses'
@@ -54,6 +49,7 @@ const HISTORY_STALE_TIME = 5 * 60 * 1000
 const HISTORY_LIMIT = 5
 const USER_MATCH_LIMIT = 10
 const PAGE_SIZE = 250
+const MEMBERSHIPS_QUERY_KEY = ['/actblue/memberships', { limit: PAGE_SIZE }]
 // # TODO Make these part of API settings
 const COLUMN_ORDER_STORAGE_KEY = 'membership.columnOrder'
 const TABLE_OPTIONS_STORAGE_KEY = 'membership.tableOptions'
@@ -342,56 +338,47 @@ export function useUserByName(name?: string) {
     }
 }
 
-export function useLinkDonorToUser() {
-    const { onPost, onPatch } = useFetch()
-    const loggedInUser = useCurrentUser()
-    const queryClient = useQueryClient()
-
-    return useMutation({
-        mutationFn: async ({
-            donorEmail,
-            userId,
-        }: {
-            donorEmail: string
-            userId: number
-        }) => {
-            const metaData = {
-                dataSource: 'Membership Panel',
-                userWhoUpdatedId: loggedInUser.data?.id,
-            }
-
-            await onPost(
-                '/actblue/donors/:donorEmail/link',
-                { userId, metaData } satisfies ActBlueDonorLinkRequest,
-                null,
-                { params: { donorEmail } }
-            )
-
-            await onPatch(
-                '/actblue/donors/:donorEmail/membership',
-                {
-                    discordConfirmed: true,
-                    metaData,
-                } satisfies UpdateMembershipRequest,
-                null,
-                { params: { donorEmail } }
-            )
-        },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({
-                queryKey: ['/actblue/memberships'],
-            })
-        },
-        onError: (error) => console.error(error),
-    })
-}
-
-export function useSaveMemberships(onSaved: () => void) {
+export function useSaveMemberships(onSubmitted: () => void) {
     const { onPatch } = useFetch()
     const loggedInUser = useCurrentUser()
     const queryClient = useQueryClient()
 
     return useMutation({
+        onMutate: async (updates: PendingUpdate[]) => {
+            await queryClient.cancelQueries({
+                queryKey: MEMBERSHIPS_QUERY_KEY,
+            })
+            const previous = queryClient.getQueriesData({
+                queryKey: MEMBERSHIPS_QUERY_KEY,
+            })
+            const updatesByEmail = new Map(
+                updates.map((update) => [update.donorEmail, update])
+            )
+
+            queryClient.setQueriesData<
+                InfiniteData<{ data: MembershipsResponsePacket[] }>
+            >(
+                { queryKey: MEMBERSHIPS_QUERY_KEY },
+                (data) =>
+                    data && {
+                        ...data,
+                        pages: data.pages.map((page) => ({
+                            ...page,
+                            data: page.data.map((packet) => {
+                                const update = updatesByEmail.get(
+                                    packet.donor.email
+                                )
+                                return update
+                                    ? applyPendingUpdate(packet, update)
+                                    : packet
+                            }),
+                        })),
+                    }
+            )
+            onSubmitted()
+
+            return { previous }
+        },
         mutationFn: async (updates: PendingUpdate[]) => {
             const metaData = {
                 dataSource: 'Membership Panel',
@@ -418,20 +405,28 @@ export function useSaveMemberships(onSaved: () => void) {
                 }
             }
         },
-        onSuccess: async () => {
-            onSaved()
-            await Promise.all([
+        onError: (error, _updates, context) => {
+            context?.previous.forEach(([key, data]) =>
+                queryClient.setQueryData(key, data)
+            )
+            console.error(error)
+        },
+        onSettled: () =>
+            Promise.all([
                 queryClient.invalidateQueries({
                     queryKey: ['/actblue/memberships'],
                 }),
                 queryClient.invalidateQueries({
                     queryKey: ['/users/:userId'],
                 }),
-            ])
-        },
-        onError: (error) => console.error(error),
+            ]),
     })
 }
+
+export type EligibilityFilter = 'both' | 'eligible' | 'ineligible'
+export type ActivityFilter = 'both' | 'active' | 'inactive'
+export type TierFilter = 'all' | 'none' | MembershipTier
+export type MatchedFilter = 'both' | 'matched' | 'unmatched'
 
 export interface MembershipTableOptions {
     showRowNumber: boolean
@@ -440,16 +435,38 @@ export interface MembershipTableOptions {
     showFulfilled: boolean
     showZebra: boolean
     collapseFulfillment: boolean
+    eligibility: EligibilityFilter
+    activity: ActivityFilter
+    tier: TierFilter
+    matched: MatchedFilter
 }
+
+export type BooleanTableOption = Exclude<
+    keyof MembershipTableOptions,
+    'eligibility' | 'activity' | 'tier' | 'matched'
+>
 
 const defaultTableOptions: MembershipTableOptions = {
     showRowNumber: true,
     showStatus: false,
     showConfirmed: false,
     showFulfilled: true,
-    showZebra: false,
+    showZebra: true,
     collapseFulfillment: false,
+    eligibility: 'both',
+    activity: 'both',
+    tier: 'all',
+    matched: 'both',
 }
+
+const booleanTableOptions: BooleanTableOption[] = [
+    'showRowNumber',
+    'showStatus',
+    'showConfirmed',
+    'showFulfilled',
+    'showZebra',
+    'collapseFulfillment',
+]
 
 function useTableOptions() {
     const [options, setOptions] =
@@ -467,11 +484,10 @@ function useTableOptions() {
             const stored = parsed as Record<string, unknown>
             setOptions((current) => {
                 const next = { ...current }
-                for (const key of Object.keys(
-                    current
-                ) as (keyof MembershipTableOptions)[])
-                    if (typeof stored[key] === 'boolean')
-                        next[key] = stored[key]
+                for (const key of booleanTableOptions) {
+                    const value = stored[key]
+                    if (typeof value === 'boolean') next[key] = value
+                }
                 return next
             })
         } catch {
@@ -487,7 +503,7 @@ function useTableOptions() {
         try {
             window.localStorage.setItem(
                 TABLE_OPTIONS_STORAGE_KEY,
-                JSON.stringify(options)
+                JSON.stringify(options, booleanTableOptions)
             )
         } catch {
             console.error('Failed to save table options to localStorage')
@@ -520,7 +536,7 @@ const eligibleCountSearch: MembershipSearchRequest = {
     isBenefitEligible: true,
 }
 
-function useMembershipsQuery() {
+function useMembershipsQuery(eligibility: EligibilityFilter) {
     const { ready, onGet } = useFetch()
 
     const eligibleCountQuery = usePaginatedSearch(
@@ -530,7 +546,7 @@ function useMembershipsQuery() {
     ).query
 
     const query = useInfiniteQuery({
-        queryKey: ['/actblue/memberships', { limit: PAGE_SIZE }],
+        queryKey: ['/actblue/memberships', { limit: PAGE_SIZE, eligibility }],
         queryFn: ({ pageParam, signal }) =>
             onGet(
                 '/actblue/memberships',
@@ -540,6 +556,9 @@ function useMembershipsQuery() {
                         page: pageParam,
                         limit: PAGE_SIZE,
                         isMember: true,
+                        ...(eligibility !== 'both' && {
+                            isBenefitEligible: eligibility === 'eligible',
+                        }),
                     },
                     signal,
                 }
@@ -572,6 +591,71 @@ function useMembershipsQuery() {
     const eligibleMemberCount = eligibleCountQuery.data?.count
 
     return { query, members, totalEntries, eligibleMemberCount }
+}
+
+export function useActiveMatchedUsers(
+    enabled: boolean,
+    filters: { tier?: MembershipTier; eligible?: boolean } = {}
+) {
+    const { ready, onGet } = useFetch()
+
+    const query = useQuery({
+        queryKey: ['/actblue/memberships', { isMember: true, all: true }],
+        queryFn:
+            ready && enabled
+                ? async ({ signal }: { signal: AbortSignal }) => {
+                      const fetchPage = (page: number) =>
+                          onGet(
+                              '/actblue/memberships',
+                              zPaginatedResponse(zMembershipsResponsePacket),
+                              {
+                                  query: {
+                                      page,
+                                      limit: PAGE_SIZE,
+                                      isMember: true,
+                                  },
+                                  signal,
+                              }
+                          )
+                      const first = await fetchPage(0)
+                      const pageCount = Math.ceil(first.count / PAGE_SIZE)
+                      const rest = await Promise.all(
+                          Array.from({ length: pageCount - 1 }, (_, index) =>
+                              fetchPage(index + 1)
+                          )
+                      )
+                      return [first, ...rest].flatMap((page) => page.data)
+                  }
+                : skipToken,
+    })
+
+    const users = useMemo(() => {
+        const matched = (query.data ?? [])
+            .map(mapPacketToMember)
+            .flatMap(
+                ({
+                    isActive,
+                    userMatched,
+                    packet,
+                    recurringSummary,
+                    eligibleForBenefits,
+                }) =>
+                    isActive &&
+                    userMatched &&
+                    packet.user &&
+                    [undefined, recurringSummary?.tier].includes(
+                        filters.tier
+                    ) &&
+                    [undefined, Boolean(eligibleForBenefits)].includes(
+                        filters.eligible
+                    )
+                        ? [packet.user]
+                        : []
+            )
+        return [...new Map(matched.map((user) => [user.id, user])).values()]
+    }, [query.data, filters.tier, filters.eligible])
+
+    return { users, isPending: query.isPending, error: query.error }
 }
 
 export function usePendingUpdates(edit: EditController, members: Member[]) {
@@ -614,18 +698,16 @@ export function useMembershipPanel() {
     const [isEditing, setIsEditing] = useState(false)
     const { editController, clearEdits } = useMemberEdits()
     const { query, members, totalEntries, eligibleMemberCount } =
-        useMembershipsQuery()
+        useMembershipsQuery(options.eligibility)
 
     const { fetchNextPage, hasNextPage, isFetchingNextPage } = query
     const isPending: boolean = query.isPending
     const error: Error | null = query.error
     const refetchQuery = query.refetch
     const refetch = useCallback(() => void refetchQuery(), [refetchQuery])
-    const { sentinelRef } = useInfiniteScroll<HTMLDivElement>({
-        hasNextPage,
-        isFetchingNextPage,
-        fetchNextPage,
-    })
+    const loadMore = useCallback(() => {
+        if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
     const stopEditing = useCallback(() => {
         clearEdits()
@@ -633,6 +715,7 @@ export function useMembershipPanel() {
     }, [clearEdits])
 
     const saveMutation = useSaveMemberships(stopEditing)
+    const isSaving = saveMutation.isPending
 
     return {
         members,
@@ -642,13 +725,13 @@ export function useMembershipPanel() {
         setOption,
         resetOptions,
         isEditing,
+        isSaving,
         setIsEditing,
         editController,
         saveMutation,
         discardEdits: stopEditing,
         hasNextPage,
-        isFetchingNextPage,
-        sentinelRef,
+        loadMore,
         isPending,
         error,
         refetch,

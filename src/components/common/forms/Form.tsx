@@ -1,9 +1,16 @@
 import styles from './Form.module.css'
 import { DynamicFormFieldProps, FieldConfiguration } from './FormField'
+import skeleton from '@/components/common/Skeleton.module.css'
+import { useListLoading } from '@/components/common/list/ListContext'
 import { HStack, Spacer, VStack } from '@/components/layout'
 import { cn } from '@/util'
 import deepEqual from 'deep-equal'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, {
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useState,
+} from 'react'
 import { FaPlus, FaEdit, FaSave, FaTrashAlt } from 'react-icons/fa'
 
 /**
@@ -11,6 +18,16 @@ import { FaPlus, FaEdit, FaSave, FaTrashAlt } from 'react-icons/fa'
  * you've started creating or editing something.
  */
 export type FormMode = 'read' | 'create' | 'edit'
+
+/** Imperative handle for driving the form from outside, via `controlsRef`. */
+export interface FormControls<T = unknown> {
+    create: () => void
+    edit: () => void
+    save: () => void
+    cancel: () => void
+    /** Updates an active edit session without remounting its fields. */
+    update(form: T): void
+}
 
 /**
  * Current internal state of the Form component. This is returned to the parent
@@ -32,6 +49,8 @@ export interface FormState<T> {
 
 /** Properties for the Form component. */
 export interface FormProps<T> {
+    /** Restores an editing session when mounting a form managed by external controls. */
+    initialSession?: { form: T; mode: 'edit' | 'create' }
     /** The data your form will operate on. */
     form: T | null
 
@@ -52,6 +71,15 @@ export interface FormProps<T> {
 
     /** If this is true, no 'Edit' button will be displayed. */
     readonly?: boolean
+
+    /** Hides only the read-mode Edit button; editing must be started via controlsRef. */
+    hideEditButton?: boolean
+
+    /** Hides Save/Discard while editing an existing item (create mode keeps them). */
+    hideEditActions?: boolean
+
+    /** Hides Save/Discard in both edit and create modes without hiding Delete. */
+    hideSaveDiscard?: boolean
 
     /** An override to force invalidity even if all fields report valid. */
     isInvalid?: boolean
@@ -77,12 +105,85 @@ export interface FormProps<T> {
     /** Callback to create a new form value. */
     onCreate?: () => T
 
+    /** Hides the built-in 'Create' buttons while keeping `onCreate` available. */
+    showCreateButton?: boolean
+
+    /** Exposes imperative controls so a parent can trigger create/edit/cancel. */
+    controlsRef?: React.Ref<FormControls<T>>
+
     /** Callback to delete a form value. */
     onDelete?: (form: T) => void
+
+    /** Shows 'Delete' alongside Save/Discard while editing instead of beside 'Edit'. */
+    deleteInEditMode?: boolean
+
+    /** Disables 'Edit' and shows this text as its tooltip. */
+    editDisabledReason?: string
+
+    /** Disables 'Delete' and shows this text as its tooltip. */
+    deleteDisabledReason?: string
 
     /** Callback when editing is discarded. */
     onCancel?: () => void
 }
+
+function FormTitle({
+    title,
+    subtitle,
+    loading,
+}: {
+    title: string
+    subtitle?: string
+    loading: boolean
+}) {
+    return (
+        <div className={styles.titleContent}>
+            <h1 className={styles.title}>
+                {loading ? (
+                    <span className={cn(skeleton.bar, styles.skeletonTitle)} />
+                ) : (
+                    title
+                )}
+            </h1>
+            {subtitle && (
+                <p className={styles.subtitle}>
+                    {loading ? (
+                        <span
+                            className={cn(
+                                skeleton.bar,
+                                styles.skeletonSubtitle
+                            )}
+                        />
+                    ) : (
+                        subtitle
+                    )}
+                </p>
+            )}
+        </div>
+    )
+}
+
+// The base form snapshot when restoring an editing session.
+const initialBaseForm = <T,>(
+    initialSession: FormProps<T>['initialSession'],
+    initialForm: T | null | undefined
+) => (initialSession ? (initialForm ?? initialSession.form) : null)
+
+// Populates before-header elements with the form's dynamic props.
+const hydrateBeforeHeader = <T,>(
+    beforeHeader: React.ReactNode,
+    dynamic: DynamicFormFieldProps<T>
+) =>
+    beforeHeader && React.isValidElement(beforeHeader)
+        ? {
+              ...beforeHeader,
+              props: {
+                  id: 'before-header',
+                  ...(beforeHeader.props as object),
+                  dynamic,
+              },
+          }
+        : beforeHeader
 
 /**
  * Generalized component for creating forms. Supports custom fields, generic
@@ -117,17 +218,30 @@ export function Form<T>({
     onUpdate,
     onSave,
     onCreate,
+    showCreateButton = true,
+    controlsRef,
     onDelete,
+    deleteInEditMode = false,
+    hideEditButton = false,
+    hideEditActions = false,
+    hideSaveDiscard = false,
+    editDisabledReason,
+    deleteDisabledReason,
     onCancel,
+    initialSession,
 }: FormProps<T>) {
     // Stores the initial state of the form while editing.
-    const [baseForm, setBaseForm] = useState<T | null>(null)
+    const [baseForm, setBaseForm] = useState<T | null>(
+        initialBaseForm(initialSession, initialForm)
+    )
 
     // Stores the current state of the form while editing.
-    const [editForm, setEditForm] = useState<T | null>(null)
+    const [editForm, setEditForm] = useState<T | null>(
+        initialSession?.form ?? null
+    )
 
     // Stores the current editing mode of the form.
-    const [mode, setMode] = useState<FormMode>('read')
+    const [mode, setMode] = useState<FormMode>(initialSession?.mode ?? 'read')
 
     // Stores a set of field ids which have values different than their
     // initial values.
@@ -143,10 +257,12 @@ export function Form<T>({
     >({})
 
     // Current form state
+    const loading = useListLoading()
     const form = editForm ?? initialForm
     const editing = mode !== 'read'
     const dirty = dirtyMap.size > 0
     const invalid = isInvalid || invalidMap.size > 0
+    const restoringSession = initialSession !== undefined
 
     const reset = () => {
         setEditForm(null)
@@ -164,7 +280,8 @@ export function Form<T>({
 
     // Called when 'Edit' is pressed. Simply edits current form state.
     const handleEdit = () => {
-        if (!initialForm) return
+        if (!initialForm || editDisabledReason) return
+        if (loading) return
         beginEdit(initialForm, 'edit')
     }
 
@@ -177,7 +294,7 @@ export function Form<T>({
 
     // Called when 'Delete' is pressed. Asks the parent to delete the form.
     const handleDelete = () => {
-        if (!initialForm) return
+        if (!initialForm || deleteDisabledReason) return
         onDelete?.(initialForm)
     }
 
@@ -193,6 +310,16 @@ export function Form<T>({
         onCancel?.()
         reset()
     }
+
+    useImperativeHandle(controlsRef, () => ({
+        create: handleCreate,
+        edit: handleEdit,
+        save: handleSave,
+        cancel: handleCancel,
+        update: (form: T) => {
+            if (mode !== 'read') setEditForm(form)
+        },
+    }))
 
     // Called whenever the data in any field changes.
     const handleChange = useCallback(
@@ -241,6 +368,27 @@ export function Form<T>({
         []
     )
 
+    useEffect(() => {
+        if (!restoringSession || !editForm) return
+        setInvalidMap(
+            new Set(
+                Object.entries(configureMap)
+                    .filter(
+                        ([, { getter, validator }]) =>
+                            !validator(getter(editForm))
+                    )
+                    .map(([id]) => id)
+            )
+        )
+    }, [restoringSession, editForm, configureMap])
+
+    const renderCreateButton = (className?: string) =>
+        onCreate && showCreateButton ? (
+            <button onClick={handleCreate} className={className}>
+                <FaPlus /> Create
+            </button>
+        ) : null
+
     // If anything changes, inform the parent component of the new state
     useEffect(() => {
         if (onUpdate && form != null) onUpdate({ form, mode, dirty, invalid })
@@ -254,14 +402,7 @@ export function Form<T>({
                     <VStack grow gap>
                         <Spacer />
                         <span>{`No ${title} selected`}</span>
-                        {onCreate && (
-                            <button
-                                onClick={handleCreate}
-                                className={cn(styles.button)}
-                            >
-                                <FaPlus /> Create
-                            </button>
-                        )}
+                        {renderCreateButton(styles.button)}
                         <Spacer />
                     </VStack>
                 </HStack>
@@ -280,36 +421,127 @@ export function Form<T>({
         onConfigure: handleConfigure,
     }
 
+    // Generates a function to hydrate a child element with props.
+    // Accepts an id prefix to ensure that nested elements still have
+    // unique id fields.
+    const hydrateChild =
+        (prefix = '') =>
+        // Hydrates an individual child element by populating its
+        // default id and dynamic data from the parent form element.
+        // Returns an array of React.ReactNode[].
+        (child: React.ReactNode, i: number): React.ReactNode[] => {
+            // If the node is a non-element or a builtin, change nothing.
+            if (!React.isValidElement(child) || typeof child.type == 'string')
+                return [child]
+            // If the node is a React fragment (<></>), recurse on its children.
+            else if (child.type === React.Fragment) {
+                const fragmentChildren = (child.props as React.FragmentProps)
+                    .children
+                const nodes = Array.isArray(fragmentChildren)
+                    ? fragmentChildren
+                    : [fragmentChildren]
+                return nodes.flatMap(hydrateChild(`${i.toString()}-`))
+            }
+
+            // Otherwise, default `id` if it's undefined, and override `dynamic`.
+            return [
+                {
+                    ...child,
+                    props: {
+                        id: `${prefix}${i.toString()}`,
+                        ...(child.props as object),
+                        dynamic,
+                    },
+                },
+            ]
+        }
+
     // Populate default id and dynamic data into the children. Only user-
     // defined components will be hydrated, but note that this includes
     // non-form-specific components.
-    const hydratedChildren = React.Children.map(children, (child, i) => {
-        // If the node is a non-element or a builtin, change nothing.
-        if (!React.isValidElement(child) || typeof child.type == 'string')
-            return child
+    const hydratedChildren = React.Children.map(
+        children,
+        hydrateChild()
+    )!.flat()
 
-        // Otherwise, default `id` if it's undefined, and override `dynamic`.
-        return {
-            ...child,
-            props: {
-                id: i.toString(),
-                ...(child.props as object),
-                dynamic,
-            },
-        }
-    })
+    const hydratedBeforeHeader = hydrateBeforeHeader(beforeHeader, dynamic)
 
-    const hydratedBeforeHeader =
-        beforeHeader && React.isValidElement(beforeHeader)
-            ? {
-                  ...beforeHeader,
-                  props: {
-                      id: 'before-header',
-                      ...(beforeHeader.props as object),
-                      dynamic,
-                  },
-              }
-            : beforeHeader
+    const renderEditButtons = () => (
+        <>
+            {!hideSaveDiscard && (
+                <>
+                    <button
+                        onClick={handleSave}
+                        disabled={!dirty || invalid}
+                        className={styles.button}
+                    >
+                        <FaSave /> Save Changes
+                    </button>
+                    <button
+                        onClick={handleCancel}
+                        className={cn(styles.button, styles.discardButton)}
+                    >
+                        <FaTrashAlt /> Discard Changes
+                    </button>
+                </>
+            )}
+            {onDelete && deleteInEditMode && mode === 'edit' && (
+                <button
+                    onClick={handleDelete}
+                    disabled={saving || !!deleteDisabledReason}
+                    title={deleteDisabledReason}
+                    className={cn(
+                        styles.button,
+                        styles.discardButton,
+                        deleteDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaTrashAlt /> Delete
+                </button>
+            )}
+        </>
+    )
+
+    const renderReadButtons = () => (
+        <>
+            {renderCreateButton(styles.button)}
+            {!hideEditButton && (
+                <button
+                    onClick={handleEdit}
+                    disabled={!!editDisabledReason}
+                    title={editDisabledReason}
+                    className={cn(
+                        styles.button,
+                        editDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaEdit /> Edit
+                </button>
+            )}
+            {onDelete && !deleteInEditMode && (
+                <button
+                    onClick={handleDelete}
+                    disabled={!!deleteDisabledReason}
+                    title={deleteDisabledReason}
+                    className={cn(
+                        styles.button,
+                        styles.discardButton,
+                        deleteDisabledReason && styles.unavailable
+                    )}
+                >
+                    <FaTrashAlt /> Delete
+                </button>
+            )}
+        </>
+    )
+
+    const renderButtonRow = () =>
+        !readonly &&
+        !(editing && hideEditActions && mode === 'edit') && (
+            <div className={styles.buttonRow}>
+                {editing ? renderEditButtons() : renderReadButtons()}
+            </div>
+        )
 
     return (
         <>
@@ -323,66 +555,14 @@ export function Form<T>({
                         {avatar && (
                             <div className={styles.avatar}>{avatar}</div>
                         )}
-                        <div className={styles.titleContent}>
-                            <h1 className={styles.title}>{title}</h1>
-                            {subtitle && (
-                                <p className={styles.subtitle}>{subtitle}</p>
-                            )}
-                        </div>
+                        <FormTitle
+                            title={title}
+                            subtitle={subtitle}
+                            loading={loading}
+                        />
                     </div>
 
-                    {!readonly && (
-                        <div className={styles.buttonRow}>
-                            {editing ? (
-                                <>
-                                    <button
-                                        onClick={handleSave}
-                                        disabled={!dirty || invalid}
-                                        className={styles.button}
-                                    >
-                                        <FaSave /> Save Changes
-                                    </button>
-                                    <button
-                                        onClick={handleCancel}
-                                        className={cn(
-                                            styles.button,
-                                            styles.discardButton
-                                        )}
-                                    >
-                                        <FaTrashAlt /> Discard Changes
-                                    </button>
-                                </>
-                            ) : (
-                                <>
-                                    {onCreate && (
-                                        <button
-                                            onClick={handleCreate}
-                                            className={styles.button}
-                                        >
-                                            <FaPlus /> Create
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={handleEdit}
-                                        className={styles.button}
-                                    >
-                                        <FaEdit /> Edit
-                                    </button>
-                                    {onDelete && (
-                                        <button
-                                            onClick={handleDelete}
-                                            className={cn(
-                                                styles.button,
-                                                styles.discardButton
-                                            )}
-                                        >
-                                            <FaTrashAlt /> Delete
-                                        </button>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                    )}
+                    {renderButtonRow()}
                 </header>
 
                 {hydratedChildren}
