@@ -6,6 +6,7 @@ import z from 'zod'
 
 const DEFAULT_CHUNK_SIZE = 100
 const RANGE_SETTLE_MS = 120
+const CHUNK_STALE_MS = 60 * 1000
 const EMPTY_RANGE = { start: 0, end: 0 }
 
 export interface RowRange {
@@ -30,6 +31,14 @@ function chunksInRange(
     return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 }
 
+function chunkSpan(range: RowRange, chunkSize: number) {
+    const margin = Math.floor(chunkSize / 2)
+    return {
+        first: Math.floor(Math.max(0, range.start - margin) / chunkSize),
+        last: Math.floor((range.end + margin) / chunkSize),
+    }
+}
+
 export function useChunkedSearch<S extends z.ZodObject>(
     endpoint: string,
     schema: S,
@@ -52,6 +61,7 @@ export function useChunkedSearch<S extends z.ZodObject>(
         count: number
     } | null>(null)
     const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+    const appliedRange = useRef({ searchKey, ...EMPTY_RANGE })
 
     const chunkKey = useCallback(
         (page: number) => [endpoint, { ...search, limit: chunkSize, page }],
@@ -82,9 +92,15 @@ export function useChunkedSearch<S extends z.ZodObject>(
         chunkSize
     )
     const storedChunks = loaded.searchKey === searchKey ? loaded.chunks : []
-    const chunks = [...new Set([...storedChunks, ...visibleChunks])].sort(
-        (a, b) => a - b
+    const firstVisible = visibleChunks[0]
+    const lastVisible = visibleChunks[visibleChunks.length - 1]
+    const lastChunk = Math.ceil((count ?? 0) / chunkSize) - 1
+    const nearbyChunks = [firstVisible - 1, lastVisible + 1].filter(
+        (page) => page >= 0 && page <= lastChunk
     )
+    const chunks = [
+        ...new Set([...storedChunks, ...visibleChunks, ...nearbyChunks]),
+    ].sort((a, b) => a - b)
     const visibleSet = new Set(visibleChunks)
 
     useEffect(() => {
@@ -98,6 +114,7 @@ export function useChunkedSearch<S extends z.ZodObject>(
             queryFn: ({ signal }: { signal: AbortSignal }) =>
                 fetchChunk(page, signal),
             enabled: ready && visibleSet.has(page),
+            staleTime: CHUNK_STALE_MS,
         })),
         combine: (results) =>
             results.map((result, index) => ({
@@ -131,13 +148,28 @@ export function useChunkedSearch<S extends z.ZodObject>(
 
     const onVisibleRangeChange = useCallback(
         (next: RowRange) => {
+            const apply = () => {
+                appliedRange.current = { searchKey, ...next }
+                setRange({ searchKey, ...next })
+            }
+            const applied = appliedRange.current
+            const from = chunkSpan(applied, chunkSize)
+            const to = chunkSpan(next, chunkSize)
+            const sameSearch = applied.searchKey === searchKey
+
             clearTimeout(settleTimer.current)
-            settleTimer.current = setTimeout(
-                () => setRange({ searchKey, ...next }),
-                RANGE_SETTLE_MS
+            if (sameSearch && from.first === to.first && from.last === to.last)
+                return
+            // Scrolling into the next chunk updates now; long jumps wait so passed-over chunks aren't fetched.
+            if (
+                sameSearch &&
+                Math.abs(to.first - from.first) <= 1 &&
+                Math.abs(to.last - from.last) <= 1
             )
+                return apply()
+            settleTimer.current = setTimeout(apply, RANGE_SETTLE_MS)
         },
-        [searchKey]
+        [searchKey, chunkSize]
     )
 
     const refetch = () =>
@@ -151,6 +183,29 @@ export function useChunkedSearch<S extends z.ZodObject>(
 
     const visiblePages = pages.filter(({ page }) => visibleSet.has(page))
     const isPlaceholderData = count == null && lastSettled != null
+    const visibleLoaded =
+        count != null && visiblePages.every(({ data }) => data)
+
+    useEffect(() => {
+        if (!ready || !visibleLoaded) return
+        for (const page of [firstVisible - 1, lastVisible + 1]) {
+            if (page < 0 || page > lastChunk) continue
+            void queryClient.prefetchQuery({
+                queryKey: chunkKey(page),
+                queryFn: ({ signal }) => fetchChunk(page, signal),
+                staleTime: CHUNK_STALE_MS,
+            })
+        }
+    }, [
+        ready,
+        visibleLoaded,
+        firstVisible,
+        lastVisible,
+        lastChunk,
+        queryClient,
+        chunkKey,
+        fetchChunk,
+    ])
 
     return {
         rows: isPlaceholderData ? lastSettled.rows : rows,

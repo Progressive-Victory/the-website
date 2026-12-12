@@ -119,6 +119,7 @@ const DEFAULT_COLUMN_WIDTH = '10rem'
 const COLUMN_GAP = '0.75rem'
 const VIRTUALIZE_THRESHOLD = 60
 const OVERSCAN = 10
+const MAX_AHEAD_SCREENS = 5
 const JUMP_SETTLE_MS = 100
 const NO_COLLAPSED_CATEGORIES: string[] = []
 
@@ -240,6 +241,7 @@ function TableSkeletonRowInner<T>({
             )}
             style={{ gridTemplateColumns, height }}
             data-table-row="placeholder"
+            data-row-index={index}
         >
             {visibleEntries.map((entry, column) => {
                 const shape =
@@ -286,6 +288,69 @@ function TableSkeletonRowInner<T>({
 const TableSkeletonRow = React.memo(
     TableSkeletonRowInner
 ) as typeof TableSkeletonRowInner
+
+// One sticky column for all rows: Safari lags painting hundreds of per-row sticky cells.
+function TablePinnedOverlay<T>({
+    entries,
+    rows,
+    start,
+    rowHeight,
+    zebra,
+}: {
+    entries: VisibleEntry<T>[]
+    rows: (T | undefined)[]
+    start: number
+    rowHeight: number
+    zebra: boolean
+}) {
+    const gridTemplateColumns = entries.map((entry) => entry.width).join(' ')
+
+    return (
+        <div
+            className={styles.pinnedOverlay}
+            aria-hidden="true"
+            data-pinned-overlay
+        >
+            <div
+                className={styles.pinnedOverlayRows}
+                style={{ top: start * rowHeight }}
+            >
+                {rows.map((row, offset) => {
+                    const index = start + offset
+                    return (
+                        <div
+                            key={index}
+                            className={cn(
+                                styles.row,
+                                zebra && index % 2 === 1 && styles.rowAlt
+                            )}
+                            style={{
+                                gridTemplateColumns,
+                                height: rowHeight || undefined,
+                            }}
+                            data-row-index={index}
+                        >
+                            {entries.map(({ col }) => (
+                                <span key={col!.key} className={styles.cell}>
+                                    {row === undefined &&
+                                    col!.placeholder == null ? (
+                                        <span className={styles.skeletonBar} />
+                                    ) : (
+                                        <span className={styles.cellContent}>
+                                            {row === undefined
+                                                ? col!.placeholder!(index)
+                                                : col!.render(row, index)}
+                                        </span>
+                                    )}
+                                </span>
+                            ))}
+                        </div>
+                    )
+                })}
+            </div>
+        </div>
+    )
+}
 
 type OpenCellSetter = React.Dispatch<React.SetStateAction<string | null>>
 
@@ -431,6 +496,7 @@ function TableRowInner<T>({
             )}
             style={{ gridTemplateColumns }}
             data-table-row="true"
+            data-row-index={index}
         >
             {visibleEntries.map((entry) => {
                 if (entry.type === 'group-collapsed') {
@@ -565,6 +631,7 @@ function useVirtualRange(
 
         let shown = { start: -1, end: -1 }
         let content = shown
+        let lastOffset = -1
         let settleTimer: ReturnType<typeof setTimeout> | undefined
 
         const commit = (sync: boolean) => {
@@ -582,8 +649,19 @@ function useVirtualRange(
             const offset = Math.max(0, container.scrollTop - headerHeight)
             const visible = Math.ceil(container.clientHeight / rowHeight)
             const overscan = Math.max(OVERSCAN, visible)
-            const start = Math.max(0, Math.floor(offset / rowHeight) - overscan)
-            const end = Math.min(rowCount, start + visible + overscan * 2)
+            const delta = lastOffset < 0 ? 0 : offset - lastOffset
+            lastOffset = offset
+            // Fast scrolls move several screens between frames, so render that far ahead.
+            const ahead = Math.min(
+                visible * MAX_AHEAD_SCREENS,
+                Math.max(overscan, Math.ceil(Math.abs(delta) / rowHeight) * 2)
+            )
+            const first = Math.floor(offset / rowHeight)
+            const start = Math.max(0, first - (delta < 0 ? ahead : overscan))
+            const end = Math.min(
+                rowCount,
+                first + visible + (delta > 0 ? ahead : overscan)
+            )
             if (start === shown.start && end === shown.end) return
 
             shown = { start, end }
@@ -647,6 +725,43 @@ function useScrolledXAttribute(
         update()
         container.addEventListener('scroll', update, { passive: true })
         return () => container.removeEventListener('scroll', update)
+    }, [containerRef])
+}
+
+// The pinned overlay ignores the pointer, so it copies the hover state of the row underneath.
+function usePinnedOverlayHover(
+    containerRef: React.RefObject<HTMLDivElement | null>
+) {
+    useEffect(() => {
+        const container = containerRef.current
+        if (!container) return
+
+        let hovered: Element | null = null
+        const setHovered = (index: string | null | undefined) => {
+            hovered?.removeAttribute('data-hovered')
+            hovered =
+                index == null
+                    ? null
+                    : container.querySelector(
+                          `[data-pinned-overlay] [data-row-index="${index}"]`
+                      )
+            hovered?.setAttribute('data-hovered', '')
+        }
+
+        const onPointerOver = (event: PointerEvent) =>
+            setHovered(
+                (event.target as Element)
+                    .closest('[data-table-row]')
+                    ?.getAttribute('data-row-index')
+            )
+        const onPointerLeave = () => setHovered(null)
+
+        container.addEventListener('pointerover', onPointerOver)
+        container.addEventListener('pointerleave', onPointerLeave)
+        return () => {
+            container.removeEventListener('pointerover', onPointerOver)
+            container.removeEventListener('pointerleave', onPointerLeave)
+        }
     }, [containerRef])
 }
 
@@ -949,6 +1064,11 @@ export function Table<T>({
     }, [orderedColumns, collapsedSet])
 
     const gridTemplateColumns = visibleEntries.map((e) => e.width).join(' ')
+    const pinnedEntries = useMemo(
+        () =>
+            visibleEntries.filter((entry) => entry.pinnedOffset !== undefined),
+        [visibleEntries]
+    )
 
     const totalRowCount = loading ? SKELETON_ROW_COUNT : sortedData.length
     const hasAnyRow = totalRowCount > 0
@@ -1032,6 +1152,12 @@ export function Table<T>({
         totalRowCount > VIRTUALIZE_THRESHOLD
     )
     const end = Math.min(rangeEnd, totalRowCount)
+    const renderedRows = Array.from({ length: end - start }, (_, offset) => {
+        const index = start + offset
+        const showContent =
+            !loading && index >= contentStart && index < contentEnd
+        return showContent ? sortedData[index] : undefined
+    })
 
     const spacerStyle = (rows: number) =>
         ({
@@ -1042,6 +1168,7 @@ export function Table<T>({
 
     useScrollReset(containerRef, scrollResetKey)
     useScrolledXAttribute(containerRef)
+    usePinnedOverlayHover(containerRef)
     useVisibleRangeReport(
         containerRef,
         metrics,
@@ -1272,15 +1399,22 @@ export function Table<T>({
                 })}
             </div>
 
+            {pinnedEntries.length > 0 && (
+                <TablePinnedOverlay
+                    entries={pinnedEntries}
+                    rows={renderedRows}
+                    start={start}
+                    rowHeight={metrics.rowHeight}
+                    zebra={zebra}
+                />
+            )}
+
             {start > 0 && (
                 <div className={styles.spacer} style={spacerStyle(start)} />
             )}
 
-            {Array.from({ length: end - start }, (_, offset) => {
+            {renderedRows.map((row, offset) => {
                 const index = start + offset
-                const showContent =
-                    !loading && index >= contentStart && index < contentEnd
-                const row = showContent ? sortedData[index] : undefined
                 if (row === undefined)
                     return (
                         <TableSkeletonRow

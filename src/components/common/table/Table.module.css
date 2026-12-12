@@ -17,6 +17,7 @@
 
 .header,
 .row {
+    flex-shrink: 0;
     display: grid;
     gap: 0.75rem;
     align-items: center;
@@ -45,7 +46,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    z-index: 1;
+    z-index: 3;
     pointer-events: none;
 
     & > * {
@@ -142,10 +143,22 @@
 .row {
     --pinned-bg: #ffffff;
 
-    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    position: relative;
     font-size: 0.9rem;
     color: rgba(15, 23, 42, 0.9);
     transition: background-color 0.12s ease;
+
+    &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1;
+        height: 0.5px;
+        background: rgba(17, 24, 39, 0.08);
+        pointer-events: none;
+    }
 
     &.rowAlt {
         --pinned-bg: color-mix(in srgb, rgb(15, 23, 42) 2.2%, #ffffff);
@@ -160,8 +173,11 @@
     }
 
     &:last-child {
-        border-bottom: 0;
         border-radius: 0 0 calc(0.85rem - 1px) calc(0.85rem - 1px);
+
+        &::after {
+            content: none;
+        }
     }
 }
 
@@ -187,24 +203,58 @@
 }
 
 .pinnedCell {
-    position: sticky;
-    left: calc(0.525rem + var(--pin-offset, 0px));
-    z-index: 1;
-    background: var(--pinned-bg);
-    box-shadow: -0.525rem 0 0 var(--pinned-bg);
-
-    .container[data-scrolled-x] & {
-        box-shadow:
-            -0.525rem 0 0 var(--pinned-bg),
-            inset -1px 0 0 rgba(17, 24, 39, 0.08);
-    }
-
     .header > & {
         align-self: stretch;
         display: flex;
         align-items: center;
         padding: 0.65rem 0.375rem;
         margin: -0.65rem -0.375rem;
+        background: var(--pinned-bg);
+        box-shadow: -0.525rem 0 0 var(--pinned-bg);
+    }
+
+    .container[data-scrolled-x] .header > & {
+        position: sticky;
+        left: calc(0.525rem + var(--pin-offset, 0px));
+        z-index: 1;
+        box-shadow:
+            -0.525rem 0 0 var(--pinned-bg),
+            inset -1px 0 0 rgba(17, 24, 39, 0.08);
+    }
+}
+
+.pinnedOverlay {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex-shrink: 0;
+    align-self: flex-start;
+    width: max-content;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    .container[data-scrolled-x] & {
+        visibility: visible;
+    }
+}
+
+.pinnedOverlayRows {
+    position: absolute;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+
+    & > .row {
+        width: auto;
+        min-width: 0;
+        padding-right: 0.375rem;
+        background-color: var(--pinned-bg);
+        box-shadow: inset -1px 0 0 rgba(17, 24, 39, 0.08);
+
+        &[data-hovered] {
+            --pinned-bg: color-mix(in srgb, rgb(15, 23, 42) 4%, #ffffff);
+        }
     }
 }
 
@@ -264,8 +314,8 @@
     min-width: 100%;
     background-image: repeating-linear-gradient(
         to bottom,
-        transparent 0 calc(var(--row-height) - 1px),
-        rgba(17, 24, 39, 0.08) calc(var(--row-height) - 1px) var(--row-height)
+        transparent 0 calc(var(--row-height) - 0.5px),
+        rgba(17, 24, 39, 0.08) calc(var(--row-height) - 0.5px) var(--row-height)
     );
 }
 
