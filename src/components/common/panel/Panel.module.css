@@ -27,6 +27,18 @@
     flex-direction: column;
 }
 
+.emptyDetail {
+    flex: 1;
+}
+
+.detailChildren {
+    display: contents;
+
+    &.detailChildrenHidden {
+        display: none;
+    }
+}
+
 .panelHeader {
     position: relative;
     z-index: 30;

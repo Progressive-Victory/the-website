@@ -21,6 +21,7 @@ import {
     DropdownMenuList,
     DropdownMenuOptions,
     ListContext,
+    StateView,
 } from '@/components/common'
 import { FormState } from '@/components/common/forms'
 import Panel from '@/components/common/panel/Panel'
@@ -40,12 +41,7 @@ import {
     usePositionQueries,
     useUnlinkDonorFromUser,
 } from '@/queries'
-import {
-    cn,
-    isLoadingFreshData,
-    parseErrorMessage,
-    DOT_SEPARATOR,
-} from '@/util'
+import { isLoadingFreshData, parseErrorMessage, DOT_SEPARATOR } from '@/util'
 import { useCurrentUser, useFetch, usePaginatedSearch } from '@/util/hooks'
 import {
     keepPreviousData,
@@ -134,6 +130,12 @@ const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
     },
 ]
 
+const NO_STATE = 'none'
+const STATE_FILTER_OPTIONS = [
+    { value: NO_STATE, label: 'No State Listed' },
+    ...stateOptions,
+]
+
 // # TODO:Behavior is pending API support for these filters.
 const userFilterOptions = [
     { key: 'verified', label: 'Verified', icon: <MdVerified /> },
@@ -216,6 +218,20 @@ export default function Page() {
         onSearch({ ...rest, page: 0, ...roleFilter })
     }
 
+    const handleStateFilterChange = (state?: string) => {
+        setSelectedState(state)
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(
+                ([key]) => key !== 'states' && key !== 'hasState'
+            )
+        )
+        const stateFilter =
+            state === NO_STATE
+                ? { hasState: false }
+                : state && { states: [state] }
+        onSearch({ ...rest, page: 0, ...stateFilter })
+    }
+
     const handleLinkedDonorsFilterChange = (hasLinkedDonors?: boolean) => {
         setSelectedLinkedDonors(hasLinkedDonors)
         const rest = Object.fromEntries(
@@ -229,7 +245,7 @@ export default function Page() {
     }
 
     const getFilterLabel = () => {
-        const selectedStateLabel = stateOptions.find(
+        const selectedStateLabel = STATE_FILTER_OPTIONS.find(
             (state) => state.value === selectedState
         )?.label
         return (
@@ -388,7 +404,7 @@ export default function Page() {
                             getKey={(year) => year}
                             getLabel={(year) => year}
                             onChange={(year) => {
-                                setSelectedState(undefined)
+                                if (selectedState) handleStateFilterChange()
                                 setSelectedPosition(undefined)
                                 setSelectedBirthYear(year)
                             }}
@@ -396,14 +412,14 @@ export default function Page() {
                         <DropdownMenuOptions
                             label="State"
                             icon={<FaMapMarkerAlt />}
-                            options={stateOptions}
+                            options={STATE_FILTER_OPTIONS}
                             value={selectedState}
                             getKey={(state) => state.value}
                             getLabel={(state) => state.label}
                             onChange={(state) => {
                                 setSelectedBirthYear(undefined)
                                 setSelectedPosition(undefined)
-                                setSelectedState(state?.value)
+                                handleStateFilterChange(state?.value)
                             }}
                         />
                         <DropdownMenuOptions
@@ -416,7 +432,7 @@ export default function Page() {
                             getLabel={(position) => position.name}
                             onChange={(position) => {
                                 setSelectedBirthYear(undefined)
-                                setSelectedState(undefined)
+                                if (selectedState) handleStateFilterChange()
                                 setSelectedPosition(position)
                             }}
                         />
@@ -481,11 +497,13 @@ export default function Page() {
               isPending: activeMembers.isPending,
               error: activeMembers.error,
               count: activeMembers.count,
+              refetch: () => void activeMembers.refetch(),
           }
         : {
               isPending: isLoadingFreshData(searchQuery),
               error: searchQuery.error,
               count: searchQuery.data?.count,
+              refetch: () => void searchQuery.refetch(),
           }
 
     const userQuery = useQuery({
@@ -754,15 +772,19 @@ export default function Page() {
         [handleSelectDonorItem]
     )
 
+    const searching = !!search.query?.trim()
+
     const pinnedUsers = useMemo(() => {
         const currentUser = loggedInUser.data
-        return currentUser ? [currentUser] : []
-    }, [loggedInUser.data])
+        return currentUser && !searching ? [currentUser] : []
+    }, [loggedInUser.data, searching])
 
     const listUsers: (User | UserProfile)[] = isMembershipTag
         ? activeMembers.users
         : (searchQuery.data?.data ?? [])
-    const users = listUsers.filter((user) => user.id !== loggedInUser.data?.id)
+    const users = searching
+        ? listUsers
+        : listUsers.filter((user) => user.id !== loggedInUser.data?.id)
 
     useEffect(() => {
         if (navUserId == null) return
@@ -868,14 +890,13 @@ export default function Page() {
                     className={styles.backButton}
                 />
 
-                {selectedId == null && (
-                    <div className={styles.emptyState}>No user selected</div>
-                )}
-
                 {selectedId != null && userQuery.error && (
-                    <div className={cn(styles.emptyState, styles.errorText)}>
-                        Error: {parseErrorMessage(userQuery.error)}
-                    </div>
+                    <StateView
+                        icon={FaUsers}
+                        error={parseErrorMessage(userQuery.error)}
+                        errorTitle="Could not load member"
+                        onRetry={() => void userQuery.refetch()}
+                    />
                 )}
 
                 {selectedId != null && !userQuery.error && (
@@ -969,6 +990,12 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Members"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected: selectedId != null,
+                    icon: FaUsers,
+                    title: 'No user selected',
+                    hint: 'Pick a member from the list to see their details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     footer: sidebarFooterProperties(),
@@ -1000,6 +1027,7 @@ export default function Page() {
                             subtitle: true,
                         }}
                         error={listQuery.error}
+                        onRetry={listQuery.refetch}
                         selectedKey={selectedId}
                         renderItem={(user) => ({
                             key: user.id,

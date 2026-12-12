@@ -31,6 +31,7 @@ import { Permission, Role, zPermission, zRole } from 'pv-contracts/data'
 import { SortDirection, UpdateRoleRequest } from 'pv-contracts/requests'
 import { PaginatedResponse } from 'pv-contracts/responses'
 import { useMemo, useState } from 'react'
+import { FaUserShield } from 'react-icons/fa'
 import { IoEllipsisVertical } from 'react-icons/io5'
 
 export default function Page() {
@@ -201,6 +202,12 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Roles"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected: selectedId != null,
+                    icon: FaUserShield,
+                    title: 'No role selected',
+                    hint: 'Pick a role from the list to see its details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     footer: {
@@ -222,6 +229,7 @@ export default function Page() {
                         items={roles}
                         isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
+                        onRetry={() => void searchQuery.refetch()}
                         selectedKey={selectedId}
                         renderItem={(role) => ({
                             key: role.id,
@@ -242,11 +250,6 @@ export default function Page() {
                         sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                     />
-                    {selectedId == null && (
-                        <div className={styles.emptyState}>
-                            No role selected
-                        </div>
-                    )}
                     {selectedId != null && roleQuery.isPending && (
                         <div className={styles.emptyState}>
                             Loading role details...
@@ -259,7 +262,7 @@ export default function Page() {
                             Error: {parseErrorMessage(roleQuery.error)}
                         </div>
                     )}
-                    {selectedId != null && roleQuery.data ? (
+                    {selectedId != null && roleQuery.data && (
                         <Form<Role>
                             key={selectedId}
                             form={roleQuery.data}
@@ -283,10 +286,6 @@ export default function Page() {
                                 />
                             </List>
                         </Form>
-                    ) : (
-                        <div className={styles.emptyState}>
-                            No role selected
-                        </div>
                     )}
                 </div>
             </Panel>

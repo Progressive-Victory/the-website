@@ -7,9 +7,11 @@ import type {
     NavigationButtonType,
     SubTagProps,
 } from '@/components/common/navigation_stack/navigation_button/NavigationButton'
+import { StateView } from '@/components/common/state_view/StateView'
 import { cn, parseErrorMessage } from '@/util'
 import React from 'react'
 import type { ReactNode } from 'react'
+import { FiAlertTriangle, FiSearch } from 'react-icons/fi'
 
 export interface SidebarBodyItemConfig<T> {
     key: string | number
@@ -38,6 +40,7 @@ export interface SidebarBodyProps<T> {
     isLoading?: boolean
     skeleton?: { icon?: ReactNode; subtitle?: boolean }
     error?: unknown
+    onRetry?: () => void
     selectedKey?: string | number | null
     renderItem: (item: T) => SidebarBodyItemConfig<T>
 }
@@ -66,23 +69,10 @@ export function SidebarBody<T>({
     isLoading = false,
     skeleton,
     error = null,
+    onRetry,
     selectedKey = null,
     renderItem,
 }: SidebarBodyProps<T>) {
-    if (error && !isLoading) {
-        const message = parseErrorMessage(error)
-
-        return (
-            <div className={styles.sidebarState} style={{ color: '#ef4444' }}>
-                Error: {message}
-            </div>
-        )
-    }
-
-    if (!isLoading && items.length === 0 && !pinnedItems?.length) {
-        return <div className={styles.sidebarState}>No items found</div>
-    }
-
     const renderItemButton = (
         item: T,
         ancestorKeys: ReadonlySet<string | number> = new Set()
@@ -134,6 +124,29 @@ export function SidebarBody<T>({
         )
     }
 
+    const renderList = () => {
+        if (isLoading) return <SidebarSkeletonItems skeleton={skeleton} />
+        if (error)
+            return (
+                <StateView
+                    className={styles.sidebarState}
+                    icon={FiAlertTriangle}
+                    error={parseErrorMessage(error)}
+                    onRetry={onRetry}
+                />
+            )
+        if (items.length === 0 && !pinnedItems?.length)
+            return (
+                <StateView
+                    className={styles.sidebarState}
+                    icon={FiSearch}
+                    emptyTitle="No results found"
+                    emptyHint="Try a different search or filter."
+                />
+            )
+        return items.map((item) => renderItemButton(item))
+    }
+
     return (
         <>
             {pinnedItems && pinnedItems.length > 0 && (
@@ -141,11 +154,7 @@ export function SidebarBody<T>({
                     {pinnedItems.map((item) => renderItemButton(item))}
                 </div>
             )}
-            {isLoading ? (
-                <SidebarSkeletonItems skeleton={skeleton} />
-            ) : (
-                items.map((item) => renderItemButton(item))
-            )}
+            {renderList()}
         </>
     )
 }

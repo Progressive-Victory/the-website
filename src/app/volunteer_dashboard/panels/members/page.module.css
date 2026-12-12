@@ -48,19 +48,6 @@
     margin: 1rem;
 }
 
-.emptyState {
-    display: flex;
-    height: 100%;
-    align-items: center;
-    justify-content: center;
-    color: rgba(15, 23, 42, 0.5);
-    font-weight: 500;
-}
-
-.errorText {
-    color: #ef4444;
-}
-
 .loading {
     display: flex;
     align-items: center;

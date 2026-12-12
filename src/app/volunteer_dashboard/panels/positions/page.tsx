@@ -55,7 +55,7 @@ import {
     PositionHierarchyResponse,
 } from 'pv-contracts/responses'
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { FaInfinity } from 'react-icons/fa'
+import { FaInfinity, FaSitemap } from 'react-icons/fa'
 import { FaRegPenToSquare } from 'react-icons/fa6'
 
 const blankPosition: Position = {
@@ -277,6 +277,14 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Positions"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected:
+                        selectedPosition != null ||
+                        formState?.mode === 'create',
+                    icon: FaSitemap,
+                    title: 'No position selected',
+                    hint: 'Pick a position from the list to see its details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     filters: sidebarFilters,
@@ -294,6 +302,7 @@ export default function Page() {
                         items={positions}
                         isLoading={positionHierarchy.isPending}
                         error={positionHierarchy.error}
+                        onRetry={() => void positionHierarchy.refetch()}
                         selectedKey={selectedPosition?.id}
                         renderItem={(position) => ({
                             key: position.id,
@@ -346,6 +355,7 @@ export default function Page() {
                         onUpdate={setFormState}
                         onSave={handleSave}
                         onCreate={handleCreate}
+                        onCancel={() => setFormState(null)}
                         showCreateButton={false}
                         controlsRef={formControls}
                         onDelete={handleDelete}

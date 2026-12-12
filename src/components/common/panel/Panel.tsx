@@ -25,15 +25,24 @@ import {
 } from '@/components/common/navigation_stack/sidebar/Sidebar'
 import { SidebarToggleButton } from '@/components/common/navigation_stack/sidebar/SidebarToggleButton'
 import type { SearchBarFilterContent } from '@/components/common/searchbar'
+import { StateView } from '@/components/common/state_view/StateView'
 import { cn } from '@/util'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
+import type { IconType } from 'react-icons'
 
 export interface SidebarListConfig {
     search?: SidebarListSearchProps
     filters?: SidebarListFiltersConfig
     filterTags?: SidebarFilterTagsConfig
     footer?: SidebarListFooterProps
+}
+
+export interface PanelEmptyDetailConfig {
+    selected: boolean
+    icon?: IconType
+    title?: string
+    hint?: string
 }
 
 export interface PanelProps {
@@ -44,6 +53,7 @@ export interface PanelProps {
     largeTitle?: boolean
     hideSidebarHeaderLabel?: boolean
     sidebarList?: SidebarListConfig
+    emptyDetail?: PanelEmptyDetailConfig
     sidebarSearch?: ReactNode
     sidebarFooter?: ReactNode
     showSidebarFooterWhenCollapsed?: boolean
@@ -77,6 +87,7 @@ export function Panel({
     largeTitle = false,
     hideSidebarHeaderLabel = false,
     sidebarList,
+    emptyDetail,
     sidebarSearch,
     sidebarFooter,
     showSidebarFooterWhenCollapsed = true,
@@ -107,6 +118,7 @@ export function Panel({
     const contentWidth = useElementWidth(contentRef)
     const isDesktop = useIsContainerDesktop(contentWidth)
     const showHeader = includeHeader
+    const showEmptyDetail = emptyDetail != null && !emptyDetail.selected
 
     const resolveSidebarToggle = () => {
         const resolvedSidebarTogglePlacement =
@@ -274,7 +286,29 @@ export function Panel({
                                                 headerRight={headerRight}
                                             />
                                         )}
-                                        {children}
+                                        {showEmptyDetail && (
+                                            <StateView
+                                                className={styles.emptyDetail}
+                                                icon={emptyDetail.icon}
+                                                emptyTitle={
+                                                    emptyDetail.title ??
+                                                    'Nothing selected'
+                                                }
+                                                emptyHint={
+                                                    emptyDetail.hint ??
+                                                    'Pick an item from the list to see its details.'
+                                                }
+                                            />
+                                        )}
+                                        <div
+                                            className={cn(
+                                                styles.detailChildren,
+                                                showEmptyDetail &&
+                                                    styles.detailChildrenHidden
+                                            )}
+                                        >
+                                            {children}
+                                        </div>
                                         {footer && (
                                             <PanelFooter>{footer}</PanelFooter>
                                         )}

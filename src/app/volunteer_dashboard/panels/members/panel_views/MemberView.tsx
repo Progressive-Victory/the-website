@@ -41,6 +41,13 @@ const shirtSizeOptions = [
     { value: '2XL', label: 'Double XL' },
 ]
 
+const memberStatusOptions = [
+    { value: 'account_created', label: 'Account Created' },
+    { value: 'intake_complete', label: 'Intake Complete' },
+    { value: 'verified', label: 'Verified' },
+    { value: 'verified_with_donor', label: 'Verified w/ Donor' },
+]
+
 const calcFutureDate = (
     initialTime: Date,
     period: 'weekly' | 'monthly',
@@ -313,6 +320,12 @@ export function MemberView({
             </List>
 
             <List title="Account Status" defaultCollapsed>
+                <PickerRow
+                    label="Status"
+                    options={memberStatusOptions}
+                    indicator="unsupported"
+                    readOnly
+                />
                 <ToggleRow label="Verified" field="verified" readOnly />
                 <TextRow
                     label="Onboarding Stage"

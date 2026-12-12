@@ -318,6 +318,12 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Contributions"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected: selectedLineitemId != null,
+                    icon: FaMoneyBills,
+                    title: 'No contribution selected',
+                    hint: 'Pick a contribution from the list to see its details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     footer: {
@@ -344,6 +350,7 @@ export default function Page() {
                         items={contributions}
                         isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
+                        onRetry={() => void searchQuery.refetch()}
                         selectedKey={selectedLineitemId}
                         renderItem={(contribution) => ({
                             key: contribution.lineitemId,
@@ -377,12 +384,6 @@ export default function Page() {
                         sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                     />
-
-                    {selectedLineitemId == null && (
-                        <div className={styles.emptyState}>
-                            No contribution selected
-                        </div>
-                    )}
 
                     {selectedLineitemId != null &&
                         contributionQuery.isPending && (

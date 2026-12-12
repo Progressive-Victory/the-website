@@ -727,6 +727,7 @@ export function useActiveMatchedUsers(
         count: query.data?.count,
         isPending: query.isPending,
         error: query.error,
+        refetch: query.refetch,
     }
 }
 

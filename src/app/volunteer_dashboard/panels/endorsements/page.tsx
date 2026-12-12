@@ -42,6 +42,7 @@ import {
 } from 'pv-contracts/data'
 import { SortDirection } from 'pv-contracts/requests'
 import { useRef, useState } from 'react'
+import { FaAward } from 'react-icons/fa'
 import { FaRegPenToSquare } from 'react-icons/fa6'
 
 const blankEndorsement: Endorsement = {
@@ -385,6 +386,14 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Endorsements"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected:
+                        selectedEndorsement != null ||
+                        formState?.mode === 'create',
+                    icon: FaAward,
+                    title: 'No endorsement selected',
+                    hint: 'Pick an endorsement from the list to see its details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     footer: {
@@ -415,6 +424,7 @@ export default function Page() {
                         items={endorsements}
                         isLoading={endorsementsQuery.isPending}
                         error={endorsementsQuery.error}
+                        onRetry={() => void endorsementsQuery.refetch()}
                         selectedKey={selectedEndorsement?.id}
                         renderItem={(item) => ({
                             key: item.id,

@@ -204,6 +204,7 @@ export default function Page() {
                         items={permissions}
                         isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
+                        onRetry={() => void searchQuery.refetch()}
                         selectedKey={selectedPermission?.id}
                         renderItem={(permission) => ({
                             key: permission.id,

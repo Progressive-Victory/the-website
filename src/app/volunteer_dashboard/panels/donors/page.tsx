@@ -453,6 +453,12 @@ export default function Page() {
                 sidebarMobileVisible={sidebarMobileVisible}
                 label="Donors"
                 showScrollbar={false}
+                emptyDetail={{
+                    selected: selectedEmail != null,
+                    icon: FaDollarSign,
+                    title: 'No donor selected',
+                    hint: 'Pick a donor from the list to see their details.',
+                }}
                 sidebarList={{
                     search: { search, onSearch },
                     footer: {
@@ -479,6 +485,7 @@ export default function Page() {
                         items={donors}
                         isLoading={isLoadingFreshData(searchQuery)}
                         error={searchQuery.error}
+                        onRetry={() => void searchQuery.refetch()}
                         selectedKey={selectedEmail}
                         renderItem={(donor) => ({
                             key: donor.email,
@@ -504,11 +511,6 @@ export default function Page() {
                         sidebarMobileVisible={sidebarMobileVisible}
                         onBack={() => setSidebarMobileVisible(true)}
                     />
-                    {selectedEmail == null && (
-                        <div className={styles.emptyState}>
-                            No donor selected
-                        </div>
-                    )}
                     {selectedEmail && donorQuery.error && (
                         <div
                             className={cn(styles.emptyState, styles.errorState)}

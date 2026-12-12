@@ -9,7 +9,7 @@ import {
     NavigationRow,
 } from '@/components/common/list'
 import rowStyles from '@/components/common/list/ListRow.module.css'
-import tagStyles from '@/components/common/navigation_stack/navigation_button/TagSection.module.css'
+import { StateView } from '@/components/common/state_view/StateView'
 import { cn } from '@/util'
 import {
     Children,
@@ -252,57 +252,6 @@ function PlaceholderRow({ skeleton }: { skeleton: boolean }) {
     )
 }
 
-/** The empty view, or the error view when `error` is set. */
-function StateView({
-    icon: Icon,
-    error,
-    errorTitle = 'Could not load',
-    onRetry,
-    emptyTitle,
-    emptyHint,
-}: Pick<
-    BodyVariantsProps,
-    'error' | 'errorTitle' | 'onRetry' | 'emptyTitle' | 'emptyHint'
-> & { icon?: IconType }) {
-    const hint = error ?? emptyHint
-
-    return (
-        <div className={styles.state} role={error ? 'alert' : 'status'}>
-            {Icon && (
-                <span
-                    className={cn(
-                        styles.stateIcon,
-                        error
-                            ? tagStyles.tagLabelLightRed
-                            : styles.stateIconNeutral
-                    )}
-                    aria-hidden="true"
-                >
-                    <Icon size={18} />
-                </span>
-            )}
-            <p
-                className={cn(
-                    styles.stateTitle,
-                    error && styles.stateTitleError
-                )}
-            >
-                {error ? errorTitle : emptyTitle}
-            </p>
-            {hint && <p className={styles.stateHint}>{hint}</p>}
-            {error && onRetry && (
-                <button
-                    type="button"
-                    className={styles.retry}
-                    onClick={onRetry}
-                >
-                    Retry
-                </button>
-            )}
-        </div>
-    )
-}
-
 export function BodyVariants({
     rowCount,
     loading = false,
@@ -329,6 +278,7 @@ export function BodyVariants({
                 ))}
                 {error ? (
                     <StateView
+                        className={styles.state}
                         icon={icon}
                         error={error}
                         errorTitle={errorTitle}
@@ -338,6 +288,7 @@ export function BodyVariants({
                     (content ??
                     (showEmpty && (
                         <StateView
+                            className={styles.state}
                             icon={icon}
                             emptyTitle={emptyTitle}
                             emptyHint={emptyHint}

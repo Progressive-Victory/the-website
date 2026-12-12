@@ -219,11 +219,11 @@
     opacity: 0;
 }
 
-.sidebarState {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    color: rgba(15, 23, 42, 0.5);
-    font-weight: 500;
+.sidebarState.sidebarState {
+    height: auto;
+    padding-block: 3rem;
+}
+
+:global([data-sidebar-collapsed='true']) .sidebarState {
+    display: none;
 }
