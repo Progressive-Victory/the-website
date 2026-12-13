@@ -179,11 +179,24 @@ const STATE_FILTER_OPTIONS = [
     ...stateOptions,
 ]
 
-const currentYear = new Date().getFullYear()
-const birthYears = Array.from(
-    { length: currentYear - 1899 },
-    (_, index) => currentYear - index
-)
+const AGE_FILTER_OPTIONS: {
+    value: string
+    label: string
+    filter: { minAge?: number; maxAge?: number; hasBirthdate?: boolean }
+}[] = [
+    {
+        value: 'none',
+        label: 'No Birthdate Listed',
+        filter: { hasBirthdate: false },
+    },
+    { value: 'under18', label: 'Under 18', filter: { maxAge: 17 } },
+    { value: '18-24', label: '18 to 24', filter: { minAge: 18, maxAge: 24 } },
+    { value: '25-34', label: '25 to 34', filter: { minAge: 25, maxAge: 34 } },
+    { value: '35-44', label: '35 to 44', filter: { minAge: 35, maxAge: 44 } },
+    { value: '45-54', label: '45 to 54', filter: { minAge: 45, maxAge: 54 } },
+    { value: '55-64', label: '55 to 64', filter: { minAge: 55, maxAge: 64 } },
+    { value: '65+', label: '65 and Over', filter: { minAge: 65 } },
+]
 
 export default function Page() {
     const queryClient = useQueryClient()
@@ -205,7 +218,7 @@ export default function Page() {
     const [selectedLapsedEligibility, setSelectedLapsedEligibility] =
         useState<boolean>()
     const [selectedState, setSelectedState] = useState<string>()
-    const [selectedBirthYear, setSelectedBirthYear] = useState<number>()
+    const [selectedAgeRange, setSelectedAgeRange] = useState<string>()
     const [selectedPosition, setSelectedPosition] = useState<Position>()
     const [selectedRole, setSelectedRole] = useState<Role>()
     const [selectedLinkedDonors, setSelectedLinkedDonors] = useState<boolean>()
@@ -273,6 +286,21 @@ export default function Page() {
         onSearch({ ...rest, page: 0, ...stateFilter })
     }
 
+    const handleAgeFilterChange = (ageRange?: string) => {
+        setSelectedAgeRange(ageRange)
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(
+                ([key]) => !['minAge', 'maxAge', 'hasBirthdate'].includes(key)
+            )
+        )
+        onSearch({
+            ...rest,
+            page: 0,
+            ...AGE_FILTER_OPTIONS.find((option) => option.value === ageRange)
+                ?.filter,
+        })
+    }
+
     const handleVerificationStatusFilterChange = (
         verificationStatus?: VerificationStatus
     ) => {
@@ -311,7 +339,9 @@ export default function Page() {
                     (option) => option.value === selectedVerificationStatus
                 )?.label,
                 selectedStateLabel,
-                selectedBirthYear,
+                AGE_FILTER_OPTIONS.find(
+                    (option) => option.value === selectedAgeRange
+                )?.label,
                 selectedPosition?.name,
                 selectedRole?.name,
                 LINKED_FILTER_OPTIONS.find(
@@ -328,7 +358,7 @@ export default function Page() {
             <VerifiedBadgeIcon />
         ) : selectedState ? (
             <FaMapMarkerAlt />
-        ) : selectedBirthYear ? (
+        ) : selectedAgeRange ? (
             <FaBirthdayCake />
         ) : selectedPosition ? (
             <FaSitemap />
@@ -466,14 +496,13 @@ export default function Page() {
                         <DropdownMenuOptions
                             label="Age"
                             icon={<FaBirthdayCake />}
-                            options={birthYears}
-                            value={selectedBirthYear}
-                            getKey={(year) => year}
-                            getLabel={(year) => year}
-                            onChange={(year) => {
-                                if (selectedState) handleStateFilterChange()
+                            options={AGE_FILTER_OPTIONS}
+                            value={selectedAgeRange}
+                            getKey={(option) => option.value}
+                            getLabel={(option) => option.label}
+                            onChange={(option) => {
                                 setSelectedPosition(undefined)
-                                setSelectedBirthYear(year)
+                                handleAgeFilterChange(option?.value)
                             }}
                         />
                         <DropdownMenuOptions
@@ -484,7 +513,6 @@ export default function Page() {
                             getKey={(state) => state.value}
                             getLabel={(state) => state.label}
                             onChange={(state) => {
-                                setSelectedBirthYear(undefined)
                                 setSelectedPosition(undefined)
                                 handleStateFilterChange(state?.value)
                             }}
@@ -498,7 +526,6 @@ export default function Page() {
                             getKey={(position) => position.id}
                             getLabel={(position) => position.name}
                             onChange={(position) => {
-                                setSelectedBirthYear(undefined)
                                 if (selectedState) handleStateFilterChange()
                                 setSelectedPosition(position)
                             }}

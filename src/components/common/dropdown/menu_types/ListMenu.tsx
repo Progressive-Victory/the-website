@@ -22,7 +22,8 @@ import {
     type SetStateAction,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { FiCheck, FiChevronRight, FiX } from 'react-icons/fi'
+import { FaXmark } from 'react-icons/fa6'
+import { FiCheck, FiChevronRight } from 'react-icons/fi'
 
 /*
  * How To Use:
@@ -128,7 +129,7 @@ function CheckmarkTrailing({
         >
             {checked && <FiCheck size={14} className={styles.checkIcon} />}
             {clearable && checked && (
-                <FiX size={14} className={styles.clearIcon} />
+                <FaXmark size={14} className={styles.clearIcon} />
             )}
         </span>
     )
@@ -169,7 +170,7 @@ export function DropdownMenuItem({
     selected,
     checked,
     menu,
-    clearable = false,
+    clearable = true,
     keepOpen = false,
     className,
     children,
