@@ -63,6 +63,11 @@ export function useOrgChartQueries() {
         const res = await fetch(new URL(file.fileHref, apiBaseUrl), {
             cache: 'no-store',
             signal: options?.signal,
+            headers: {
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers': 'Content-Type',
+            },
         })
         if (!res.ok)
             throw new FetchError(
