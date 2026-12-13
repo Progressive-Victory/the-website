@@ -1,0 +1,21 @@
+.badge {
+    width: 0.95em;
+    height: 0.95em;
+    margin-left: 0.15rem;
+
+    &.unverified {
+        color: rgba(15, 23, 42, 0.35);
+    }
+
+    &.partial {
+        color: #62a46c;
+    }
+
+    &.verified {
+        color: #5997e0;
+    }
+
+    &.plus {
+        color: #7674b3;
+    }
+}

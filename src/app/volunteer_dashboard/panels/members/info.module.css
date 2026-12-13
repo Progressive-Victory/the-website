@@ -307,3 +307,43 @@
     color: rgba(15, 23, 42, 0.72);
     background: rgba(15, 23, 42, 0.06);
 }
+
+.statusRow.statusRow {
+    display: grid;
+    gap: 0.3rem;
+
+    &:not(:first-child) {
+        border-top: 1px solid rgba(17, 24, 39, 0.08);
+    }
+
+    &[data-current='true'] .statusName {
+        font-weight: 700;
+    }
+}
+
+.statusName {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 500;
+    color: rgba(15, 23, 42, 0.9);
+
+    & > svg {
+        margin-left: 0;
+    }
+
+    & .dateTag {
+        margin-left: auto;
+    }
+}
+
+.statusRules {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    padding-left: 2rem;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: rgba(15, 23, 42, 0.6);
+    list-style: disc;
+}

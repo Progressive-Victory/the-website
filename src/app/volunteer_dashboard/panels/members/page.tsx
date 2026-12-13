@@ -1,5 +1,10 @@
 'use client'
 
+import {
+    type BadgeMode,
+    renderStatusBadge,
+    renderVerifiedBadge,
+} from './components/VerificationBadge'
 import styles from './page.module.css'
 import { DonorView } from './panel_views/DonorView'
 import { HistoryView } from './panel_views/HistoryView'
@@ -144,53 +149,11 @@ const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
 const NO_STATE = 'none'
 const STATUS_FILTER_OPTIONS = [...verificationStatusOptions].reverse()
 
-type BadgeMode = 'off' | 'simple' | 'complex'
-interface BadgeStyle {
-    className?: string
-}
-
 const BADGE_MODE_OPTIONS: { value: BadgeMode; label: string }[] = [
     { value: 'complex', label: 'Complex' },
     { value: 'simple', label: 'Simple' },
     { value: 'off', label: 'Off' },
 ]
-
-const VERIFIED_BADGES: Record<
-    BadgeMode,
-    Partial<Record<VerificationStatus, BadgeStyle>>
-> = {
-    off: {},
-    simple: {
-        [VerificationStatus.VERIFIED]: {
-            className: styles.verifiedBadgeVerified,
-        },
-        [VerificationStatus.VERIFIED_PLUS]: {
-            className: styles.verifiedBadgeVerified,
-        },
-    },
-    complex: {
-        [VerificationStatus.PARTIALLY_VERIFIED]: {
-            className: styles.verifiedBadgePartial,
-        },
-        [VerificationStatus.VERIFIED]: {
-            className: styles.verifiedBadgeVerified,
-        },
-        [VerificationStatus.VERIFIED_PLUS]: {
-            className: styles.verifiedBadgePlus,
-        },
-    },
-}
-
-const renderVerifiedBadge = (status: VerificationStatus, mode: BadgeMode) => {
-    const badge = VERIFIED_BADGES[mode][status]
-    return (
-        badge && (
-            <VerifiedBadgeIcon
-                className={cn(styles.verifiedBadge, badge.className)}
-            />
-        )
-    )
-}
 
 const renderVerificationLegend = (
     status: VerificationStatus,
@@ -205,16 +168,7 @@ const renderVerificationLegend = (
                 option.value === status && listRowStyles.legendItemActive
             )}
         >
-            {renderVerifiedBadge(option.value, mode) ?? (
-                <VerifiedBadgeIcon
-                    variant="outline"
-                    mark="none"
-                    className={cn(
-                        styles.verifiedBadge,
-                        styles.verifiedBadgeUnverified
-                    )}
-                />
-            )}
+            {renderStatusBadge(option.value)}
             {option.label}
         </span>
     ))
@@ -1031,6 +985,14 @@ export default function Page() {
                                 ),
                             }}
                             title={makeTitle(user)}
+                            titleAddon={renderVerifiedBadge(
+                                user.verificationStatus,
+                                badgeMode
+                            )}
+                            titleAddonTooltip={renderVerificationLegend(
+                                user.verificationStatus,
+                                badgeMode
+                            )}
                             subtitle={
                                 user.discordUsers?.[0]?.username
                                     ? `@${user.discordUsers[0].username}`

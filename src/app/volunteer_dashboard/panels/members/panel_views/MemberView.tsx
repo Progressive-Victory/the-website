@@ -263,6 +263,14 @@ export function MemberView({
                     readOnly
                     details={infoDetails(Info.AccountCreatedInfo)}
                 />
+                <ListRow
+                    label="Status"
+                    value={renderVerificationStatusTag(
+                        (selectedHistory ?? user).verificationStatus
+                    )}
+                    readOnly
+                    details={infoDetails(Info.VerificationStatusInfo)}
+                />
                 <ListBreak />
                 <MultiSelectRow
                     label="Aliases"
@@ -341,13 +349,6 @@ export function MemberView({
             </List>
 
             <List title="Account Status" defaultCollapsed>
-                <ListRow
-                    label="Status"
-                    value={renderVerificationStatusTag(
-                        (selectedHistory ?? user).verificationStatus
-                    )}
-                    readOnly
-                />
                 <ToggleRow label="Verified" field="verified" readOnly />
                 <TextRow
                     label="Onboarding Stage"

@@ -121,6 +121,16 @@
     color: #0f172a;
 }
 
+.titleAddon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 0.1rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
 .subtitle {
     margin: 0;
     padding: 0;

@@ -1,6 +1,7 @@
 'use client'
 
 import { UpdaterAvatar } from './components/UpdaterAvatar'
+import { renderStatusBadge } from './components/VerificationBadge'
 import styles from './info.module.css'
 import { normalizeMeridiem } from './panel_views/HistoryView'
 import {
@@ -15,11 +16,12 @@ import type {
 } from '@/app/volunteer_dashboard/panels/membership/membership.types'
 import { List, ListBreak, ListRow, NavigationRow } from '@/components/common'
 import { BackButton } from '@/components/common/buttons'
+import { verificationStatusOptions } from '@/models'
 import { dateService } from '@/services'
 import { cn, DOT_SEPARATOR } from '@/util'
 import { useFetch } from '@/util/hooks'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { zUser, type User } from 'pv-contracts/data'
+import { VerificationStatus, zUser, type User } from 'pv-contracts/data'
 import { useState } from 'react'
 import { FaArrowRight, FaCheck } from 'react-icons/fa'
 
@@ -593,6 +595,76 @@ export const AccountCreatedInfo = defineInfo({
     description:
         'Date the member first created their account on the PV website.',
 })
+
+const VERIFICATION_STATUS_RULES: Record<VerificationStatus, string[]> = {
+    [VerificationStatus.VERIFIED_PLUS]: [
+        'Everything in Verified',
+        'Linked ActBlue donor with name, Discord and address confirmed on their membership',
+    ],
+    [VerificationStatus.VERIFIED]: [
+        'Everything in Partially Verified',
+        'Street address and city',
+    ],
+    [VerificationStatus.PARTIALLY_VERIFIED]: [
+        'First and last name',
+        'Linked Discord account',
+        'Phone number confirmed by text',
+        'Email',
+        'Date of birth',
+        'ZIP code and state, with the ZIP in that state',
+    ],
+    [VerificationStatus.UNVERIFIED]: [
+        'Missing any Partially Verified requirement',
+    ],
+}
+
+export function VerificationStatusInfo({ user }: InfoProps) {
+    return (
+        <div className={styles.stack}>
+            <div className={styles.page}>
+                <div className={styles.section}>
+                    <List
+                        title="Statuses"
+                        collapsible={false}
+                        editing={false}
+                        disclaimer="Updated automatically whenever the member's details change."
+                        className={styles.list}
+                    >
+                        {[...verificationStatusOptions]
+                            .reverse()
+                            .map((option) => (
+                                <div
+                                    key={option.value}
+                                    className={styles.statusRow}
+                                    data-current={
+                                        option.value === user.verificationStatus
+                                    }
+                                >
+                                    <span className={styles.statusName}>
+                                        {renderStatusBadge(option.value)}
+                                        {option.label}
+                                        {option.value ===
+                                            user.verificationStatus && (
+                                            <span className={styles.dateTag}>
+                                                Current
+                                            </span>
+                                        )}
+                                    </span>
+                                    <ul className={styles.statusRules}>
+                                        {VERIFICATION_STATUS_RULES[
+                                            option.value
+                                        ].map((rule) => (
+                                            <li key={rule}>{rule}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                    </List>
+                </div>
+            </div>
+        </div>
+    )
+}
 
 export const AliasesInfo = defineInfo({
     label: 'Aliases',

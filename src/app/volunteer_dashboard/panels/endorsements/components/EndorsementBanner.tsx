@@ -125,12 +125,9 @@ export function EndorsementBanner({
                     : undefined,
                 uploading,
             }}
-            title={
-                <>
-                    {endorsement.name || 'New Endorsement'}
-                    {endorsement.incumbent && '*'}
-                </>
-            }
+            title={endorsement.name || 'New Endorsement'}
+            titleAddon={endorsement.incumbent && '*'}
+            titleAddonTooltip="Incumbent"
             subtitle={
                 [
                     stateNames.get(endorsement.state) ?? endorsement.state,

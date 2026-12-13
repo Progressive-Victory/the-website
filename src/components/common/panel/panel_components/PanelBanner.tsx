@@ -4,6 +4,7 @@ import { BannerAvatar, type BannerAvatarProps } from './BannerAvatar'
 import { BannerPill, type BannerPillProps } from './BannerPill'
 import styles from './PanelBanner.module.css'
 import skeleton from '@/components/common/Skeleton.module.css'
+import { HoverTooltip } from '@/components/common/hover_tooltip/HoverTooltip'
 import {
     SidebarHeaderButton,
     type SidebarHeaderButtonConfig,
@@ -18,6 +19,8 @@ export interface PanelBannerTag extends BannerPillProps {
 
 interface TitleSectionProps {
     title: ReactNode
+    titleAddon?: ReactNode
+    titleAddonTooltip?: ReactNode
     subtitle?: ReactNode
     error?: ReactNode
     menu?: ReactNode
@@ -26,6 +29,8 @@ interface TitleSectionProps {
 
 function TitleSection({
     title,
+    titleAddon,
+    titleAddonTooltip,
     subtitle,
     error,
     menu,
@@ -35,6 +40,18 @@ function TitleSection({
         <div className={styles.titleSection}>
             <div className={styles.titleLine}>
                 <h1 className={cn(styles.title, classNames?.title)}>{title}</h1>
+                {titleAddon &&
+                    (titleAddonTooltip ? (
+                        <HoverTooltip
+                            content={titleAddonTooltip}
+                            variant="card"
+                            className={styles.titleAddon}
+                        >
+                            {titleAddon}
+                        </HoverTooltip>
+                    ) : (
+                        <span className={styles.titleAddon}>{titleAddon}</span>
+                    ))}
                 {menu}
             </div>
             {subtitle && (
@@ -53,6 +70,8 @@ function TitleSection({
 
 export interface PanelBannerProps {
     title: ReactNode
+    titleAddon?: ReactNode
+    titleAddonTooltip?: ReactNode
     subtitle?: ReactNode
     error?: ReactNode
     avatar?: BannerAvatarProps
@@ -74,6 +93,7 @@ export interface PanelBannerProps {
 const withSkeleton = (props: PanelBannerProps): PanelBannerProps => ({
     ...props,
     title: <span className={cn(skeleton.bar, styles.skeletonTitle)} />,
+    titleAddon: undefined,
     subtitle: props.subtitle && (
         <span className={cn(skeleton.bar, styles.skeletonSubtitle)} />
     ),
@@ -90,6 +110,8 @@ const withSkeleton = (props: PanelBannerProps): PanelBannerProps => ({
 export function PanelBanner(props: PanelBannerProps) {
     const {
         title,
+        titleAddon,
+        titleAddonTooltip,
         subtitle,
         error,
         avatar,
@@ -114,6 +136,8 @@ export function PanelBanner(props: PanelBannerProps) {
                     {avatar && <BannerAvatar {...avatar} />}
                     <TitleSection
                         title={title}
+                        titleAddon={titleAddon}
+                        titleAddonTooltip={titleAddonTooltip}
                         subtitle={subtitle}
                         error={error}
                         menu={
