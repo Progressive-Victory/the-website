@@ -10,7 +10,11 @@ import { NavigationButton } from '@/components/common/navigation_stack/navigatio
 import { Sidebar } from '@/components/common/navigation_stack/sidebar/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { PermissionIds } from '@/models'
-import { useEndorsementQueries, usePositionQueries } from '@/queries'
+import {
+    useEndorsementQueries,
+    useMembershipCounts,
+    usePositionQueries,
+} from '@/queries'
 import { hasPermission, usePaginatedSearch, useCurrentUser } from '@/util/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { usePathname, useSearchParams } from 'next/navigation'
@@ -21,8 +25,6 @@ import {
     zRole,
     zUser,
 } from 'pv-contracts/data'
-import { MembershipSearchRequest } from 'pv-contracts/requests'
-import { zMembershipsResponsePacket } from 'pv-contracts/responses'
 import { Suspense, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FaDonate, FaUserShield, FaUserTag, FaUsers } from 'react-icons/fa'
@@ -57,11 +59,6 @@ interface DashboardPanelConfigItem {
     groupChildren?: DashboardGroupChildConfigItem[]
 }
 
-const membershipCountSearch: MembershipSearchRequest = {
-    limit: 1,
-    isMember: true,
-}
-
 export default function Layout({ children }: { children: ReactNode }) {
     return (
         <Suspense fallback={null}>
@@ -93,11 +90,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
         zActBlueDonationPacket,
         { search: { limit: 0 } }
     )
-    const memberships = usePaginatedSearch(
-        '/actblue/memberships',
-        zMembershipsResponsePacket,
-        { search: membershipCountSearch }
-    )
+    const membershipCounts = useMembershipCounts()
     const positionHierarchy = useQuery({
         queryKey: ['positionHierarchy'],
         queryFn: positionQueries.getPositionHierarchy,
@@ -168,7 +161,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
                     label: 'Membership',
                     href: '/volunteer_dashboard/panels/membership',
                     icon: FaMoneyCheckDollar,
-                    count: memberships.query.data?.count,
+                    count: membershipCounts.data?.total,
                     permission: PermissionIds.VIEW_MEMBERSHIPS_PANEL,
                 },
             ],
@@ -365,7 +358,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
                         userCount: users.query.data?.count,
                         donorCount: donors.query.data?.count,
                         contributionCount: contributions.query.data?.count,
-                        membershipCount: memberships.query.data?.count,
+                        membershipCount: membershipCounts.data?.total,
                         roleCount: roles.query.data?.count,
                         permissionCount: permissions.query.data?.count,
                         positionCount,

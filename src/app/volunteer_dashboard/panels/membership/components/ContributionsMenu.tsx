@@ -1,5 +1,6 @@
 'use client'
 
+import { useContributionRecords } from '../hooks'
 import {
     countMonthsWithLineitems,
     filterRecurringContributions,
@@ -14,7 +15,7 @@ import {
     DropdownMenuCustom,
     DropdownMenuHeader,
 } from '@/components/common'
-import { cn } from '@/util'
+import { cn, inReportingZone, REPORTING_TIME_ZONE } from '@/util'
 import { useRouter } from 'next/navigation'
 
 const formatContributionDate = (value: string) =>
@@ -22,6 +23,7 @@ const formatContributionDate = (value: string) =>
         year: 'numeric',
         month: 'short',
         day: 'numeric',
+        timeZone: REPORTING_TIME_ZONE,
     })
 
 const recurringAmountTagClass = (amount?: number) => {
@@ -42,10 +44,13 @@ const recurringAmountTagClass = (amount?: number) => {
 const formatAmount = (amount: number) =>
     amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
+const reportingMonthIndex = (date: Date) => {
+    const local = inReportingZone(date)
+    return local.getFullYear() * 12 + local.getMonth()
+}
+
 const monthsElapsed = (start: Date, end: Date) =>
-    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
-    (end.getUTCMonth() - start.getUTCMonth()) +
-    1
+    reportingMonthIndex(end) - reportingMonthIndex(start) + 1
 
 const formatMonthLabel = (year: number, month: number) =>
     new Date(Date.UTC(year, month, 1)).toLocaleDateString([], {
@@ -56,22 +61,15 @@ const formatMonthLabel = (year: number, month: number) =>
 
 const buildMonthRange = (start: Date, end: Date) => {
     const months: { key: string; label: string }[] = []
-    let year = start.getUTCFullYear()
-    let month = start.getUTCMonth()
+    const last = reportingMonthIndex(end)
 
-    while (
-        year < end.getUTCFullYear() ||
-        (year === end.getUTCFullYear() && month <= end.getUTCMonth())
-    ) {
+    for (let index = reportingMonthIndex(start); index <= last; index++) {
+        const year = Math.floor(index / 12)
+        const month = index % 12
         months.push({
             key: `${year}-${month}`,
             label: formatMonthLabel(year, month),
         })
-        month += 1
-        if (month > 11) {
-            month = 0
-            year += 1
-        }
     }
 
     return months
@@ -191,10 +189,11 @@ export const ContributionsMenu = ({
     onlyRecurring,
 }: MemberMenuProps & { onlyRecurring?: boolean }) => {
     const router = useRouter()
+    const { records: allRecords, message } = useContributionRecords(member)
     const records = (
         onlyRecurring
-            ? filterRecurringContributions(member.contributionRecords)
-            : [...(member.contributionRecords ?? [])]
+            ? filterRecurringContributions(allRecords)
+            : [...(allRecords ?? [])]
     ).sort(
         (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -257,7 +256,7 @@ export const ContributionsMenu = ({
                 )}
                 {records.length === 0 ? (
                     <span className={styles.contributionsEmpty}>
-                        No contributions found
+                        {message ?? 'No contributions found'}
                     </span>
                 ) : (
                     <div className={styles.listBox}>

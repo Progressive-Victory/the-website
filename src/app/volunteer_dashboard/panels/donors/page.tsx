@@ -6,6 +6,7 @@ import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/Mobile
 import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/fundraising.helpers'
 import {
     LAPSED_ELIGIBILITY_OPTIONS,
+    LINKED_FILTER_OPTIONS,
     MEMBERSHIP_TIER_OPTIONS,
 } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import type { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
@@ -197,9 +198,9 @@ const DONOR_FILTER_SUBMENUS: {
 }[] = [
     {
         key: 'matched',
-        label: 'Donor Matched',
+        label: 'User Linked',
         icon: <FaUserCheck />,
-        options: ['Matched', 'Not Matched'],
+        options: LINKED_FILTER_OPTIONS.map((option) => option.label),
     },
     {
         key: 'form',
@@ -250,6 +251,28 @@ export default function Page() {
         null,
         donorFilters.form ? [donorFilters.form] : []
     )
+
+    const {
+        query: searchQuery,
+        search,
+        onSearch,
+    } = usePaginatedSearch('/actblue/donors', zActBlueDonor, {
+        search: { sort: SortDirection.DESC, sortField: 'total_donated' },
+    })
+
+    const handleLinkedUserFilterChange = (label?: string) => {
+        const hasLinkedUser = LINKED_FILTER_OPTIONS.find(
+            (option) => option.label === label
+        )?.value
+        const rest = Object.fromEntries(
+            Object.entries(search).filter(([key]) => key !== 'hasLinkedUser')
+        )
+        onSearch({
+            ...rest,
+            page: 0,
+            ...(hasLinkedUser !== undefined && { hasLinkedUser }),
+        })
+    }
 
     const filterTags: FilterTagConfig[] = [
         MY_LISTS_TAG,
@@ -354,12 +377,14 @@ export default function Page() {
                                 value={donorFilters[submenu.key]}
                                 getKey={(option) => option}
                                 getLabel={(option) => option}
-                                onChange={(option) =>
+                                onChange={(option) => {
                                     setDonorFilters((current) => ({
                                         ...current,
                                         [submenu.key]: option,
                                     }))
-                                }
+                                    if (submenu.key === 'matched')
+                                        handleLinkedUserFilterChange(option)
+                                }}
                             />
                         ))}
                     </DropdownMenuList>
@@ -367,14 +392,6 @@ export default function Page() {
             ),
         },
     ]
-
-    const {
-        query: searchQuery,
-        search,
-        onSearch,
-    } = usePaginatedSearch('/actblue/donors', zActBlueDonor, {
-        search: { sort: SortDirection.DESC, sortField: 'total_donated' },
-    })
 
     const donorQuery = useQuery({
         queryKey: [`/actblue/donors/${selectedEmail}`],

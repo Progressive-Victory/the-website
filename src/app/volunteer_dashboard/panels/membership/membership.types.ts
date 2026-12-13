@@ -98,7 +98,6 @@ export interface Member {
     eligibleForBenefits?: boolean
     beganMembership?: string
     membershipAmount?: number
-    membershipTier?: MembershipTier
     numberOfContributions?: number
     contributionRecords?: ContributionRecord[]
     recurringSummary?: RecurringSummary
@@ -175,6 +174,8 @@ export interface EditController {
     subscribeMember: (donorEmail: string, listener: () => void) => () => void
     subscribeAll: (listener: () => void) => () => void
     getEdits: () => Record<string, MemberEdits>
+    // Edited rows can leave the loaded list after a filter or search change.
+    editedMember: (donorEmail: string) => Member | undefined
 }
 
 export interface MemberValueProps {

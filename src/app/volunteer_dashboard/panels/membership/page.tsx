@@ -37,6 +37,7 @@ import {
     DropdownMenuFooter,
     DropdownMenuFooterButton,
     DropdownMenuItem,
+    DropdownMenuList,
     SearchBar,
     ToggleGroup,
 } from '@/components/common'
@@ -49,15 +50,29 @@ import { cn, DOT_SEPARATOR } from '@/util'
 import { usePaginatedSearch } from '@/util/hooks'
 import { useIsMutating } from '@tanstack/react-query'
 import { UserProfile, zUserProfile } from 'pv-contracts/data'
-import { ChangeEvent, useCallback, useMemo, useState } from 'react'
+import { ChangeEvent, ReactNode, useCallback, useMemo, useState } from 'react'
 import {
     FaChevronDown,
     FaChevronUp,
     FaCog,
+    FaDiscord,
     FaEdit,
+    FaEnvelope,
+    FaList,
     FaSave,
     FaTrashAlt,
+    FaUser,
 } from 'react-icons/fa'
+import { useDebounceValue } from 'usehooks-ts'
+
+const SEARCH_DEBOUNCE_MS = 300
+
+const searchFieldIcons: Record<MembershipSearchField, ReactNode> = {
+    all: <FaList />,
+    name: <FaUser />,
+    discord: <FaDiscord />,
+    email: <FaEnvelope />,
+}
 
 const showHideChoices = [
     { value: true, label: 'Show' },
@@ -68,17 +83,6 @@ const enabledDisabledChoices = [
     { value: true, label: 'Enabled' },
     { value: false, label: 'Disabled' },
 ]
-
-function estimatePlaceholderRows(
-    hasNextPage: boolean,
-    totalEntries: number | undefined,
-    loadedCount: number,
-    visibleCount: number
-) {
-    if (!hasNextPage || totalEntries == null || loadedCount === 0) return 0
-    const remaining = Math.max(0, totalEntries - loadedCount)
-    return Math.max(1, Math.round((remaining * visibleCount) / loadedCount))
-}
 
 function getUserDisplayName(user: UserProfile): string {
     if (user.preferredName) return user.preferredName
@@ -223,6 +227,11 @@ function EditToolbar({
 
     return (
         <>
+            {saveMutation.error && (
+                <span className={styles.saveError} role="alert">
+                    Nothing was saved: {saveMutation.error.message}
+                </span>
+            )}
             <span className={styles.editStatus}>
                 {hasInvalidEdits
                     ? 'Fix invalid fields to save'
@@ -396,20 +405,27 @@ function TableOptionsMenu({
 
 export default function Page() {
     const [memberToMatch, setMemberToMatch] = useState<Member | null>(null)
-    // not wired to the query yet
     const [searchDraft, setSearchDraft] = useState('')
     const [searchField, setSearchField] = useState<MembershipSearchField>('all')
     const [scrollToMatchToken, setScrollToMatchToken] = useState(0)
     const [changeTarget, setChangeTarget] = useState<ChangeTarget | null>(null)
+    const [searchQuery] = useDebounceValue(
+        searchDraft.trim(),
+        SEARCH_DEBOUNCE_MS
+    )
     const { columnOrder, onColumnOrderChange, resetColumnOrder } =
         useColumnOrder()
     const linkMutation = useLinkDonorToUser('Membership Panel')
     const isLinking =
         useIsMutating({ mutationKey: DONOR_LINK_MUTATION_KEY }) > 0
     const {
+        rows,
         members,
         totalEntries,
         eligibleMemberCount,
+        activeMemberCount,
+        sort,
+        setSort,
         options,
         setOption,
         resetOptions,
@@ -419,12 +435,13 @@ export default function Page() {
         editController,
         saveMutation,
         discardEdits,
-        hasNextPage,
-        loadMore,
+        searchKey,
+        onVisibleRangeChange,
         isPending,
+        isPlaceholderData,
         error,
         refetch,
-    } = useMembershipPanel()
+    } = useMembershipPanel({ searchQuery, searchField })
 
     const {
         query: userSearchQuery,
@@ -491,39 +508,20 @@ export default function Page() {
         [searchDraft, searchField]
     )
 
-    const visibleMembers = useMemo(
-        () =>
-            members.filter((member) => {
-                const activity = member.isActive ? 'active' : 'inactive'
-                const tier = member.recurringSummary?.tier ?? 'none'
-                const matched = member.userMatched ? 'matched' : 'unmatched'
-                return (
-                    ['both', activity].includes(options.activity) &&
-                    ['all', tier].includes(options.tier) &&
-                    ['both', matched].includes(options.matched)
-                )
-            }),
-        [members, options.activity, options.tier, options.matched]
-    )
-
-    const matchCount = useMemo(
-        () => visibleMembers.filter(isSearchMatch).length,
-        [visibleMembers, isSearchMatch]
-    )
-
-    const activeMemberCount = useMemo(
-        () => members.filter((member) => member.isActive).length,
-        [members]
-    )
+    const isSearchSettled =
+        searchQuery !== '' &&
+        searchQuery === searchDraft.trim() &&
+        !isPlaceholderData
+    const matchCount = isSearchSettled ? totalEntries : undefined
 
     const searchColumnKeys = useMemo(() => {
         if (searchField !== 'all') return searchField
         const query = searchDraft.trim().toLowerCase()
-        const match = visibleMembers.find(isSearchMatch)
+        const match = members.find(isSearchMatch)
         return membershipSearchColumns.filter(
             (column) => match && matchesSearchQuery(match, query, column)
         )
-    }, [visibleMembers, isSearchMatch, searchDraft, searchField])
+    }, [members, isSearchMatch, searchDraft, searchField])
 
     const isScrollTarget = useMemo(
         () =>
@@ -605,18 +603,10 @@ export default function Page() {
                 headerRight={
                     <div className={styles.panelHeaderRight}>
                         <MembershipCounts
-                            activeCount={
-                                isPending ? undefined : activeMemberCount
-                            }
+                            activeCount={activeMemberCount}
                             eligibleCount={eligibleMemberCount}
-                            showingCount={visibleMembers.length}
-                            totalCount={
-                                options.activity === 'both' &&
-                                options.tier === 'all' &&
-                                options.matched === 'both'
-                                    ? totalEntries
-                                    : undefined
-                            }
+                            showingCount={members.length}
+                            totalCount={totalEntries}
                         />
                         <SearchBar
                             placeholder="Search..."
@@ -629,26 +619,29 @@ export default function Page() {
                             }
                             onClear={() => setSearchDraft('')}
                             onKeyDown={(event) => {
-                                if (event.key !== 'Enter' || matchCount === 0)
-                                    return
+                                if (event.key !== 'Enter' || !matchCount) return
                                 event.preventDefault()
                                 setChangeTarget(null)
                                 setScrollToMatchToken((token) => token + 1)
                             }}
                             filterLabel="Search column"
-                            filterContent={({ close }) =>
-                                membershipSearchFields.map((field) => (
-                                    <DropdownMenuItem
-                                        key={field.value}
-                                        selected={searchField === field.value}
-                                        onClick={() => {
-                                            setSearchField(field.value)
-                                            close()
-                                        }}
-                                    >
-                                        {field.label}
-                                    </DropdownMenuItem>
-                                ))
+                            filterContent={
+                                <DropdownMenuList>
+                                    {membershipSearchFields.map((field) => (
+                                        <DropdownMenuItem
+                                            key={field.value}
+                                            icon={searchFieldIcons[field.value]}
+                                            checked={
+                                                searchField === field.value
+                                            }
+                                            onSelect={() =>
+                                                setSearchField(field.value)
+                                            }
+                                        >
+                                            {field.label}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuList>
                             }
                         />
                     </div>
@@ -722,7 +715,10 @@ export default function Page() {
                         </div>
 
                         <div
-                            className={styles.tableWrapper}
+                            className={cn(
+                                styles.tableWrapper,
+                                isPlaceholderData && styles.tableStale
+                            )}
                             onWheel={() => setChangeTarget(null)}
                             onTouchMove={() => setChangeTarget(null)}
                         >
@@ -748,8 +744,10 @@ export default function Page() {
                             ) : (
                                 <Table
                                     columns={columns}
-                                    data={visibleMembers}
+                                    data={rows}
                                     rowKey={(m) => m.id}
+                                    sort={sort}
+                                    onSortChange={setSort}
                                     loading={isPending}
                                     loadingLabel="Loading membership records"
                                     collapsedCategories={collapsedCategories}
@@ -766,13 +764,8 @@ export default function Page() {
                                         searchColumnKeys
                                     }
                                     scrollToRowToken={scrollToMatchToken}
-                                    placeholderRowCount={estimatePlaceholderRows(
-                                        hasNextPage,
-                                        totalEntries,
-                                        members.length,
-                                        visibleMembers.length
-                                    )}
-                                    onPlaceholderVisible={loadMore}
+                                    scrollResetKey={searchKey}
+                                    onVisibleRangeChange={onVisibleRangeChange}
                                 />
                             )}
                         </div>

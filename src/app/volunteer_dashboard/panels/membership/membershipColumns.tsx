@@ -52,7 +52,7 @@ import {
 } from './membershipCells'
 import styles from './page.module.css'
 import { Column, ColumnEntry } from '@/components/common/table'
-import { cn } from '@/util'
+import { cn, inReportingZone } from '@/util'
 import { ShirtSize } from 'pv-contracts/data'
 
 const monthAbbreviations = [
@@ -85,9 +85,9 @@ const ordinalSuffix = (day: number) => {
 }
 
 const formatOrdinalDate = (isoDate: string) => {
-    const [y, mo, d] = isoDate.slice(0, 10).split('-')
-    const day = Number(d)
-    return `${monthAbbreviations[Number(mo) - 1]}. ${day}${ordinalSuffix(day)}, ${y}`
+    const date = inReportingZone(isoDate)
+    const day = date.getDate()
+    return `${monthAbbreviations[date.getMonth()]}. ${day}${ordinalSuffix(day)}, ${date.getFullYear()}`
 }
 
 const membershipTierClass: Record<MembershipTier, string> = {
@@ -240,7 +240,9 @@ const rowNumberColumn: Column<Member> = {
     header: '#',
     width: '3rem',
     reorderable: false,
+    pinned: true,
     render: (_m, index) => index + 1,
+    placeholder: (index) => index + 1,
 }
 
 const isFullyFulfilled = (m: Member, requireConfirmations: boolean) =>
