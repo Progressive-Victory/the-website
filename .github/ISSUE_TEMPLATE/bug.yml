@@ -64,3 +64,11 @@ body:
                 * [etc.]
       validations:
           required: false
+    - type: input
+      id: estimated-time
+      attributes:
+          label: Estimated Work Time
+          description: Approximately how long will it take to fix this bug?
+          placeholder: 1 week
+      validations:
+          required: false
