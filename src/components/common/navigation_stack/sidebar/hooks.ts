@@ -30,14 +30,6 @@ export function useSelectionIndicator(
     const bodyRef = useRef<HTMLDivElement>(null)
     const indicatorLayoutSyncTimeoutRef = useRef<TimeoutHandle | null>(null)
 
-    if (!enabled) {
-        if (indicatorLayoutSyncing) setIndicatorLayoutSyncing(false)
-        if (indicatorStyle.visible)
-            setIndicatorStyle((previous) =>
-                previous.visible ? { ...previous, visible: false } : previous
-            )
-    }
-
     // TODO: Resolve lint error.
     useEffect(() => {
         if (!enabled) {
