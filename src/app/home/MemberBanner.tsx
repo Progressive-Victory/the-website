@@ -168,7 +168,7 @@ export function safeLogError(err: unknown, prefix = '') {
 
 export function MemberBanner() {
     const [visible, setVisible] = useState<boolean>(false)
-    const { inView, observe } = useInView((value) => {
+    const { observe } = useInView((value) => {
         if (value) setVisible(!!value)
     })
     const containerRef = useRef<HTMLDivElement>(null)
@@ -186,12 +186,6 @@ export function MemberBanner() {
             safeLogError(err, 'observe error:')
         }
     }, [observe])
-
-    try {
-        if (inView && !visible) setVisible(true)
-    } catch (err) {
-        safeLogError(err, 'inView effect error:')
-    }
 
     return (
         <div className={styles.section}>

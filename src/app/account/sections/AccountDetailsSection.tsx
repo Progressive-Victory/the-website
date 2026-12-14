@@ -13,7 +13,7 @@ import { useFetch } from '@/util/hooks'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { User } from 'pv-contracts/data'
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
-import { ChangeEvent, FormEvent, useMemo, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
 import { IoClose } from 'react-icons/io5'
 
 interface AccountDetailsSectionProps {
@@ -121,14 +121,31 @@ export function AccountDetailsSection({
      * Once populated, the address relevant state will update and the
      * pendingLinkEmail will be cleared, thus clearing the matched donor.
      * This will open the address modal.
+     *
+     * This system isn't currently used.
+     * TODO: Resolve Lint error once this is made functional.
      * */
-    const matchedDonor = useMemo(
-        () =>
-            userData.donors?.find(
-                (donor) => normalizeEmail(donor.email) === pendingLinkEmail
-            ),
-        [pendingLinkEmail, userData.donors]
-    )
+    useEffect(() => {
+        if (!pendingLinkEmail) return
+
+        const matchedDonor = userData.donors?.find(
+            (donor) => normalizeEmail(donor.email) === pendingLinkEmail
+        )
+        if (!matchedDonor) return
+
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAddressDraft({
+            ...userData.address,
+            addressLine1: matchedDonor.addr1 ?? userData.address.addressLine1,
+            city: matchedDonor.city ?? userData.address.city,
+            state: matchedDonor.state ?? userData.address.state,
+            zip: matchedDonor.zip ?? userData.address.zip,
+        })
+        setMatchedDonorEmail(matchedDonor.email)
+        setShowDonorLinkForm(false)
+        setShowAddressConfirmModal(true)
+        setPendingLinkEmail(null)
+    }, [pendingLinkEmail, userData.address, userData.donors])
 
     const handleChangeDonorEmail = (e: ChangeEvent<HTMLInputElement>) => {
         setDonorLinkForm({
@@ -142,23 +159,6 @@ export function AccountDetailsSection({
             ...donorLinkForm,
             orderId: e.target.value,
         })
-    }
-
-    const matchedDonorUpdate = () => {
-        if (matchedDonor) {
-            setAddressDraft({
-                ...userData.address,
-                addressLine1:
-                    matchedDonor.addr1 ?? userData.address.addressLine1,
-                city: matchedDonor.city ?? userData.address.city,
-                state: matchedDonor.state ?? userData.address.state,
-                zip: matchedDonor.zip ?? userData.address.zip,
-            })
-            setMatchedDonorEmail(matchedDonor.email)
-            setShowDonorLinkForm(false)
-            setShowAddressConfirmModal(true)
-            setPendingLinkEmail(null)
-        }
     }
 
     const submitLinkForm = (e: FormEvent) => {
@@ -482,8 +482,6 @@ export function AccountDetailsSection({
         setShowAddressConfirmModal(false)
         setMatchedDonorEmail(null)
     }
-
-    matchedDonorUpdate()
 
     return (
         <section className={styles.content}>

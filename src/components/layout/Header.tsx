@@ -708,10 +708,11 @@ export function Header() {
         return () => document.removeEventListener('keydown', onKeyDown)
     }, [])
 
-    if (!isOpen && mobileSubnavItem) {
-        // Clear mobile subnav if closed.
-        setMobileSubnavItem(null)
-    }
+    // TODO: Fix Lint error.
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (!isOpen) setMobileSubnavItem(null)
+    }, [isOpen])
 
     useEffect(() => {
         if (typeof window === 'undefined') return

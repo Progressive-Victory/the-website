@@ -327,9 +327,6 @@ export default function Page() {
         } else if (formState?.mode === 'edit') {
             setFormState(null)
         }
-        if (formState?.mode === 'edit') {
-            setFormState(null)
-        }
     }
 
     const renderBanner = (formConnected: boolean) =>

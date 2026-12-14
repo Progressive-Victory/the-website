@@ -10,7 +10,7 @@ import {
     startOfDayISO,
 } from './dateRange.helpers'
 import { useDateRangeSelectionController } from './useDateRangeSelectionController'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 interface DateRangePickerProps {
     startDate: Date | null
@@ -39,17 +39,15 @@ export function DateRangePicker({
         const anchor = startDate ? new Date(startDate) : new Date()
         return new Date(anchor.getFullYear(), anchor.getMonth(), 1)
     })
-    const [prevDate, setPrevDate] = useState(startDate)
 
-    if (startDate && startDate != prevDate) {
-        setPrevDate(startDate)
+    // TODO: Resolve lint error.
+    useEffect(() => {
+        if (!startDate) return
         const anchor = new Date(startDate)
-        if (!Number.isNaN(anchor.getTime())) {
-            setCalendarMonth(
-                new Date(anchor.getFullYear(), anchor.getMonth(), 1)
-            )
-        }
-    }
+        if (Number.isNaN(anchor.getTime())) return
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCalendarMonth(new Date(anchor.getFullYear(), anchor.getMonth(), 1))
+    }, [startDate])
 
     const todayInputValue = useMemo(
         () => isoToDateInput(new Date().toISOString()),

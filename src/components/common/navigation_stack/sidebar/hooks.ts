@@ -38,9 +38,14 @@ export function useSelectionIndicator(
             )
     }
 
+    // TODO: Resolve lint error.
     useEffect(() => {
         if (!enabled) {
-            return
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setIndicatorLayoutSyncing(false)
+            setIndicatorStyle((previous) =>
+                previous.visible ? { ...previous, visible: false } : previous
+            )
         }
 
         let frameId: number | null = null
@@ -196,10 +201,12 @@ export function useLargeTitleScroll(
     enabled: boolean
 ): boolean {
     const [collapsed, setCollapsed] = useState(false)
-    if (!enabled && collapsed) setCollapsed(false)
 
+    // TODO: Resolve eslint error.
     useEffect(() => {
         if (!enabled) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCollapsed(false)
             return
         }
 

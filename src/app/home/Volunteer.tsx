@@ -29,7 +29,7 @@ const actions = [
 
 export function Volunteer() {
     const [visible, setVisible] = useState(false)
-    const { inView, observe } = useInView((value) => {
+    const { observe } = useInView((value) => {
         if (value) setVisible(!!value)
     })
     const divRef = useRef<HTMLDivElement>(null)
@@ -37,8 +37,6 @@ export function Volunteer() {
     useEffect(() => {
         if (divRef.current) observe(divRef.current)
     }, [observe])
-
-    if (inView && !visible) setVisible(true)
 
     return (
         <div className={styles.container}>

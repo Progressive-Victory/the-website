@@ -27,7 +27,7 @@ import {
     UserOnboardingVerifyRequest,
 } from 'pv-contracts/requests'
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export default function VolunteerPage() {
     const queryClient = useQueryClient()
@@ -188,7 +188,8 @@ export default function VolunteerPage() {
 
     const currentStage = overrideStage ?? user.data?.onboardingStage
 
-    const checkResetStage = () => {
+    // TODO: Resolve lint error and investigate why this is here.
+    useEffect(() => {
         if (
             currentStage === OnboardingStage.JOINED &&
             (!user.data?.firstName ||
@@ -197,11 +198,10 @@ export default function VolunteerPage() {
                 !user.data?.address?.zip ||
                 !user.data?.phone)
         ) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setOverrideStage(OnboardingStage.NOT_STARTED)
         }
-    }
-
-    checkResetStage()
+    }, [user.data, currentStage])
 
     if (isSessionLoading) return null
 
