@@ -83,7 +83,9 @@ export default function Page() {
     // Find the url specified position if it hasn't been used yet.
     const navPosition = !navPositionId
         ? null
-        : positionHierarchy.data?.positions.find((p) => p.id === navPositionId)
+        : (positionHierarchy.data?.positions.find(
+              (p) => p.id === navPositionId
+          ) as Position | null)
 
     const [selectedPosition, setSelectedPosition] = useState<Position | null>(
         navPosition

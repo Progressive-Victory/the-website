@@ -247,8 +247,9 @@ export default function VolunteerPage() {
                         {currentStage === OnboardingStage.AWAITING_VERIFY && (
                             <PhoneVerifyStage
                                 key={
-                                    // Used to reset comp state on change.
-                                    user.data?.lastSmsCodeSendTimeUtc ?? null
+                                    // Change key to reset comp state on change.
+                                    user.data?.lastSmsCodeSendTimeUtc?.getTime() ??
+                                    -1
                                 }
                                 lastSmsCodeSendTimeUtc={
                                     user.data?.lastSmsCodeSendTimeUtc ?? null
