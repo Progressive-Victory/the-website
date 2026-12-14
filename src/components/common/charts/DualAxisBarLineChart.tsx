@@ -230,22 +230,38 @@ export function Chart({
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const tooltipRef = useRef<HTMLDivElement | null>(null)
     const [size, setSize] = useState({ width: 0, height: 0 })
-    const [hoverIdx, setHoverIdx] = useState<number | null>(null)
-    const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(
-        null
-    )
     const [tooltipPos, setTooltipPos] = useState<{
         x: number
         y: number
     } | null>(null)
+    const [hoverIdx, updateHoverIdx] = useState<number | null>(null)
+    // Clear tooltip position if hoverIdx is not populated.
+    const setHoverIdx = (value: number | null) => {
+        updateHoverIdx(value)
+        if (tooltipPos && value == null) {
+            setTooltipPos(null)
+        }
+    }
+    const [hoverPos, updateHoverPos] = useState<{
+        x: number
+        y: number
+    } | null>(null)
+    // Clear tooltip position if hoverPos is not populated.
+    const setHoverPos = (
+        value: {
+            x: number
+            y: number
+        } | null
+    ) => {
+        updateHoverPos(value)
+        if (tooltipPos && !value) {
+            setTooltipPos(null)
+        }
+    }
     const [tooltipSide, setTooltipSide] = useState<'left' | 'right'>('left')
     const [dragStartIdx, setDragStartIdx] = useState<number | null>(null)
     const [dragCurrentIdx, setDragCurrentIdx] = useState<number | null>(null)
     const [dragPointerId, setDragPointerId] = useState<number | null>(null)
-
-    if (tooltipPos && (hoverIdx == null || !hoverPos)) {
-        setTooltipPos(null)
-    }
 
     useEffect(() => {
         const node = wrapRef.current

@@ -35,9 +35,6 @@ export function PhoneVerifyStage({
     }, [lastSmsCodeSendTimeUtc])
     const [securityCode, setSecurityCode] = useState('')
     const [codeTimer, setCodeTimer] = useState(getCodeTime())
-    const [prevSendTime, setPrevSendTime] = useState<Date | null>(
-        lastSmsCodeSendTimeUtc
-    )
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -49,11 +46,6 @@ export function PhoneVerifyStage({
 
     const handleVerify = () => {
         if (securityCode.length === 6) onVerify(+securityCode)
-    }
-
-    if (lastSmsCodeSendTimeUtc && prevSendTime !== lastSmsCodeSendTimeUtc) {
-        setCodeTimer(getCodeTime())
-        setPrevSendTime(lastSmsCodeSendTimeUtc)
     }
 
     useEffect(() => {

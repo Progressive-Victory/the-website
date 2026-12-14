@@ -71,13 +71,6 @@ const blankPosition: Position = {
 export default function Page() {
     const queryClient = useQueryClient()
     const positionQueries = usePositionQueries()
-
-    const [selectedPosition, setSelectedPosition] = useState<Position | null>(
-        null
-    )
-    const [formState, setFormState] = useState<FormState<Position> | null>(null)
-    const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-
     const positionHierarchy = useQuery({
         queryKey: ['positionHierarchy'],
         queryFn: positionQueries.getPositionHierarchy,
@@ -86,24 +79,18 @@ export default function Page() {
 
     // Support direct navigation to a position with /positions?positionId=##
     const navPositionId = Number(useSearchParams().get('positionId')) || null
-    const [appliedNavPositionId, setAppliedNavPositionId] = useState<
-        number | null
-    >(null)
 
     // Find the url specified position if it hasn't been used yet.
-    const navPosition =
-        !navPositionId || appliedNavPositionId === navPositionId
-            ? null
-            : positionHierarchy.data?.positions.find(
-                  (p) => p.id === navPositionId
-              )
+    const navPosition = !navPositionId
+        ? null
+        : positionHierarchy.data?.positions.find((p) => p.id === navPositionId)
 
-    // Logic to apply position by id from the url query. (only applies once)
-    if (navPosition && !selectedPosition && !appliedNavPositionId) {
-        setAppliedNavPositionId(navPositionId)
-        setSelectedPosition(navPosition)
-        setSidebarMobileVisible(false)
-    }
+    const [selectedPosition, setSelectedPosition] = useState<Position | null>(
+        navPosition
+    )
+    const [formState, setFormState] = useState<FormState<Position> | null>(null)
+    const [sidebarMobileVisible, setSidebarMobileVisible] =
+        useState(!navPosition)
 
     const {
         query: userSearchQuery,

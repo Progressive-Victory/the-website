@@ -23,7 +23,7 @@ import {
 } from 'pv-contracts/data'
 import { MembershipSearchRequest } from 'pv-contracts/requests'
 import { zMembershipsResponsePacket } from 'pv-contracts/responses'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { FaDonate, FaUserShield, FaUserTag, FaUsers } from 'react-icons/fa'
 import {
@@ -74,11 +74,12 @@ function LayoutContent({ children }: { children: ReactNode }) {
     const pathname = usePathname()
     const searchParams = useSearchParams()
     const welcomeParam = searchParams.get('from') === 'welcome'
-    const [previousPathName, setPreviousPathName] = useState(pathname)
+    const previousPathName = useMemo(() => pathname, [pathname])
     const positionQueries = usePositionQueries()
     const endorsementQueries = useEndorsementQueries()
-    const [showWelcome, setShowWelcome] = useState(
-        pathname === '/volunteer_dashboard' && welcomeParam
+    const showWelcome = useMemo(
+        () => pathname === '/volunteer_dashboard' && welcomeParam,
+        [pathname, welcomeParam]
     )
     const users = usePaginatedSearch('/users', zUser, { search: { limit: 0 } })
     const roles = usePaginatedSearch('/roles', zRole, { search: { limit: 0 } })
@@ -213,18 +214,8 @@ function LayoutContent({ children }: { children: ReactNode }) {
         },
     ]
 
-    if (pathname !== previousPathName) {
-        setPreviousPathName(pathname)
-    }
-
-    if (pathname !== '/volunteer_dashboard' && showWelcome) {
-        setShowWelcome(false)
-    }
-
     useEffect(() => {
-        if (pathname !== '/volunteer_dashboard' || !welcomeParam) {
-            return
-        }
+        if (!welcomeParam) return
 
         const cleanSearchParams = new URLSearchParams(searchParams.toString())
         cleanSearchParams.delete('from')

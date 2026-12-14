@@ -2,7 +2,7 @@
 
 import styles from './SearchModal.module.css'
 import { motion } from 'motion/react'
-import React, { ChangeEvent, useState } from 'react'
+import React, { ChangeEvent, useState, useEffect } from 'react'
 
 export interface SearchModalProps {
     open: boolean
@@ -62,12 +62,16 @@ export function SearchModal({
     const [mounted, setMounted] = useState(false)
     const [animateOpen, setAnimateOpen] = useState(false)
 
-    if (open && !mounted) {
-        setMounted(true)
-        requestAnimationFrame(() => setAnimateOpen(true))
-    } else if (mounted && animateOpen) {
-        setAnimateOpen(false)
-    }
+    // Todo: Move state changing logic out of the effect while maintaining render purity.
+    useEffect(() => {
+        if (open) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setMounted(true)
+            requestAnimationFrame(() => setAnimateOpen(true))
+        } else if (mounted) {
+            setAnimateOpen(false)
+        }
+    }, [open, mounted])
 
     if (!mounted) return null
 

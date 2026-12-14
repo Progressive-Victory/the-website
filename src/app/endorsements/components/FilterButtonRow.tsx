@@ -167,17 +167,6 @@ export function FilterButtonRow({
         }
     }
 
-    const updateMobileState = () => {
-        if (
-            !isMobile &&
-            (mobileSearchWidth || singleColumnLayout || showSearchLabel)
-        ) {
-            setMobileSearchWidth(null)
-            setSingleColumnLayout(false)
-            setShowSearchLabel(false)
-        }
-    }
-
     useEffect(() => {
         if (!isSearchOpen || isMobile) return
 
@@ -198,6 +187,12 @@ export function FilterButtonRow({
                         })
                     })
                 }
+                if (!mobile) {
+                    setMobileSearchWidth(null)
+                    setSingleColumnLayout(false)
+                    setShowSearchLabel(false)
+                }
+
                 return mobile
             })
             if (mobile) {
@@ -215,8 +210,6 @@ export function FilterButtonRow({
             window.removeEventListener('resize', syncMobileState)
         }
     }, [])
-
-    updateMobileState()
 
     useLayoutEffect(() => {
         if (!isMobile) {

@@ -167,9 +167,11 @@ export function safeLogError(err: unknown, prefix = '') {
 }
 
 export function MemberBanner() {
-    const { inView, observe } = useInView()
-    const containerRef = useRef<HTMLDivElement>(null)
     const [visible, setVisible] = useState<boolean>(false)
+    const { inView, observe } = useInView((value) => {
+        if (value) setVisible(!!value)
+    })
+    const containerRef = useRef<HTMLDivElement>(null)
     const loggedInUser = useCurrentUser()
     const discordId = loggedInUser?.data?.discordUsers?.[0]?.id ?? null
 

@@ -253,18 +253,22 @@ export function useChartView({
         ]
     )
 
+    // TODO: Resolve eslint errors by untangling props and state.
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setChartViewOverrideRange(null)
     }, [startDate, endDate, committedPreset])
 
     useEffect(() => {
         if (!zoomEnabled) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setChartViewOverrideRange(null)
         }
     }, [zoomEnabled])
 
     useEffect(() => {
         if (!validGranularityModes.includes(granularityMode)) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setGranularityMode('auto')
         }
     }, [validGranularityModes, granularityMode])
