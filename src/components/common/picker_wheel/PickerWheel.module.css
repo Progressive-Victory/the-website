@@ -156,8 +156,4 @@
         animation-timing-function: linear;
         animation-fill-mode: both;
     }
-
-    .item[aria-selected='true'] .label {
-        font-weight: inherit;
-    }
 }
