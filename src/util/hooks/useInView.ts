@@ -6,7 +6,7 @@ interface UseInViewReturn {
 }
 
 export function useInView(
-    callback: (any) => void = () => null
+    callback: (boolean) => void = () => null
 ): UseInViewReturn {
     const [inView, setInView] = useState<boolean>(false)
     const observerRef = useRef<IntersectionObserver | null>(null)

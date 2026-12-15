@@ -2,7 +2,7 @@
 
 import styles from './SearchModal.module.css'
 import { motion } from 'motion/react'
-import React, { ChangeEvent, useState, useEffect } from 'react'
+import React, { ChangeEvent, useEffect, useState } from 'react'
 
 export interface SearchModalProps {
     open: boolean

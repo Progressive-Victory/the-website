@@ -29,8 +29,8 @@ const actions = [
 
 export function Volunteer() {
     const [visible, setVisible] = useState(false)
-    const { observe } = useInView((value) => {
-        if (value) setVisible(!!value)
+    const { observe } = useInView((value: boolean) => {
+        if (value) setVisible(value)
     })
     const divRef = useRef<HTMLDivElement>(null)
 

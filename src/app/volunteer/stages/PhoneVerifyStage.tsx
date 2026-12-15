@@ -2,7 +2,7 @@ import { Field } from './components'
 import styles from './stages.module.css'
 import { cn } from '@/util'
 import { useInit } from '@/util/hooks'
-import { ChangeEvent, useEffect, useCallback, useState } from 'react'
+import { ChangeEvent, useCallback, useEffect, useState } from 'react'
 import { PulseLoader } from 'react-spinners'
 
 export interface PhoneVerifyProps {
