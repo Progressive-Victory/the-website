@@ -159,6 +159,5 @@
 
     .item[aria-selected='true'] .label {
         font-weight: inherit;
-        color: rgba(15, 23, 42, 0.85);
     }
 }
