@@ -36,37 +36,32 @@
 }
 
 .mobileDonateTop {
-    display: flex;
+    display: none !important;
     align-items: center;
     text-align: center;
 
     font-weight: 700;
     font-size: 1.125rem;
     line-height: 1.25rem;
+
+    @media (min-width: 360px) {
+        display: flex !important;
+        margin-inline: 0.5rem;
+    }
+
+    @media (min-width: 480px) {
+        font-size: 1.25rem;
+        line-height: 1.5rem;
+    }
+
+    @media (min-width: 640px) {
+        display: none !important;
+    }
 }
 
 .mobileDonateTop:hover {
     background: #fff;
     color: #ce3728;
-}
-
-@media (min-width: 360px) {
-    .mobileDonateTop {
-        margin-inline: 0.5rem;
-    }
-}
-
-@media (min-width: 480px) {
-    .mobileDonateTop {
-        font-size: 1.25rem;
-        line-height: 1.5rem;
-    }
-}
-
-@media (min-width: 640px) {
-    .mobileDonateTop {
-        display: none;
-    }
 }
 
 .mobileLogoWrapLarge {
@@ -171,23 +166,25 @@
 
 .mobileDonateSmOnly {
     margin-right: -14px;
-    display: none;
+    display: flex !important;
     height: 50px;
 
     font-size: 1.25rem;
     line-height: 1.5rem;
     font-weight: 700;
+
+    @media (min-width: 360px) {
+        display: none !important;
+    }
+
+    @media (min-width: 640px) {
+        display: flex !important;
+    }
 }
 
 .mobileDonateSmOnly:hover {
     background: #fff;
     color: #ce3728;
-}
-
-@media (min-width: 640px) {
-    .mobileDonateSmOnly {
-        display: flex;
-    }
 }
 
 .mobileSocialIconFixed :global(svg),
@@ -196,9 +193,6 @@
 .mobileSocialIconFixed {
     height: 44px !important;
     width: 44px !important;
-}
-
-.mobileSocialIconAuto {
 }
 
 .mobileDisclaimer {
@@ -409,12 +403,12 @@
 }
 
 .desktopTopDonateButton {
-    display: flex;
+    display: flex !important;
     margin-inline: 1.5rem;
 }
 
 .desktopMiddleDonateButton {
-    display: none;
+    display: none !important;
 }
 
 @media (min-width: 1024px) {
@@ -428,11 +422,11 @@
 
 @media (min-width: 1280px) {
     .desktopMiddleDonateButton {
-        display: flex;
+        display: flex !important;
         margin-inline: 1.5rem;
         padding-block: 0.7rem;
     }
     .desktopTopDonateButton {
-        display: none;
+        display: none !important;
     }
 }

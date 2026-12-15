@@ -45,6 +45,7 @@ function MobileFooter() {
         <div className={styles.mobileFooterContainer}>
             <div className={styles.mobileInner}>
                 <div className={styles.mobileLogoRow}>
+                    {/* Donate button for view widths between 360 and 640 */}
                     <DonateButton
                         label="Donate"
                         className={styles.mobileDonateTop}
@@ -84,6 +85,7 @@ function MobileFooter() {
                 </div>
 
                 <div className={styles.mobileSocialsRowCompact}>
+                    {/* Donate button for view widths between 0 and 360 */}
                     <DonateButton
                         label="Donate"
                         className={styles.mobileDonateSmOnly}
@@ -100,6 +102,7 @@ function MobileFooter() {
                 </div>
 
                 <div className={styles.mobileSocialsRowFull}>
+                    {/* Donate button for view widths between 640 and 1024 */}
                     <DonateButton
                         label="Donate"
                         className={styles.mobileDonateSmOnly}
@@ -189,6 +192,7 @@ function DesktopFooter() {
                             />
                         ))}
 
+                        {/* Donate button between 1024 and 1280 screen width */}
                         <DonateButton
                             label="Donate"
                             className={styles.desktopTopDonateButton}
@@ -231,6 +235,7 @@ function DesktopFooter() {
                             ))}
                         </motion.div>
 
+                        {/* Donate button for view widths >= 1280 */}
                         <DonateButton
                             label="Donate"
                             className={styles.desktopMiddleDonateButton}

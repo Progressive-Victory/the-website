@@ -444,6 +444,7 @@ function NavDrawer({
                                             animate="visible"
                                             exit="exit"
                                         >
+                                            {/* Mobile only Hamburger menu drop down donate button */}
                                             <DonateButton
                                                 label="Donate"
                                                 buttonVariant="long"
@@ -859,6 +860,7 @@ export function Header() {
                 </nav>
 
                 <div className={styles.headerRightActions}>
+                    {/* zoomed out Header Donate button  */}
                     <DonateButton label="Donate" />
 
                     {isSessionLoading ? (
@@ -891,6 +893,7 @@ export function Header() {
                         gap: '0.5rem',
                     }}
                 >
+                    {/* zoomed in Header Donate button  */}
                     <DonateButton
                         label="Donate"
                         className={cn(

@@ -30,15 +30,21 @@
     column-gap: 3rem;
 }
 
+/*.headerRightActions is the donate button and account avatar icon*/
 .headerRightActions {
-    display: none;
+    display: none !important;
     width: 300px;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     column-gap: 1rem;
+
+    @media (min-width: 1280px) {
+        display: flex !important;
+    }
 }
 
+/* Hamburger Menu Dropdown for mobile*/
 .headerMenuButton {
     display: flex;
     margin-left: 0.75rem;
@@ -74,10 +80,6 @@
 
 @media (min-width: 1280px) {
     .headerCenterNav {
-        display: flex;
-    }
-
-    .headerRightActions {
         display: flex;
     }
 
@@ -338,8 +340,10 @@
 }
 
 .mobileDonateButton {
+    display: flex !important;
+
     @media (min-width: 1280px) {
-        display: none;
+        display: none !important;
     }
     animation: fadeInUp 0.1s ease forwards;
 }
