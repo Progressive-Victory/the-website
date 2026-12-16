@@ -167,9 +167,11 @@ export function safeLogError(err: unknown, prefix = '') {
 }
 
 export function MemberBanner() {
-    const { inView, observe } = useInView()
-    const containerRef = useRef<HTMLDivElement>(null)
     const [visible, setVisible] = useState<boolean>(false)
+    const { observe } = useInView((value: boolean) => {
+        if (value) setVisible(value)
+    })
+    const containerRef = useRef<HTMLDivElement>(null)
     const loggedInUser = useCurrentUser()
     const discordId = loggedInUser?.data?.discordUsers?.[0]?.id ?? null
 
@@ -184,14 +186,6 @@ export function MemberBanner() {
             safeLogError(err, 'observe error:')
         }
     }, [observe])
-
-    useEffect(() => {
-        try {
-            if (inView) setVisible(true)
-        } catch (err) {
-            safeLogError(err, 'inView effect error:')
-        }
-    }, [inView])
 
     return (
         <div className={styles.section}>

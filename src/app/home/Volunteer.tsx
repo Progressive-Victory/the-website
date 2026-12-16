@@ -1,6 +1,7 @@
 'use client'
 
 import styles from './volunteer.module.css'
+import { useInView } from '@/util/hooks'
 import { motion } from 'motion/react'
 import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
@@ -27,17 +28,15 @@ const actions = [
 ]
 
 export function Volunteer() {
-    const { inView, observe } = useInView()
-    const divRef = useRef<HTMLDivElement>(null)
     const [visible, setVisible] = useState(false)
+    const { observe } = useInView((value: boolean) => {
+        if (value) setVisible(value)
+    })
+    const divRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
         if (divRef.current) observe(divRef.current)
     }, [observe])
-
-    useEffect(() => {
-        if (inView) setVisible(true)
-    }, [inView])
 
     return (
         <div className={styles.container}>
@@ -93,23 +92,4 @@ function Card({
             </div>
         </motion.div>
     )
-}
-
-const useInView = () => {
-    const [inView, setInView] = useState(false)
-    const observerRef = useRef<IntersectionObserver | null>(null)
-
-    useEffect(() => {
-        observerRef.current = new IntersectionObserver(([entry]) => {
-            setInView(entry.isIntersecting)
-        })
-
-        return () => observerRef.current?.disconnect()
-    }, [])
-
-    const observe = (element: HTMLElement | null) => {
-        if (element) observerRef.current?.observe(element)
-    }
-
-    return { inView, observe }
 }

@@ -360,6 +360,7 @@ export function SidebarListFooter({
 }: SidebarListFooterProps) {
     const [value, setValue] = useState('')
 
+    const currentPage = page + 1
     const totalCount = count ?? 0
     const pageCount = Math.ceil(totalCount / pageSize)
     const canNavigate = pageCount > 1
@@ -375,14 +376,10 @@ export function SidebarListFooter({
         const nextPage = +value - 1
         if (0 <= nextPage && nextPage <= maxPage) {
             onPageChange(nextPage)
-        } else {
-            setValue((page + 1).toString())
         }
-    }
 
-    useEffect(() => {
-        setValue((page + 1).toString())
-    }, [page])
+        setValue('')
+    }
 
     useEffect(() => {
         if (page < 0) onPageChange(0)
@@ -425,7 +422,7 @@ export function SidebarListFooter({
                         <input
                             id="page"
                             type="text"
-                            value={value}
+                            value={value || currentPage}
                             disabled={isPending}
                             onBlur={handleSubmit}
                             onChange={(event) =>

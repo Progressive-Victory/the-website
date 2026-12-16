@@ -77,8 +77,10 @@ export function CandidateDetails({
     const [mounted, setMounted] = useState(false)
     const [lastCandidate, setLastCandidate] = useState<Endorsement | null>(null)
 
+    // TODO: Resolve lint error
     useEffect(() => {
         if (candidateProp) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setLastCandidate(candidateProp)
             setMounted(true)
             requestAnimationFrame(() => setVisible(true))

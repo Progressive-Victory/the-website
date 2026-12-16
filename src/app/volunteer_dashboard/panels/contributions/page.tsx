@@ -40,7 +40,7 @@ import {
     type ActBlueContributionsSearchRequest,
     SortDirection,
 } from 'pv-contracts/requests'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FaUserCheck, FaUserTag } from 'react-icons/fa'
 import {
     FaAddressCard,
@@ -233,19 +233,16 @@ export default function Page() {
         placeholderData: keepPreviousData,
     })
 
-    useEffect(() => {
-        if (navVal == null) {
-            return
+    const formatDate = (value: Date) => {
+        if (!dateService.isValid(value)) {
+            return 'Invalid date'
         }
 
-        const nextSelectedLineitemId = Number(navVal)
-
-        setSelectedLineitemId(
-            Number.isFinite(nextSelectedLineitemId)
-                ? nextSelectedLineitemId
-                : null
-        )
-    }, [navVal])
+        return Intl.DateTimeFormat('en-US', {
+            dateStyle: 'long',
+            timeStyle: 'medium',
+        }).format(value)
+    }
 
     const makeTitle = (donation: ActBlueDonationPacket) => {
         return `${donation.firstName} ${donation.lastName}`

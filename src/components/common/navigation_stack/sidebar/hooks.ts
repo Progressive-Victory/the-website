@@ -30,13 +30,14 @@ export function useSelectionIndicator(
     const bodyRef = useRef<HTMLDivElement>(null)
     const indicatorLayoutSyncTimeoutRef = useRef<TimeoutHandle | null>(null)
 
+    // TODO: Resolve lint error.
     useEffect(() => {
         if (!enabled) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIndicatorLayoutSyncing(false)
             setIndicatorStyle((previous) =>
                 previous.visible ? { ...previous, visible: false } : previous
             )
-            return
         }
 
         let frameId: number | null = null
@@ -193,8 +194,10 @@ export function useLargeTitleScroll(
 ): boolean {
     const [collapsed, setCollapsed] = useState(false)
 
+    // TODO: Resolve eslint error.
     useEffect(() => {
         if (!enabled) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setCollapsed(false)
             return
         }
@@ -246,10 +249,10 @@ export function usePinnedSectionStuck(
     enabled: boolean
 ): boolean {
     const [stuck, setStuck] = useState(false)
+    if (!enabled && setStuck) setStuck(false)
 
     useEffect(() => {
         if (!enabled) {
-            setStuck(false)
             return
         }
 

@@ -62,8 +62,10 @@ export function SearchModal({
     const [mounted, setMounted] = useState(false)
     const [animateOpen, setAnimateOpen] = useState(false)
 
+    // Todo: Move state changing logic out of the effect while maintaining render purity.
     useEffect(() => {
         if (open) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setMounted(true)
             requestAnimationFrame(() => setAnimateOpen(true))
         } else if (mounted) {

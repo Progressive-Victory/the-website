@@ -448,8 +448,10 @@ export function ChartCanvas({
             }
         >
     }>({ layoutKey, nodes: {} })
+    // TODO: Resolve Eslint error by separating state changes and effect.
     useLayoutEffect(() => {
         if (!editControls?.isEditing) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setNodeState({ layoutKey, nodes: {} })
             clearAlignment()
         }

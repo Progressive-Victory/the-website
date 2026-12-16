@@ -368,8 +368,10 @@ export function Form<T>({
         []
     )
 
+    // TODO: Resolve eslint error. InvalidMap could probably be memoized.
     useEffect(() => {
         if (!restoringSession || !editForm) return
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setInvalidMap(
             new Set(
                 Object.entries(configureMap)

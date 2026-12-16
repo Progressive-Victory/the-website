@@ -54,7 +54,7 @@ import {
     PaginatedResponse,
     PositionHierarchyResponse,
 } from 'pv-contracts/responses'
-import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, useCallback, useRef, useState } from 'react'
 import { FaInfinity } from 'react-icons/fa'
 import { FaRegPenToSquare } from 'react-icons/fa6'
 
@@ -71,33 +71,28 @@ const blankPosition: Position = {
 export default function Page() {
     const queryClient = useQueryClient()
     const positionQueries = usePositionQueries()
-
-    const [selectedPosition, setSelectedPosition] = useState<Position | null>(
-        null
-    )
-    const [formState, setFormState] = useState<FormState<Position> | null>(null)
-    const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
-
     const positionHierarchy = useQuery({
         queryKey: ['positionHierarchy'],
         queryFn: positionQueries.getPositionHierarchy,
         enabled: positionQueries.ready,
     })
 
+    // Support direct navigation to a position with /positions?positionId=##
     const navPositionId = Number(useSearchParams().get('positionId')) || null
-    const appliedNavPositionId = useRef<number | null>(null)
 
-    useEffect(() => {
-        if (!navPositionId || appliedNavPositionId.current === navPositionId)
-            return
-        const position = positionHierarchy.data?.positions.find(
-            (p) => p.id === navPositionId
-        )
-        if (!position) return
-        appliedNavPositionId.current = navPositionId
-        setSelectedPosition(position)
-        setSidebarMobileVisible(false)
-    }, [navPositionId, positionHierarchy.data])
+    // Find the url specified position if it hasn't been used yet.
+    const navPosition = !navPositionId
+        ? null
+        : (positionHierarchy.data?.positions.find(
+              (p) => p.id === navPositionId
+          ) as Position | null)
+
+    const [selectedPosition, setSelectedPosition] = useState<Position | null>(
+        navPosition
+    )
+    const [formState, setFormState] = useState<FormState<Position> | null>(null)
+    const [sidebarMobileVisible, setSidebarMobileVisible] =
+        useState(!navPosition)
 
     const {
         query: userSearchQuery,

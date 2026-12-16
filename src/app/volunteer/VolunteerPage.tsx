@@ -188,6 +188,7 @@ export default function VolunteerPage() {
 
     const currentStage = overrideStage ?? user.data?.onboardingStage
 
+    // TODO: Resolve lint error and investigate why this is here.
     useEffect(() => {
         if (
             currentStage === OnboardingStage.JOINED &&
@@ -197,6 +198,7 @@ export default function VolunteerPage() {
                 !user.data?.address?.zip ||
                 !user.data?.phone)
         ) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setOverrideStage(OnboardingStage.NOT_STARTED)
         }
     }, [user.data, currentStage])
@@ -244,6 +246,11 @@ export default function VolunteerPage() {
 
                         {currentStage === OnboardingStage.AWAITING_VERIFY && (
                             <PhoneVerifyStage
+                                key={
+                                    // Change key to reset comp state on change.
+                                    user.data?.lastSmsCodeSendTimeUtc?.getTime() ??
+                                    -1
+                                }
                                 lastSmsCodeSendTimeUtc={
                                     user.data?.lastSmsCodeSendTimeUtc ?? null
                                 }

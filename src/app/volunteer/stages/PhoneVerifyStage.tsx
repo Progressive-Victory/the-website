@@ -27,16 +27,14 @@ export function PhoneVerifyStage({
     onCancelVerify,
 }: PhoneVerifyProps) {
     useInit(() => onRequest())
-
     const getCodeTime = useCallback(() => {
         if (!lastSmsCodeSendTimeUtc) return 0
         const elapsed = Date.now() - lastSmsCodeSendTimeUtc.getTime()
         const remaining = 1000 * 60 - elapsed
         return Math.ceil(remaining / 1000)
     }, [lastSmsCodeSendTimeUtc])
-
     const [securityCode, setSecurityCode] = useState('')
-    const [codeTimer, setCodeTimer] = useState(0)
+    const [codeTimer, setCodeTimer] = useState(getCodeTime())
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
@@ -51,7 +49,6 @@ export function PhoneVerifyStage({
     }
 
     useEffect(() => {
-        setCodeTimer(getCodeTime())
         const interval = setInterval(() => {
             setCodeTimer(getCodeTime())
         }, 200)

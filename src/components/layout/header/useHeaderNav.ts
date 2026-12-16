@@ -132,7 +132,9 @@ export function useHeaderNav(): HeaderNavState {
         return () => document.removeEventListener('keydown', onKeyDown)
     }, [])
 
+    // TODO: Fix Lint error.
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (!isOpen) setMobileSubnavItem(null)
     }, [isOpen])
 
