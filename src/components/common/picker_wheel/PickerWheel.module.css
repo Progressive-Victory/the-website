@@ -66,8 +66,6 @@
     backface-visibility: hidden;
     cursor: pointer;
     user-select: none;
-    animation: tilt linear both;
-    animation-timeline: view();
 }
 
 .label,
@@ -83,19 +81,17 @@
 
 .label {
     color: rgba(15, 23, 42, 0.85);
-    animation: regularSplit linear both;
-    animation-timeline: view();
-    animation-range: cover calc(50% - var(--picker-item-height)) cover
-        calc(50% + var(--picker-item-height));
 }
 
 .boldLabel {
     font-weight: 600;
     color: #000;
-    animation: boldSplit linear both;
-    animation-timeline: view();
-    animation-range: cover calc(50% - var(--picker-item-height)) cover
-        calc(50% + var(--picker-item-height));
+    display: none;
+}
+
+.item[aria-selected='true'] .label {
+    font-weight: 600;
+    color: #000;
 }
 
 @keyframes tilt {
@@ -135,13 +131,29 @@
     }
 }
 
-@supports not (animation-timeline: view()) {
-    .boldLabel {
-        display: none;
+@supports (animation-timeline: view()) {
+    .item {
+        animation: tilt linear both;
+        animation-timeline: view();
     }
 
-    .item[aria-selected='true'] .label {
-        font-weight: 600;
-        color: #000;
+    .label,
+    .boldLabel {
+        animation-timeline: view();
+        animation-range: cover calc(50% - var(--picker-item-height)) cover
+            calc(50% + var(--picker-item-height));
+    }
+
+    .label {
+        animation-name: regularSplit;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+    }
+
+    .boldLabel {
+        display: block;
+        animation-name: boldSplit;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
     }
 }
