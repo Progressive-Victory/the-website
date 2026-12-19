@@ -115,8 +115,7 @@ function MobileFooter() {
                         />
                     ))}
                 </div>
-                {/* Changes to this language require explicit approval from the
-                Community Team. Do not change without permission. */}
+                {/* Changes to this language require explicit approval. Do not change without permission. */}
                 <div className={styles.mobileDisclaimer}>
                     PAID FOR BY PROGRESSIVE VICTORY{' '}
                     <BaseButton
