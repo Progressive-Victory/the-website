@@ -6,6 +6,8 @@ import { MobileSidebarBackButton } from '@/app/volunteer_dashboard/layout/Mobile
 import { useChartFormOptions } from '@/app/volunteer_dashboard/panels/fundraising/fundraising.helpers'
 import {
     LAPSED_ELIGIBILITY_OPTIONS,
+    MEMBERSHIP_BENEFIT_OPTIONS,
+    MEMBERSHIP_STATUS_OPTIONS,
     LINKED_FILTER_OPTIONS,
     MEMBERSHIP_TIER_OPTIONS,
 } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
@@ -160,15 +162,6 @@ function contributionFormTag(
 }
 
 type DonorFilterKey = 'matched' | 'form' | 'amount' | 'recurrence' | 'state'
-
-const MEMBERSHIP_STATUS_OPTIONS = ['Active', 'Canceled']
-
-const MEMBERSHIP_BENEFIT_OPTIONS = [
-    'Card Printed',
-    'Label Printed',
-    'Card Packed',
-    'Shipped',
-]
 
 interface MembershipFilters {
     tier?: MembershipTier

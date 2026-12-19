@@ -14,6 +14,8 @@ import { useActiveMatchedUsers } from '@/app/volunteer_dashboard/panels/membersh
 import {
     LAPSED_ELIGIBILITY_OPTIONS,
     LINKED_FILTER_OPTIONS,
+    MEMBERSHIP_BENEFIT_OPTIONS,
+    MEMBERSHIP_STATUS_OPTIONS,
     MEMBERSHIP_TIER_OPTIONS,
 } from '@/app/volunteer_dashboard/panels/membership/membership.helpers'
 import { MembershipTier } from '@/app/volunteer_dashboard/panels/membership/membership.types'
@@ -22,7 +24,6 @@ import {
     DropdownMenu,
     DropdownMenuHeader,
     DropdownMenuEmpty,
-    DropdownMenuItem,
     DropdownMenuList,
     DropdownMenuOptions,
     ListContext,
@@ -97,8 +98,14 @@ import {
     FaLayerGroup,
     FaLink,
     FaUserClock,
+    FaGift,
 } from 'react-icons/fa'
-import { FaClipboardUser, FaDollarSign, FaAddressCard } from 'react-icons/fa6'
+import {
+    FaAddressCard,
+    FaCircleCheck,
+    FaClipboardUser,
+    FaDollarSign,
+} from 'react-icons/fa6'
 import { IoEllipsisVertical } from 'react-icons/io5'
 import z from 'zod'
 
@@ -198,6 +205,8 @@ const AGE_FILTER_OPTIONS: {
     { value: '65+', label: '65 and Over', filter: { minAge: 65 } },
 ]
 
+const DEFAULT_MEMBERSHIP_STATUS = 'Active'
+
 export default function Page() {
     const queryClient = useQueryClient()
     const { ready, onGet, onPatch } = useFetch()
@@ -217,6 +226,11 @@ export default function Page() {
         useState<MembershipTier>()
     const [selectedLapsedEligibility, setSelectedLapsedEligibility] =
         useState<boolean>()
+    const [selectedMembershipStatus, setSelectedMembershipStatus] = useState(
+        DEFAULT_MEMBERSHIP_STATUS
+    )
+    const [selectedMembershipBenefit, setSelectedMembershipBenefit] =
+        useState<string>()
     const [selectedState, setSelectedState] = useState<string>()
     const [selectedAgeRange, setSelectedAgeRange] = useState<string>()
     const [selectedPosition, setSelectedPosition] = useState<Position>()
@@ -419,6 +433,12 @@ export default function Page() {
                 LAPSED_ELIGIBILITY_OPTIONS.find(
                     (option) => option.value === selectedLapsedEligibility
                 )?.label ??
+                MEMBERSHIP_STATUS_OPTIONS.find(
+                    (status) =>
+                        status === selectedMembershipStatus &&
+                        status !== DEFAULT_MEMBERSHIP_STATUS
+                ) ??
+                selectedMembershipBenefit ??
                 'Membership',
             icon: <FaAddressCard />,
             color: '#C65882',
@@ -427,19 +447,6 @@ export default function Page() {
                 <DropdownMenu narrowLayoutMode="trigger" align="start">
                     <DropdownMenuHeader title="Membership" />
                     <DropdownMenuList>
-                        <DropdownMenuItem
-                            checked={
-                                selectedMembershipTier === undefined &&
-                                selectedLapsedEligibility === undefined
-                            }
-                            onSelect={() => {
-                                setSelectedMembershipTier(undefined)
-                                setSelectedLapsedEligibility(undefined)
-                                onSearch({ ...search, page: 0 })
-                            }}
-                        >
-                            All
-                        </DropdownMenuItem>
                         <DropdownMenuOptions
                             label="Tier"
                             icon={<FaLayerGroup />}
@@ -465,6 +472,29 @@ export default function Page() {
                                 setSelectedLapsedEligibility(option?.value)
                                 onSearch({ ...search, page: 0 })
                             }}
+                        />
+                        <DropdownMenuOptions
+                            label="Status"
+                            icon={<FaCircleCheck />}
+                            options={MEMBERSHIP_STATUS_OPTIONS}
+                            value={selectedMembershipStatus}
+                            defaultValue={DEFAULT_MEMBERSHIP_STATUS}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={(status) =>
+                                setSelectedMembershipStatus(
+                                    status ?? DEFAULT_MEMBERSHIP_STATUS
+                                )
+                            }
+                        />
+                        <DropdownMenuOptions
+                            label="Benefits"
+                            icon={<FaGift />}
+                            options={MEMBERSHIP_BENEFIT_OPTIONS}
+                            value={selectedMembershipBenefit}
+                            getKey={(option) => option}
+                            getLabel={(option) => option}
+                            onChange={setSelectedMembershipBenefit}
                         />
                     </DropdownMenuList>
                 </DropdownMenu>
@@ -585,6 +615,7 @@ export default function Page() {
         limit: search.limit ?? 25,
         tier: selectedMembershipTier,
         eligible: selectedLapsedEligibility,
+        active: selectedMembershipStatus === DEFAULT_MEMBERSHIP_STATUS,
     })
     const listQuery = isMembershipTag
         ? {

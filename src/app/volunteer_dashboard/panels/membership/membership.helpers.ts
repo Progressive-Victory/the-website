@@ -45,6 +45,15 @@ export const LINKED_FILTER_OPTIONS = [
     { value: false, label: 'Not Linked' },
 ]
 
+export const MEMBERSHIP_STATUS_OPTIONS = ['Active', 'Canceled']
+
+export const MEMBERSHIP_BENEFIT_OPTIONS = [
+    'Card Printed',
+    'Label Printed',
+    'Card Packed',
+    'Shipped',
+]
+
 export const MEMBERSHIP_SORT_FIELDS: Record<string, string> = {
     membershipTier: 'tier',
     eligibleForBenefits: 'is_benefit_eligible',

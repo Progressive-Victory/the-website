@@ -682,19 +682,21 @@ export function useActiveMatchedUsers(
         limit,
         tier,
         eligible,
+        active,
     }: {
         page: number
         limit: number
         tier?: MembershipTier
         eligible?: boolean
+        active?: boolean
     }
 ) {
     const { ready, onGet } = useFetch()
 
     const search: MembershipSearchRequest = {
         isMember: true,
-        isActive: true,
         hasLinkedUser: true,
+        ...(active !== undefined && { isActive: active }),
         ...(tier && { tier }),
         ...(eligible !== undefined && { isBenefitEligible: eligible }),
         page,
