@@ -5,7 +5,6 @@ import { Map } from '@/components/Map'
 import { BaseButton } from '@/components/common/buttons/Button'
 import buttonStyles from '@/components/common/buttons/Button.module.css'
 
-// Changes to this language require explicit approval. Do not change without permission.
 export function MapGraphic() {
     return (
         <div className={styles.container}>
