@@ -9,7 +9,7 @@ import { HalftoneBackground } from '@/components/halftone/HalftoneBackground'
 import { motion } from 'motion/react'
 
 const avatarImage = '/images/PV_Pride_Logo.png'
-
+// Changes to this language require explicit approval. Do not change without permission.
 export function Hero() {
     return (
         <div className={styles.hero}>

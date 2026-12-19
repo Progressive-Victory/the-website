@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
 
+// Changes to this language require explicit approval. Do not change without permission.
 const actions = [
     {
         image: '/images/Halftone-Handshake.webp',

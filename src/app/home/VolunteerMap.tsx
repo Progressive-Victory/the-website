@@ -50,7 +50,7 @@ export function VolunteerMap() {
     function onFeatureClick(state: string | null) {
         setSelectedState((prev) => (prev === state ? null : state))
     }
-
+    // Changes to this language require explicit approval. Do not change without permission.
     return (
         <div className={styles.container}>
             <div className={styles.textBlock}>

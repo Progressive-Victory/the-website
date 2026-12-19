@@ -2,6 +2,7 @@
 
 import { ContentSection } from '@/components/content_sections/ContentSections'
 
+// Changes to this language require explicit approval. Do not change without permission.
 const questions = [
     {
         question: "What if I'm not from the US?",
