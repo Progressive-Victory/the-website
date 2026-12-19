@@ -326,6 +326,7 @@ function CandidateCardImpl({
 
 const CandidateCard = memo(CandidateCardImpl)
 
+// Changes to this language require explicit approval. Do not change without permission.
 function DisclaimerCard() {
     return (
         <motion.div

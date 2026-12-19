@@ -68,7 +68,6 @@ function MobileFooter() {
                         />
                     </div>
                 </div>
-
                 <div className={styles.mobileTopNavRow}>
                     {navitems.map((item) => (
                         <NavButton
@@ -82,7 +81,6 @@ function MobileFooter() {
                         />
                     ))}
                 </div>
-
                 <div className={styles.mobileSocialsRowCompact}>
                     <DonateButton
                         label="Donate"
@@ -100,7 +98,6 @@ function MobileFooter() {
                         />
                     ))}
                 </div>
-
                 <div className={styles.mobileSocialsRowFull}>
                     <DonateButton
                         label="Donate"
@@ -118,7 +115,8 @@ function MobileFooter() {
                         />
                     ))}
                 </div>
-
+                {/* Changes to this language require explicit approval from the
+                Community Team. Do not change without permission. */}
                 <div className={styles.mobileDisclaimer}>
                     PAID FOR BY PROGRESSIVE VICTORY{' '}
                     <BaseButton
@@ -128,7 +126,6 @@ function MobileFooter() {
                     />{' '}
                     NOT AUTHORIZED BY ANY CANDIDATE OR CANDIDATE’S COMMITTEE.
                 </div>
-
                 <div className={styles.mobileBottomNavRow}>
                     <BaseButton
                         label="Contact"

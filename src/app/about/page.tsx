@@ -19,7 +19,7 @@ export const metadata: Metadata = {
         images: [{ url: `https://${process.env.SITE_URL}/images/banner.png` }],
     },
 }
-
+// Changes to this language require explicit approval. Do not change without permission.
 function AboutContent() {
     return (
         <ContentPageFrame
