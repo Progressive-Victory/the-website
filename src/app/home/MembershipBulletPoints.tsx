@@ -42,7 +42,7 @@ function BulletPoint({
         </motion.div>
     )
 }
-
+// Changes to this language require explicit approval. Do not change without permission.
 const bulletPoints: BulletPointItem[] = [
     {
         title: 'Dues Paying Member',

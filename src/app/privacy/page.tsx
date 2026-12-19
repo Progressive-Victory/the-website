@@ -20,7 +20,7 @@ export const metadata: Metadata = {
         ],
     },
 }
-
+// Changes to this language require explicit approval. Do not change without permission.
 function PrivacyContent() {
     return (
         <ContentPageFrame>
