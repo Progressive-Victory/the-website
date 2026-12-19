@@ -10,7 +10,7 @@ interface VerifiedBadgeIconProps extends SVGProps<SVGSVGElement> {
 }
 
 // Outer edge of the eight lobes, for the outline variant.
-const BADGE_OUTLINE =
+export const BADGE_OUTLINE =
     'M8.142 2.685A4.4 4.4 0 0 1 15.858 2.685A4.4 4.4 0 0 1 21.315 8.142' +
     'A4.4 4.4 0 0 1 21.315 15.858A4.4 4.4 0 0 1 15.858 21.315' +
     'A4.4 4.4 0 0 1 8.142 21.315A4.4 4.4 0 0 1 2.685 15.858' +

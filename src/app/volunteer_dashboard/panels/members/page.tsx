@@ -30,6 +30,7 @@ import {
     StateView,
 } from '@/components/common'
 import { FormState } from '@/components/common/forms'
+import { HoverTooltip } from '@/components/common/hover_tooltip/HoverTooltip'
 import { VerifiedBadgeIcon } from '@/components/common/icons/VerifiedBadgeIcon'
 import listRowStyles from '@/components/common/list/ListRow.module.css'
 import Panel from '@/components/common/panel/Panel'
@@ -145,6 +146,7 @@ const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
     { value: 'email', label: 'Email', kind: 'alphabetical' },
     { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
     { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
+    { value: 'birthdate', label: 'Date of Birth', kind: 'age' },
     { value: 'created_at_utc', label: 'Created At', kind: 'chronological' },
     {
         value: 'updated_at_utc',
@@ -273,6 +275,25 @@ export default function Page() {
         queryFn: positionQueries.getPositionHierarchy,
         enabled: positionQueries.ready,
     })
+
+    const positionNameOf = (userId: number) =>
+        positionHierarchy.data?.positions.find((position) =>
+            position.userIds.includes(userId)
+        )?.name
+
+    const renderUserBadge = (status: VerificationStatus) => {
+        const verified = renderVerifiedBadge(status, badgeMode)
+        if (!verified) return undefined
+        return (
+            <HoverTooltip
+                variant="card"
+                className={styles.badgeAnchor}
+                content={renderVerificationLegend(status, badgeMode)}
+            >
+                {verified}
+            </HoverTooltip>
+        )
+    }
 
     const roles = rolesQuery.data?.data ?? []
 
@@ -1043,13 +1064,8 @@ export default function Page() {
                                 ),
                             }}
                             title={makeTitle(user)}
-                            titleAddon={renderVerifiedBadge(
-                                user.verificationStatus,
-                                badgeMode
-                            )}
-                            titleAddonTooltip={renderVerificationLegend(
-                                user.verificationStatus,
-                                badgeMode
+                            titleAddon={renderUserBadge(
+                                user.verificationStatus
                             )}
                             subtitle={
                                 user.discordUsers?.[0]?.username
@@ -1058,10 +1074,8 @@ export default function Page() {
                             }
                             statusPill={{
                                 label:
-                                    positionHierarchy.data?.positions.find(
-                                        (position) =>
-                                            position.userIds.includes(user.id)
-                                    )?.name ?? 'Community Member',
+                                    positionNameOf(user.id) ??
+                                    'Community Member',
                             }}
                             // menuButton={{
                             //     menu: (
@@ -1181,13 +1195,8 @@ export default function Page() {
                         renderItem={(user) => ({
                             key: user.id,
                             label: makeTitle(user),
-                            labelAddon: renderVerifiedBadge(
-                                user.verificationStatus,
-                                badgeMode
-                            ),
-                            labelAddonTooltip: renderVerificationLegend(
-                                user.verificationStatus,
-                                badgeMode
+                            labelAddon: renderUserBadge(
+                                user.verificationStatus
                             ),
                             subtitle: user.discordUsers?.[0]?.username
                                 ? `@${user.discordUsers[0].username}`

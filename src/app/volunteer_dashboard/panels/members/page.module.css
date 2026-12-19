@@ -10,6 +10,11 @@
     font-weight: 600;
 }
 
+.badgeAnchor.badgeAnchor {
+    display: inline-flex;
+    align-items: center;
+}
+
 .donorPickerItem {
     display: flex;
     width: calc(100% - 0.5rem);

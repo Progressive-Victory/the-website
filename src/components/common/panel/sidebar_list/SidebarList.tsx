@@ -32,7 +32,7 @@ export interface SidebarListFilterOption {
     options: MultiSelectOption[]
 }
 
-export type SortFieldKind = 'alphabetical' | 'chronological' | 'numeric'
+export type SortFieldKind = 'alphabetical' | 'chronological' | 'numeric' | 'age'
 
 export interface SidebarListFieldOption {
     value: string
@@ -55,6 +55,10 @@ const SORT_DIRECTION_LABELS: Record<
     numeric: [
         { direction: SortDirection.DESC, label: 'Highest' },
         { direction: SortDirection.ASC, label: 'Lowest' },
+    ],
+    age: [
+        { direction: SortDirection.ASC, label: 'Oldest' },
+        { direction: SortDirection.DESC, label: 'Youngest' },
     ],
     default: [
         { direction: SortDirection.ASC, label: 'Ascending' },
