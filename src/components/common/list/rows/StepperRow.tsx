@@ -4,7 +4,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './StepperRow.module.css'
 import type { ReactNode } from 'react'
-import { FaMinus, FaPlus } from 'react-icons/fa'
+import { FaHashtag, FaMinus, FaPlus } from 'react-icons/fa'
 
 export interface StepperRowProps
     extends ListRowBaseProps, ListRowFieldProps<number | null> {
@@ -53,6 +53,7 @@ export function StepperRow({
 
     return (
         <ListRow
+            defaultIcon={<FaHashtag />}
             {...rowProps}
             invalid={invalid}
             value={value}

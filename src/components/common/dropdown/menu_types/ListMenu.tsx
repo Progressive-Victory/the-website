@@ -4,6 +4,7 @@ import { DropdownContext } from '../DropdownButton'
 import { DropdownMenu } from '../DropdownMenu'
 import { useSubmenuPosition } from '../dropdown.helpers'
 import styles from './ListMenu.module.css'
+import { Switch } from '@/components/common/switch/Switch'
 import { cn } from '@/util'
 import {
     createContext,
@@ -39,6 +40,7 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi'
  * - DropdownMenuOptions: A row that opens a single-choice sub-menu built
  *   from `options`. Picking the checked option clears it. The row is
  *   highlighted while a value is set, unless it equals `defaultValue`.
+ * - DropdownMenuSwitch: A row with an on/off switch. Stays open on toggle.
  * - DropdownMenuEmpty: Muted message for empty menus.
  *
  *
@@ -59,6 +61,12 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi'
  *             getLabel={(option) => option.label}
  *             value={tier}
  *             onChange={(option) => setTier(option?.value)}
+ *         />
+ *         <DropdownMenuSwitch
+ *             label="Show Icons"
+ *             icon={<FaRegImage />}
+ *             checked={showIcons}
+ *             onCheckedChange={setShowIcons}
  *         />
  *     </DropdownMenuList>
  * </DropdownMenu>
@@ -368,6 +376,38 @@ export function DropdownMenuItem({
                     document.body
                 )}
         </div>
+    )
+}
+
+export interface DropdownMenuSwitchProps {
+    label: string
+    icon?: ReactNode
+    checked: boolean
+    onCheckedChange: (checked: boolean) => void
+}
+
+export function DropdownMenuSwitch({
+    label,
+    icon,
+    checked,
+    onCheckedChange,
+}: DropdownMenuSwitchProps) {
+    return (
+        <label
+            className={cn(
+                styles.button,
+                styles.switchRow,
+                icon && styles.hasIcon
+            )}
+        >
+            {icon && <span className={styles.icon}>{icon}</span>}
+            <span className={styles.label}>{label}</span>
+            <Switch
+                checked={checked}
+                onCheckedChange={onCheckedChange}
+                ariaLabel={label}
+            />
+        </label>
     )
 }
 

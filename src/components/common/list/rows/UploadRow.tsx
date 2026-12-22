@@ -5,6 +5,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './UploadRow.module.css'
 import { useRef, useState, type ChangeEvent } from 'react'
+import { FaCloudUploadAlt } from 'react-icons/fa'
 
 export interface UploadRowProps
     extends ListRowBaseProps, ListRowFieldProps<string | null> {
@@ -73,6 +74,7 @@ export function UploadRow({
 
     return (
         <ListRow
+            defaultIcon={<FaCloudUploadAlt />}
             {...rowProps}
             invalid={invalid}
             value={value}

@@ -5,6 +5,7 @@ import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './MultiSelectRow.module.css'
 import { cn } from '@/util'
 import { useState, type KeyboardEvent } from 'react'
+import { FaTags } from 'react-icons/fa'
 import { FiX } from 'react-icons/fi'
 
 export interface MultiSelectRowProps
@@ -74,6 +75,7 @@ export function MultiSelectRow({
 
     return (
         <ListRow
+            defaultIcon={<FaTags />}
             {...rowProps}
             className={cn(styles.row, rowProps.className)}
             labelAlign={labelAlign}

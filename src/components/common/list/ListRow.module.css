@@ -66,6 +66,33 @@
     overflow-wrap: anywhere;
 }
 
+.labelWithIcon {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.65rem;
+}
+
+.labelIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1lh;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.labelIconCenter {
+    align-items: center;
+
+    & .labelIcon {
+        height: auto;
+    }
+}
+
+.labelText {
+    min-width: 0;
+}
+
 .sublabel {
     display: block;
     margin-top: 0.1rem;

@@ -3,6 +3,7 @@
 import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import fields from './fields.module.css'
+import { FaFont } from 'react-icons/fa'
 
 export interface TextRowProps
     extends ListRowBaseProps, ListRowFieldProps<string> {
@@ -36,6 +37,7 @@ export function TextRow({
     )
     return (
         <ListRow
+            defaultIcon={<FaFont />}
             {...rowProps}
             invalid={invalid}
             value={value}

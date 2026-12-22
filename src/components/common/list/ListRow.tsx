@@ -3,6 +3,7 @@
 import {
     useListEditing,
     useListLoading,
+    useListShowIcons,
     useListValueAlign,
     type ListRowValueAlign,
 } from './ListContext'
@@ -15,6 +16,7 @@ import {
 } from '@/components/common/dropdown'
 import { cn } from '@/util'
 import { useId, type ReactNode } from 'react'
+import { FaRegDotCircle } from 'react-icons/fa'
 import { HiOutlineInformationCircle } from 'react-icons/hi2'
 
 const labelAlignClasses = {
@@ -54,6 +56,7 @@ const indicators = {
 
 export type ListRowIndicator = keyof typeof indicators
 export type ListRowLabelAlign = keyof typeof labelAlignClasses
+export type ListRowIconLabelAlign = 'inline' | 'center'
 export type { ListRowValueAlign }
 
 const SKELETON_WIDTHS = ['45%', '60%', '35%', '70%', '50%']
@@ -77,6 +80,8 @@ const isEmptyValue = (value: ReactNode) =>
 export interface ListRowLabelProps {
     id?: string
     label: ReactNode
+    iconLabel?: ReactNode
+    iconLabelAlign?: ListRowIconLabelAlign
     sublabel?: ReactNode
     indicator?: ListRowIndicator
     labelAlign?: ListRowLabelAlign
@@ -119,11 +124,22 @@ function IndicatorMarker({ indicator }: { indicator: ListRowIndicator }) {
 export function ListRowLabel({
     id,
     label,
+    iconLabel,
+    iconLabelAlign = 'inline',
     sublabel,
     indicator,
     labelAlign = 'center',
     className,
 }: ListRowLabelProps) {
+    const centered = iconLabelAlign === 'center'
+    const text = (
+        <>
+            {label}
+            {indicator && <IndicatorMarker indicator={indicator} />}
+            {sublabel && <span className={styles.sublabel}>{sublabel}</span>}
+        </>
+    )
+
     return (
         <span
             id={id}
@@ -131,18 +147,27 @@ export function ListRowLabel({
             className={cn(
                 styles.label,
                 labelAlignClasses[labelAlign],
+                !!iconLabel && styles.labelWithIcon,
+                !!iconLabel && centered && styles.labelIconCenter,
                 className
             )}
         >
-            {label}
-            {indicator && <IndicatorMarker indicator={indicator} />}
-            {sublabel && <span className={styles.sublabel}>{sublabel}</span>}
+            {iconLabel ? (
+                <>
+                    <span className={styles.labelIcon}>{iconLabel}</span>
+                    <span className={styles.labelText}>{text}</span>
+                </>
+            ) : (
+                text
+            )}
         </span>
     )
 }
 
 export interface ListRowBaseProps {
     label: ReactNode
+    iconLabel?: ReactNode
+    iconLabelAlign?: ListRowIconLabelAlign
     sublabel?: ReactNode
     editing?: boolean
     readOnly?: boolean
@@ -161,11 +186,17 @@ export interface ListRowProps extends ListRowBaseProps {
     invalid?: boolean
     editor?: ReactNode | ((labelId: string) => ReactNode)
     skeletonLines?: number
+    defaultIcon?: ReactNode
 }
 
 interface ListRowSkeletonProps extends Pick<
     ListRowBaseProps,
-    'label' | 'indicator' | 'labelAlign' | 'className'
+    | 'label'
+    | 'iconLabel'
+    | 'iconLabelAlign'
+    | 'indicator'
+    | 'labelAlign'
+    | 'className'
 > {
     labelId: string
     valueAlign: ListRowValueAlign
@@ -175,6 +206,8 @@ interface ListRowSkeletonProps extends Pick<
 function ListRowSkeleton({
     labelId,
     label,
+    iconLabel,
+    iconLabelAlign,
     indicator,
     labelAlign,
     valueAlign,
@@ -186,6 +219,8 @@ function ListRowSkeleton({
             <ListRowLabel
                 id={labelId}
                 label={label}
+                iconLabel={iconLabel}
+                iconLabelAlign={iconLabelAlign}
                 indicator={indicator}
                 labelAlign={labelAlign}
             />
@@ -246,6 +281,8 @@ export function ListRow({
 }: ListRowProps) {
     const {
         label,
+        iconLabel,
+        iconLabelAlign,
         sublabel,
         value,
         editor,
@@ -258,12 +295,15 @@ export function ListRow({
         emptyLabel = 'None',
         details,
         skeletonLines,
+        defaultIcon = <FaRegDotCircle />,
         className,
     } = props
     const labelId = useId()
     const isEditing = useListEditing(editing)
     const loading = useListLoading()
     const valueAlign = useListValueAlign(valueAlignProp)
+    const icon =
+        useListShowIcons() && (iconLabel === true ? defaultIcon : iconLabel)
     const showEditor = isEditing && !readOnly && editor != null
     const empty = ('value' in props || editor != null) && isEmptyValue(value)
 
@@ -272,6 +312,8 @@ export function ListRow({
             <ListRowSkeleton
                 labelId={labelId}
                 label={label}
+                iconLabel={icon}
+                iconLabelAlign={iconLabelAlign}
                 indicator={indicator}
                 labelAlign={labelAlign}
                 valueAlign={valueAlign}
@@ -292,6 +334,8 @@ export function ListRow({
             <ListRowLabel
                 id={labelId}
                 label={label}
+                iconLabel={icon}
+                iconLabelAlign={iconLabelAlign}
                 sublabel={sublabel}
                 indicator={indicator}
                 labelAlign={labelAlign}

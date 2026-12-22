@@ -4,6 +4,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import fields from './fields.module.css'
 import { dateService } from '@/services'
+import { FaRegCalendar } from 'react-icons/fa'
 
 const dateFormats = {
     numeric: { year: 'numeric', month: '2-digit', day: '2-digit' },
@@ -62,6 +63,7 @@ export function DateRow({
 
     return (
         <ListRow
+            defaultIcon={<FaRegCalendar />}
             {...rowProps}
             invalid={invalid}
             value={formatDate(value, dateFormat)}

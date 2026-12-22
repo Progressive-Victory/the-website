@@ -4,6 +4,7 @@ import { UpdaterAvatar } from './components/UpdaterAvatar'
 import { renderStatusBadge } from './components/VerificationBadge'
 import styles from './info.module.css'
 import { normalizeMeridiem } from './panel_views/HistoryView'
+import tags from '@/app/volunteer_dashboard/panels/membership/components/Tags.module.css'
 import {
     formatPhone,
     formatUserAddress,
@@ -14,15 +15,24 @@ import type {
     DescribeChange,
     UserHistoryEntry,
 } from '@/app/volunteer_dashboard/panels/membership/membership.types'
+import {
+    shirtSizeClass,
+    shirtSizeLabel,
+} from '@/app/volunteer_dashboard/panels/membership/membershipCells'
 import { List, ListBreak, ListRow, NavigationRow } from '@/components/common'
 import { BackButton } from '@/components/common/buttons'
-import { verificationStatusOptions } from '@/models'
+import { verificationStatusOptions, shirtSizeOptions } from '@/models'
 import { dateService } from '@/services'
 import { cn, DOT_SEPARATOR } from '@/util'
 import { useFetch } from '@/util/hooks'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { VerificationStatus, zUser, type User } from 'pv-contracts/data'
-import { useState } from 'react'
+import {
+    ShirtSize,
+    VerificationStatus,
+    zUser,
+    type User,
+} from 'pv-contracts/data'
+import { useState, type ReactNode } from 'react'
 import { FaArrowRight, FaCheck } from 'react-icons/fa'
 
 const HISTORY_LIMIT = 5
@@ -90,17 +100,27 @@ interface FieldSource {
     value?: string
 }
 
+type RenderValue = (value: string) => ReactNode
+
+const renderShirtSizeTag = (size: ShirtSize) => (
+    <span className={cn(tags.tag, styles.sizeTag, shirtSizeClass[size])}>
+        {shirtSizeLabel(size)}
+    </span>
+)
+
 function SourceRow({
     source,
     selected,
     identical,
     editing,
+    renderValue,
     onSelect,
 }: {
     source: FieldSource
     selected: boolean
     identical: boolean
     editing: boolean
+    renderValue: RenderValue
     onSelect: () => void
 }) {
     return (
@@ -116,7 +136,9 @@ function SourceRow({
             <span className={styles.rowValue}>
                 {identical
                     ? 'Identical'
-                    : (source.value ?? `No ${source.label} Info`)}
+                    : source.value
+                      ? renderValue(source.value)
+                      : `No ${source.label} Info`}
             </span>
             <FaCheck className={styles.check} data-visible={selected} />
         </button>
@@ -127,11 +149,13 @@ function HistoryDetail({
     entry,
     label,
     previousValue,
+    renderValue,
     onBack,
 }: {
     entry: HistoryEntry
     label: string
     previousValue: (entry: UserHistoryEntry) => string | undefined
+    renderValue: RenderValue
     onBack: () => void
 }) {
     const { update, previous, value } = entry
@@ -177,11 +201,11 @@ function HistoryDetail({
                             className={styles.compareValue}
                             data-empty={!before}
                         >
-                            {before ?? 'None'}
+                            {before ? renderValue(before) : 'None'}
                         </span>
                         <FaArrowRight className={styles.compareArrow} />
                         <span className={styles.compareValue} data-current>
-                            {value}
+                            {renderValue(value)}
                         </span>
                     </div>
                 </List>
@@ -229,6 +253,8 @@ interface FieldInfoProps {
     previousValue: (entry: UserHistoryEntry) => string | undefined
     disclaimer: string
     onSave?: () => void
+    children?: ReactNode
+    renderValue?: RenderValue
 }
 
 function FieldInfo({
@@ -239,6 +265,8 @@ function FieldInfo({
     previousValue,
     disclaimer,
     onSave,
+    children,
+    renderValue = (value) => value,
 }: FieldInfoProps) {
     const [selectedKey, setSelectedKey] = useState(
         sources.find((source) => source.value)?.key
@@ -265,6 +293,7 @@ function FieldInfo({
     return (
         <div className={styles.stack} data-pushed={pushed}>
             <div className={cn(styles.page, styles.root)}>
+                {children}
                 {sources.length > 0 && (
                     <div className={styles.section}>
                         <List
@@ -299,6 +328,7 @@ function FieldInfo({
                                         source.value === active?.value
                                     }
                                     editing={editingSource}
+                                    renderValue={renderValue}
                                     onSelect={() => setDraftKey(source.key)}
                                 />
                             ))}
@@ -340,7 +370,7 @@ function FieldInfo({
                                                         styles.historyDetail
                                                     }
                                                 >
-                                                    {entry.value}
+                                                    {renderValue(entry.value)}
                                                 </span>
                                             </span>
                                         }
@@ -369,6 +399,7 @@ function FieldInfo({
                         entry={detail}
                         label={label}
                         previousValue={previousValue}
+                        renderValue={renderValue}
                         onBack={() => setPushed(false)}
                     />
                 )}
@@ -458,6 +489,8 @@ interface InfoConfig {
     sources?: ((user: User) => FieldSource[]) | false
     history?: false
     description: string
+    sections?: (user: User) => ReactNode
+    renderValue?: RenderValue
 }
 
 function ConfiguredInfo({
@@ -483,9 +516,12 @@ function ConfiguredInfo({
                 config.history === false ? undefined : describeWith(label, read)
             }
             previousValue={read}
+            renderValue={config.renderValue}
             disclaimer={config.description}
             onSave={onSave}
-        />
+        >
+            {config.sections?.(user)}
+        </FieldInfo>
     )
 }
 
@@ -756,6 +792,33 @@ export const ShirtSizeInfo = defineInfo({
     ),
     description:
         "Comes from the member's account or their linked donor's membership record. Used when shipping membership merch.",
+    renderValue: (value) => renderShirtSizeTag(value as ShirtSize),
+    sections: (user) => (
+        <div className={styles.section}>
+            <List
+                title="Sizes"
+                collapsible={false}
+                editing={false}
+                className={styles.list}
+            >
+                {shirtSizeOptions.map((option) => (
+                    <div
+                        key={option.value}
+                        className={styles.statusRow}
+                        data-current={option.value === user.shirtSize}
+                    >
+                        <span className={styles.statusName}>
+                            {renderShirtSizeTag(option.value)}
+                            {option.label}
+                            {option.value === user.shirtSize && (
+                                <span className={styles.dateTag}>Current</span>
+                            )}
+                        </span>
+                    </div>
+                ))}
+            </List>
+        </div>
+    ),
 })
 
 export const VerifiedInfo = defineInfo({

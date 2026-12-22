@@ -4,6 +4,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './ToggleRow.module.css'
 import { Switch } from '@/components/common/switch/Switch'
+import { FaToggleOn } from 'react-icons/fa'
 
 export interface ToggleRowProps
     extends ListRowBaseProps, ListRowFieldProps<boolean> {}
@@ -34,6 +35,7 @@ export function ToggleRow({
     )
     return (
         <ListRow
+            defaultIcon={<FaToggleOn />}
             {...rowProps}
             invalid={invalid}
             value={

@@ -7,6 +7,7 @@ import styles from './LongTextRow.module.css'
 import fields from './fields.module.css'
 import { cn } from '@/util'
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { FaRegFileAlt } from 'react-icons/fa'
 
 export interface LongTextRowProps
     extends ListRowBaseProps, ListRowFieldProps<string> {
@@ -59,6 +60,7 @@ export function LongTextRow({
 
     return (
         <ListRow
+            defaultIcon={<FaRegFileAlt />}
             {...rowProps}
             className={cn(styles.row, rowProps.className)}
             labelAlign={labelAlign}

@@ -22,6 +22,7 @@ export interface ListContextValue {
     editing: boolean
     loading?: boolean
     valueAlign?: ListRowValueAlign
+    showIcons?: boolean
     formState?: ListFormState
 }
 
@@ -39,4 +40,8 @@ export function useListLoading() {
 export function useListValueAlign(override?: ListRowValueAlign) {
     const { valueAlign } = useContext(ListContext)
     return override ?? valueAlign ?? 'right'
+}
+
+export function useListShowIcons() {
+    return useContext(ListContext).showIcons ?? true
 }

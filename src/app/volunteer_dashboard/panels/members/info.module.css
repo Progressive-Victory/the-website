@@ -337,6 +337,12 @@
     }
 }
 
+.sizeTag.sizeTag {
+    min-width: 2.4rem;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.62rem;
+}
+
 .statusRules {
     display: grid;
     gap: 0.15rem;

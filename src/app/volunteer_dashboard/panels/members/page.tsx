@@ -26,6 +26,7 @@ import {
     DropdownMenuEmpty,
     DropdownMenuList,
     DropdownMenuOptions,
+    DropdownMenuSwitch,
     ListContext,
     StateView,
 } from '@/components/common'
@@ -100,6 +101,7 @@ import {
     FaLink,
     FaUserClock,
     FaGift,
+    FaRegListAlt,
 } from 'react-icons/fa'
 import {
     FaAddressCard,
@@ -241,6 +243,7 @@ export default function Page() {
     const [selectedVerificationStatus, setSelectedVerificationStatus] =
         useState<VerificationStatus>()
     const [badgeMode, setBadgeMode] = useState<BadgeMode>('simple')
+    const [showRowIcons, setShowRowIcons] = useState(false)
 
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
 
@@ -977,6 +980,7 @@ export default function Page() {
                         positions={positionHierarchy.data?.positions ?? []}
                         makeFormTitle={() => makeTitle(user)}
                         handleSave={handleSave}
+                        showRowIcons={showRowIcons}
                     />
                 )
 
@@ -1169,6 +1173,12 @@ export default function Page() {
                                 onChange={(option) =>
                                     setBadgeMode(option?.value ?? 'simple')
                                 }
+                            />
+                            <DropdownMenuSwitch
+                                label="Row Icons"
+                                icon={<FaRegListAlt />}
+                                checked={showRowIcons}
+                                onCheckedChange={setShowRowIcons}
                             />
                         </DropdownMenuList>
                     ),

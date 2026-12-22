@@ -1,6 +1,7 @@
 'use client'
 
 import tags from '../../membership/components/Tags.module.css'
+import { shirtSizeClass } from '../../membership/membershipCells'
 import * as Info from '../info'
 import styles from '../page.module.css'
 import {
@@ -16,9 +17,15 @@ import {
     ListBreak,
     MultiSelectRow,
     ToggleRow,
+    type ListRowOption,
 } from '@/components/common'
 import { Form, FormState } from '@/components/common/forms'
-import { pronounOptionsWith, verificationStatusOptions } from '@/models'
+import { VerifiedBadgeIcon } from '@/components/common/icons/VerifiedBadgeIcon'
+import {
+    pronounOptionsWith,
+    shirtSizeOptions,
+    verificationStatusOptions,
+} from '@/models'
 import { dateService } from '@/services'
 import { cn } from '@/util'
 import { useFetch } from '@/util/hooks'
@@ -35,14 +42,9 @@ import {
 import { zDiscordUserIsInServerResponse } from 'pv-contracts/responses'
 import type { ComponentType } from 'react'
 
-const shirtSizeOptions = [
+const shirtSizePickerOptions = [
     { value: '', label: 'None' },
-    { value: 'XS', label: 'Extra Small' },
-    { value: 'S', label: 'Small' },
-    { value: 'M', label: 'Medium' },
-    { value: 'L', label: 'Large' },
-    { value: 'XL', label: 'Extra Large' },
-    { value: '2XL', label: 'Double XL' },
+    ...shirtSizeOptions,
 ]
 
 const calcFutureDate = (
@@ -110,6 +112,18 @@ const accountDateFormat: Intl.DateTimeFormatOptions = {
     timeStyle: 'medium',
 }
 
+const renderShirtSizeTag = (option: ListRowOption) => (
+    <span
+        className={cn(
+            tags.tag,
+            styles.statusTag,
+            shirtSizeClass[option.value as ShirtSize]
+        )}
+    >
+        {option.label}
+    </span>
+)
+
 export interface MemberViewProps {
     selectedId: number
     user: User
@@ -128,6 +142,7 @@ export interface MemberViewProps {
 
     makeFormTitle: (user: User) => string
     handleSave?: (user: User) => void
+    showRowIcons?: boolean
 }
 
 export function MemberView({
@@ -142,6 +157,7 @@ export function MemberView({
     invalidZip,
     makeFormTitle,
     handleSave,
+    showRowIcons = false,
 }: MemberViewProps) {
     const availablePronouns = pronounOptionsWith(
         (selectedHistory ?? user).preferredPronouns
@@ -181,10 +197,17 @@ export function MemberView({
             onUpdate={setFormState}
             onSave={handleSave}
         >
-            <List title="Member Details">
-                <NameRow label="Name" details={infoDetails(Info.NameInfo)} />
+            <List title="Member Details" showIcons={showRowIcons}>
+                <NameRow
+                    label="Name"
+                    // sublabel="First and last name"
+                    iconLabel
+                    // iconLabelAlign="center"
+                    details={infoDetails(Info.NameInfo)}
+                />
                 <PickerRow
                     label="Pronouns"
+                    iconLabel
                     getter={(form: User) => form.preferredPronouns ?? ''}
                     setter={(form: User, value) => ({
                         ...form,
@@ -196,6 +219,7 @@ export function MemberView({
                 <ListBreak />
                 <TextRow
                     label="Discord"
+                    iconLabel
                     getter={(form: User) =>
                         (form.discordUsers ?? [])
                             .map(({ username }) => `@${username}`)
@@ -206,12 +230,14 @@ export function MemberView({
                 />
                 <PhoneRow
                     label="Phone"
+                    iconLabel
                     field="phone"
                     indicator="required"
                     details={infoDetails(Info.PhoneInfo)}
                 />
                 <TextRow
                     label="Email"
+                    iconLabel
                     field="email"
                     indicator="required"
                     details={infoDetails(Info.EmailInfo)}
@@ -219,6 +245,7 @@ export function MemberView({
                 <ListBreak />
                 <AddressRow
                     label="Address"
+                    iconLabel
                     indicator="partiallyRequired"
                     showCounty
                     location={location}
@@ -236,6 +263,7 @@ export function MemberView({
                 <ListBreak />
                 <DateRow
                     label="Date of Birth"
+                    iconLabel
                     getter={(form: User) =>
                         dateService.fromISODateString(form.birthdate)
                     }
@@ -247,6 +275,7 @@ export function MemberView({
                 />
                 <TextRow
                     label="Age"
+                    iconLabel
                     getter={(form: User) =>
                         dateService.isValid(form.birthdate)
                             ? dateService.getAge(form.birthdate!)?.toString()
@@ -258,6 +287,7 @@ export function MemberView({
                 <ListBreak />
                 <DateRow
                     label="Account Created"
+                    iconLabel
                     field="createdAtUtc"
                     dateFormat={accountDateFormat}
                     readOnly
@@ -265,6 +295,7 @@ export function MemberView({
                 />
                 <ListRow
                     label="Status"
+                    iconLabel={<VerifiedBadgeIcon />}
                     value={renderVerificationStatusTag(
                         (selectedHistory ?? user).verificationStatus
                     )}
@@ -274,15 +305,17 @@ export function MemberView({
                 <ListBreak />
                 <MultiSelectRow
                     label="Aliases"
+                    iconLabel
                     field="aliases"
                     indicator="unsupported"
                     details={infoDetails(Info.AliasesInfo)}
                 />
             </List>
 
-            <List title="Discord Information">
+            <List title="Discord Information" showIcons={showRowIcons}>
                 <TextRow
                     label="Discord Username"
+                    iconLabel
                     getter={(form: User) =>
                         (form.discordUsers ?? [])
                             .map(({ username }) => `@${username}`)
@@ -292,84 +325,108 @@ export function MemberView({
                 />
                 <TextRow
                     label="Server Nickname"
+                    iconLabel
                     indicator="unsupported"
                     readOnly
                 />
                 <ListBreak />
                 <TextRow
                     label="Discord ID"
+                    iconLabel
                     getter={(form: User) => form.discordUsers?.[0]?.id}
                     readOnly
                 />
                 <TextRow
                     label="Discord Email"
+                    iconLabel
                     getter={(form: User) => form.discordUsers?.[0]?.email}
                     readOnly
                 />
                 <ListBreak />
                 <ToggleRow
                     label="Currently In Server"
+                    iconLabel
                     value={isInServerQuery.data?.isInServer}
                     readOnly
                 />
                 <DateRow
                     label="Joined Server"
+                    iconLabel
                     field="joinedAtUtc"
                     dateFormat={accountDateFormat}
                     readOnly
                 />
             </List>
 
-            <List title="Membership">
+            <List title="Membership" showIcons={showRowIcons}>
                 <ToggleRow
                     label="Dues Paying Member"
+                    iconLabel
                     field="duesPayingMember"
                     readOnly
                 />
                 <ToggleRow
                     label="Has Active Recurring"
+                    iconLabel
                     getter={hasActiveRecurring}
                     readOnly
                 />
                 <ListBreak />
                 <ToggleRow
                     label="Qualifies for Membership Benefits"
+                    iconLabel
                     field="membershipBenefitEligible"
                     readOnly
                 />
                 <PickerRow
                     label="Shirt Size"
+                    iconLabel
                     getter={(form: User) => form.shirtSize ?? ''}
                     setter={(form: User, value) => ({
                         ...form,
                         shirtSize: value ? (value as ShirtSize) : null,
                     })}
-                    options={shirtSizeOptions}
+                    options={shirtSizePickerOptions}
+                    renderValue={renderShirtSizeTag}
+                    details={infoDetails(Info.ShirtSizeInfo)}
                 />
             </List>
 
-            <List title="Account Status" defaultCollapsed>
-                <ToggleRow label="Verified" field="verified" readOnly />
+            <List
+                title="Account Status"
+                defaultCollapsed
+                showIcons={showRowIcons}
+            >
+                <ToggleRow
+                    label="Verified"
+                    iconLabel
+                    field="verified"
+                    readOnly
+                />
                 <TextRow
                     label="Onboarding Stage"
+                    iconLabel
                     field="onboardingStage"
                     readOnly
                 />{' '}
                 <ListBreak />
                 <DateRow
                     label="Account Created"
+                    iconLabel
                     field="createdAtUtc"
                     dateFormat={accountDateFormat}
                     readOnly
                 />
                 <DateRow
                     label="Completed Signup"
+                    iconLabel
                     field="completedIntakeUtc"
                     dateFormat={accountDateFormat}
                     readOnly
                 />
                 <DateRow
                     label="Joined Discord Server"
+                    iconLabel
                     field="joinedAtUtc"
                     dateFormat={accountDateFormat}
                     readOnly
@@ -377,6 +434,7 @@ export function MemberView({
                 <ListBreak />
                 <ToggleRow
                     label="Accepted Alerts"
+                    iconLabel
                     field="acceptedAlerts"
                     readOnly
                 />

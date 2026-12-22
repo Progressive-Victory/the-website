@@ -12,6 +12,8 @@ import {
 } from '@/components/common/dropdown'
 import { PickerWheel } from '@/components/common/picker_wheel/PickerWheel'
 import { cn } from '@/util'
+import type { ReactNode } from 'react'
+import { FaRegListAlt } from 'react-icons/fa'
 
 interface PickerEditorProps {
     value?: string | number | null
@@ -68,6 +70,7 @@ export interface PickerRowProps
     options: ListRowOption[]
     placeholder?: string
     visibleCount?: number
+    renderValue?: (option: ListRowOption) => ReactNode
 }
 
 export function PickerRow({
@@ -80,6 +83,7 @@ export function PickerRow({
     options,
     placeholder,
     visibleCount,
+    renderValue,
     ...rowProps
 }: PickerRowProps) {
     const { value, onValueChange, invalid } = useListField<string | number>(
@@ -100,9 +104,14 @@ export function PickerRow({
     const selected = options.find((option) => option.value === value)
     return (
         <ListRow
+            defaultIcon={<FaRegListAlt />}
             {...rowProps}
             invalid={invalid}
-            value={value === '' ? undefined : selected?.label}
+            value={
+                value === ''
+                    ? undefined
+                    : selected && (renderValue?.(selected) ?? selected.label)
+            }
             emptyLabel={
                 rowProps.emptyLabel ??
                 (value === '' ? selected?.label : undefined)

@@ -4,6 +4,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './ButtonToggleRow.module.css'
 import type { ReactNode } from 'react'
+import { FaSlidersH } from 'react-icons/fa'
 
 export interface ButtonToggleRowProps
     extends ListRowBaseProps, ListRowFieldProps<boolean> {
@@ -44,6 +45,7 @@ export function ButtonToggleRow({
 
     return (
         <ListRow
+            defaultIcon={<FaSlidersH />}
             {...rowProps}
             invalid={invalid}
             value={

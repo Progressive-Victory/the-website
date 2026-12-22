@@ -7,6 +7,7 @@ import {
     formatPhoneDisplay,
     isValidPhone,
 } from '@/components/common/forms/PhoneField'
+import { FaPhone } from 'react-icons/fa6'
 
 export interface PhoneRowProps
     extends ListRowBaseProps, ListRowFieldProps<string> {
@@ -45,6 +46,7 @@ export function PhoneRow({
 
     return (
         <ListRow
+            defaultIcon={<FaPhone />}
             {...rowProps}
             invalid={invalid}
             value={value ? formatPhoneDisplay(value) : undefined}

@@ -4,6 +4,7 @@ import { ListRow, type ListRowBaseProps } from '../ListRow'
 import { useListField, type ListRowFieldProps } from '../useListField'
 import styles from './NameRow.module.css'
 import fields from './fields.module.css'
+import { FaRegUser } from 'react-icons/fa'
 
 export interface ListRowName {
     firstName?: string | null
@@ -74,6 +75,7 @@ export function NameRow({
 
     return (
         <ListRow
+            defaultIcon={<FaRegUser />}
             {...rowProps}
             invalid={invalid}
             value={formatName(value)}

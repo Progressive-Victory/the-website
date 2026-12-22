@@ -10,6 +10,7 @@ import { CloseCircleIcon } from '@/components/common/icons/CloseCircleIcon'
 import { getStateFromZip, stateOptions } from '@/models'
 import { cn } from '@/util'
 import { useEffect, useRef, useState } from 'react'
+import { FaRegMap } from 'react-icons/fa'
 
 export interface ListRowAddress {
     addressLine1?: string | null
@@ -455,6 +456,7 @@ export function AddressRow({
     return (
         <>
             <ListRow
+                defaultIcon={<FaRegMap />}
                 {...rowProps}
                 invalid={invalid && isAddressEmpty(value)}
                 labelAlign={labelAlign}
@@ -483,6 +485,13 @@ export function AddressRow({
                 <TextRow
                     {...rowProps}
                     label="County"
+                    iconLabel={
+                        rowProps.iconLabel === true ? (
+                            <FaRegMap />
+                        ) : (
+                            rowProps.iconLabel
+                        )
+                    }
                     indicator={undefined}
                     className={cn(
                         invalid &&

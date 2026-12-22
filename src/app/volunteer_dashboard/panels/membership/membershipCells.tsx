@@ -536,7 +536,7 @@ export const EmailMenu = ({ member, closeDropdown }: MemberMenuProps) => (
 
 const shirtSizes = Object.values(ShirtSize).reverse()
 
-const shirtSizeClass: Record<ShirtSize, string> = {
+export const shirtSizeClass: Record<ShirtSize, string> = {
     [ShirtSize.ExtraSmall]: tags.tagRed,
     [ShirtSize.Small]: tags.tagOrange,
     [ShirtSize.Medium]: tags.tagYellow,
@@ -545,7 +545,7 @@ const shirtSizeClass: Record<ShirtSize, string> = {
     [ShirtSize.DoubleExtraLarge]: tags.tagPurple,
 }
 
-const shirtSizeLabel = (size: ShirtSize) =>
+export const shirtSizeLabel = (size: ShirtSize) =>
     size === ShirtSize.DoubleExtraLarge ? 'XXL' : size
 
 export const ShirtSizeValue = ({ member }: MemberValueProps) =>

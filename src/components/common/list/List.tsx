@@ -49,6 +49,7 @@ export interface ListProps {
     editing?: boolean
     loading?: boolean
     valueAlign?: ListRowValueAlign
+    showIcons?: boolean
     className?: string
     children?: ReactNode
     dynamic?: ListFormState
@@ -63,6 +64,7 @@ export function List({
     editing,
     loading,
     valueAlign,
+    showIcons,
     className,
     children,
     dynamic,
@@ -72,14 +74,16 @@ export function List({
     const isEditing = editing ?? dynamic?.editing ?? parent.editing
     const isLoading = loading ?? parent.loading
     const rowValueAlign = valueAlign ?? parent.valueAlign
+    const rowShowIcons = showIcons ?? parent.showIcons
     const context = useMemo(
         () => ({
             editing: isEditing,
             loading: isLoading,
             valueAlign: rowValueAlign,
+            showIcons: rowShowIcons,
             formState,
         }),
-        [isEditing, isLoading, rowValueAlign, formState]
+        [isEditing, isLoading, rowValueAlign, rowShowIcons, formState]
     )
     const { isOpen, shouldRender, contentHeight, contentRef, toggle } =
         useCollapse({

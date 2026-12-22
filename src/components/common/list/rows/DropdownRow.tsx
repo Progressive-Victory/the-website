@@ -12,6 +12,7 @@ import {
     DropdownMenuList,
 } from '@/components/common/dropdown'
 import type { DropdownButtonProps } from '@/components/common/dropdown/DropdownButton'
+import { FaRegCaretSquareDown } from 'react-icons/fa'
 
 export interface DropdownRowProps
     extends ListRowBaseProps, ListRowFieldProps<string | number> {
@@ -73,6 +74,7 @@ export function DropdownRow({
 
     return (
         <ListRow
+            defaultIcon={<FaRegCaretSquareDown />}
             {...rowProps}
             invalid={invalid}
             value={value === '' ? undefined : (selected?.label ?? value)}
