@@ -55,6 +55,7 @@ import {
     usePositionQueries,
     useUnlinkDonorFromUser,
 } from '@/queries'
+import { dateService } from '@/services'
 import {
     cn,
     isLoadingFreshData,
@@ -102,6 +103,7 @@ import {
     FaUserClock,
     FaGift,
     FaRegListAlt,
+    FaSortAlphaDown,
 } from 'react-icons/fa'
 import {
     FaAddressCard,
@@ -145,11 +147,14 @@ const MEMBER_FIELD_OPTIONS = [
 ]
 
 const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
-    { value: 'email', label: 'Email', kind: 'alphabetical' },
-    { value: 'first_name', label: 'Full Name', kind: 'alphabetical' },
+    { value: 'full_name', label: 'Full Name', kind: 'alphabetical' },
     { value: 'last_name', label: 'Last Name', kind: 'alphabetical' },
     { value: 'birthdate', label: 'Date of Birth', kind: 'age' },
-    { value: 'created_at_utc', label: 'Created At', kind: 'chronological' },
+    {
+        value: 'created_at_utc',
+        label: 'Account Created',
+        kind: 'chronological',
+    },
     {
         value: 'updated_at_utc',
         label: 'Recently Edited',
@@ -158,6 +163,7 @@ const MEMBER_SORT_FIELD_OPTIONS: SidebarListFieldOption[] = [
 ]
 
 const NO_STATE = 'none'
+
 const STATUS_FILTER_OPTIONS = [...verificationStatusOptions].reverse()
 
 const BADGE_MODE_OPTIONS: { value: BadgeMode; label: string }[] = [
@@ -209,6 +215,54 @@ const AGE_FILTER_OPTIONS: {
     { value: '65+', label: '65 and Over', filter: { minAge: 65 } },
 ]
 
+const rowHeaderLetter = (name?: string | null) => {
+    const letter = name?.trim().normalize('NFD').charAt(0).toUpperCase()
+    if (!letter) return 'Unknown'
+
+    return /[A-Z]/.test(letter) ? letter : '#'
+}
+
+const rowHeaderAge = (birthdate?: Date | null) => {
+    const age = birthdate && dateService.getAge(birthdate)
+    return age == null ? 'Unknown' : `Age ${age}`
+}
+
+const relativeDays = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+const startOfDay = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+
+const rowHeaderDay = (date?: Date | null) => {
+    if (!date) return 'Unknown'
+
+    const today = new Date()
+    const days = Math.round((startOfDay(today) - startOfDay(date)) / 86_400_000)
+    if (days === 0 || days === 1) {
+        const label = relativeDays.format(-days, 'day')
+        return label.charAt(0).toUpperCase() + label.slice(1)
+    }
+    if (days > 1 && days < 7)
+        return date.toLocaleDateString(undefined, { weekday: 'long' })
+
+    return date.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year:
+            date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+    })
+}
+
+const ROW_HEADER_LABELS: Partial<
+    Record<string, (user: User | UserProfile) => string>
+> = {
+    full_name: (user) => rowHeaderLetter(user.firstName),
+    last_name: (user) => rowHeaderLetter(user.lastName),
+    birthdate: (user) => rowHeaderAge(user.birthdate),
+    created_at_utc: (user) => rowHeaderDay(user.createdAtUtc),
+    updated_at_utc: (user) =>
+        rowHeaderDay('lastModifiedUtc' in user ? user.lastModifiedUtc : null),
+}
+
 const DEFAULT_MEMBERSHIP_STATUS = 'Active'
 
 export default function Page() {
@@ -244,6 +298,7 @@ export default function Page() {
         useState<VerificationStatus>()
     const [badgeMode, setBadgeMode] = useState<BadgeMode>('simple')
     const [showRowIcons, setShowRowIcons] = useState(false)
+    const [showRowHeaders, setShowRowHeaders] = useState(false)
 
     const [sidebarMobileVisible, setSidebarMobileVisible] = useState(true)
 
@@ -255,7 +310,11 @@ export default function Page() {
         search,
         onSearch,
     } = usePaginatedSearch('/users', zUserProfile, {
-        search: { sort: SortDirection.DESC, sortField: 'created_at_utc' },
+        search: {
+            sort: SortDirection.DESC,
+            sortField: 'created_at_utc',
+            limit: 100,
+        },
         transformSearchRequest: (search) =>
             search.searchField === 'phone' && search.query !== undefined
                 ? { ...search, query: search.query.replace(/\D/g, '') }
@@ -1180,6 +1239,12 @@ export default function Page() {
                                 checked={showRowIcons}
                                 onCheckedChange={setShowRowIcons}
                             />
+                            <DropdownMenuSwitch
+                                label="Row Headers"
+                                icon={<FaSortAlphaDown />}
+                                checked={showRowHeaders}
+                                onCheckedChange={setShowRowHeaders}
+                            />
                         </DropdownMenuList>
                     ),
                 }}
@@ -1202,6 +1267,11 @@ export default function Page() {
                         error={listQuery.error}
                         onRetry={listQuery.refetch}
                         selectedKey={selectedId}
+                        getSectionLabel={
+                            showRowHeaders
+                                ? ROW_HEADER_LABELS[search.sortField ?? '']
+                                : undefined
+                        }
                         renderItem={(user) => ({
                             key: user.id,
                             label: makeTitle(user),

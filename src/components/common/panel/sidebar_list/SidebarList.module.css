@@ -224,6 +224,20 @@
     padding-block: 3rem;
 }
 
+.sectionHeader {
+    margin: 0.35rem 1.25rem 0.15rem;
+    padding: 0.4rem 0 0.2rem;
+    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    color: rgba(15, 23, 42, 0.5);
+
+    :global([data-sidebar-collapsed='true']) & {
+        display: none;
+    }
+}
+
 :global([data-sidebar-collapsed='true']) .sidebarState {
     display: none;
 }

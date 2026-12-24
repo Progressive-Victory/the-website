@@ -1,5 +1,6 @@
-import { Field, Toggle } from './components'
+import { Field, PickerField, Toggle } from './components'
 import styles from './stages.module.css'
+import { pronounOptionsWith } from '@/models'
 import { dateService } from '@/services'
 import { cn } from '@/util'
 import { useFetch, useInit } from '@/util/hooks'
@@ -169,16 +170,15 @@ export function CollectInfoStage({
                     />
                 </div>
                 <div className={styles.infoFormRow}>
-                    <Field
+                    <PickerField
+                        label="Pronouns"
+                        placeholder="Select pronouns"
                         value={form.preferredPronouns}
-                        label="Preferred Pronouns (optional)"
-                        placeholder="ex: he/him, she/her, they/them"
-                        maxLength={50}
-                        onChange={(e) =>
-                            setForm({
-                                ...form,
-                                preferredPronouns: e.target.value,
-                            })
+                        options={pronounOptionsWith(
+                            initialForm.preferredPronouns
+                        )}
+                        onChange={(preferredPronouns) =>
+                            setForm({ ...form, preferredPronouns })
                         }
                         required={false}
                     />

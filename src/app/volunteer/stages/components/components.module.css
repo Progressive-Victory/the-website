@@ -71,6 +71,53 @@
     color: #ef4444;
 }
 
+.pickerContainer {
+    width: 100%;
+}
+
+.pickerTrigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+
+    & [data-empty='true'] {
+        color: #9ca3af;
+    }
+
+    & svg {
+        flex-shrink: 0;
+        color: #6b7280;
+    }
+}
+
+.pickerOverlay.pickerOverlay {
+    width: max-content;
+    min-width: 16rem;
+    z-index: 10;
+    text-align: start;
+}
+
+.pickerWheel.pickerWheel {
+    border: none;
+}
+
+.pickerConfirm.pickerConfirm {
+    background: #2986cc;
+
+    &:hover {
+        background: #2478b7;
+    }
+
+    &:disabled {
+        background: rgba(41, 134, 204, 0.34);
+    }
+}
+
 /* Toggle */
 .toggleContainer {
     display: flex;

@@ -26,6 +26,7 @@ export function useAssignedUsers(positions: { userIds: number[] }[]) {
                               ...data,
                               aliases: data.aliases ?? [],
                               discordUsers: data.discordUsers ?? [],
+                              lastModifiedUtc: null,
                           },
                       ]
                     : []

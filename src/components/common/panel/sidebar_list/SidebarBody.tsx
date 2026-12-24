@@ -45,6 +45,7 @@ export interface SidebarBodyProps<T> {
     onRetry?: () => void
     selectedKey?: string | number | null
     renderItem: (item: T) => SidebarBodyItemConfig<T>
+    getSectionLabel?: (item: T) => string
 }
 
 const SKELETON_COUNT = 10
@@ -74,6 +75,7 @@ export function SidebarBody<T>({
     onRetry,
     selectedKey = null,
     renderItem,
+    getSectionLabel,
 }: SidebarBodyProps<T>) {
     const renderItemButton = (
         item: T,
@@ -148,7 +150,25 @@ export function SidebarBody<T>({
                     emptyHint="Try a different search or filter."
                 />
             )
-        return items.map((item) => renderItemButton(item))
+        if (!getSectionLabel) return items.map((item) => renderItemButton(item))
+
+        return items.flatMap((item, index) => {
+            const section = getSectionLabel(item)
+            const button = renderItemButton(item)
+            if (index > 0 && section === getSectionLabel(items[index - 1]))
+                return [button]
+
+            return [
+                <div
+                    key={`section-${index}-${section}`}
+                    role="presentation"
+                    className={styles.sectionHeader}
+                >
+                    {section}
+                </div>,
+                button,
+            ]
+        })
     }
 
     return (
