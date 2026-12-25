@@ -5,6 +5,7 @@ import {
     DropdownMenuHeader,
     DropdownMenuItem,
     DropdownMenuList,
+    DropdownMenuRadioGroup,
 } from '@/components/common/dropdown'
 
 export interface ListRowOption {
@@ -38,15 +39,23 @@ export function DropdownEditor({
                 >
                     <DropdownMenuHeader title={placeholder} />
                     <DropdownMenuList className={styles.dropdownOptions}>
-                        {options.map((option) => (
-                            <DropdownMenuItem
-                                key={option.value}
-                                checked={option.value === value}
-                                onSelect={() => onValueChange?.(option.value)}
-                            >
-                                {option.label}
-                            </DropdownMenuItem>
-                        ))}
+                        <DropdownMenuRadioGroup
+                            value={value}
+                            required
+                            onValueChange={(next) => {
+                                if (next !== undefined) onValueChange?.(next)
+                            }}
+                        >
+                            {options.map((option) => (
+                                <DropdownMenuItem
+                                    key={option.value}
+                                    type="radio"
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
                     </DropdownMenuList>
                 </DropdownMenu>
             }

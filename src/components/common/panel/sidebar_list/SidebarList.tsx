@@ -1,7 +1,9 @@
 import styles from './SidebarList.module.css'
 import {
+    DropdownMenuCheckboxGroup,
     DropdownMenuItem,
     DropdownMenuList,
+    DropdownMenuRadioGroup,
     SearchBar,
     type MultiSelectOption,
     type SearchBarFilterContent,
@@ -72,6 +74,7 @@ export interface SidebarListFiltersProps {
     options?: SidebarListFilterOption[]
     searchFieldOptions?: SidebarListFieldOption[]
     sortFieldOptions?: SidebarListFieldOption[]
+    defaultSortField?: string
     showLimit?: boolean
     showSort?: boolean
     limitOptions?: number[]
@@ -85,6 +88,7 @@ export function SidebarListFilters({
     options = [],
     searchFieldOptions,
     sortFieldOptions,
+    defaultSortField,
     showLimit = true,
     showSort = true,
     limitOptions = [5, 10, 25, 50, 100],
@@ -121,12 +125,7 @@ export function SidebarListFilters({
         onSearch({ ...search, sort: nextSort, page: 0 })
     }
 
-    const directionOptions =
-        SORT_DIRECTION_LABELS[
-            sortFieldOptions?.find((option) => option.value === sortField)
-                ?.kind ?? 'default'
-        ]
-    const activeDirection = sort ?? SortDirection.DESC
+    const activeLimit = limit ?? 25
 
     const handleChangeFilter = (
         value: string,
@@ -156,68 +155,70 @@ export function SidebarListFilters({
                 <FilterSubmenu
                     label="Search"
                     icon={<FaMagnifyingGlass />}
-                    active={false}
                     valueSet={searchField != null}
-                    items={searchFieldOptions.map((option) => ({
-                        key: option.value,
-                        label: option.label,
-                        checked: searchField === option.value,
-                        clearable: true,
-                        onSelect: () =>
-                            handleChangeSearchField(
-                                searchField === option.value
-                                    ? undefined
-                                    : option.value
-                            ),
-                    }))}
-                />
+                >
+                    {(closeMenu) => (
+                        <DropdownMenuRadioGroup
+                            value={searchField}
+                            keepOpen
+                            onValueChange={(next) => {
+                                handleChangeSearchField(next)
+                                closeMenu()
+                            }}
+                        >
+                            {searchFieldOptions.map((option) => (
+                                <DropdownMenuItem
+                                    key={option.value}
+                                    type="radio"
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    )}
+                </FilterSubmenu>
             )}
 
-            {!!sortFieldOptions?.length && (
-                <FilterSubmenu
-                    label="Sort"
-                    icon={<FaArrowDownWideShort />}
-                    active={false}
-                    valueSet={sortField != null}
-                    items={sortFieldOptions.map((option) => ({
-                        key: option.value,
-                        label: option.label,
-                        checked: sortField === option.value,
-                        onSelect: () => handleChangeSortField(option),
-                    }))}
-                />
-            )}
-
-            {showSort && (
-                <FilterSubmenu
-                    label={
-                        directionOptions.find(
-                            ({ direction }) => direction === activeDirection
-                        )?.label
-                    }
-                    icon={<FaArrowsUpDown />}
-                    active={false}
-                    items={directionOptions.map(({ direction, label }) => ({
-                        key: direction,
-                        label,
-                        checked: activeDirection === direction,
-                        onSelect: () => handleChangeSort(direction),
-                    }))}
+            {(!!sortFieldOptions?.length || showSort) && (
+                <SortSubmenu
+                    sortFieldOptions={sortFieldOptions ?? []}
+                    sortField={sortField}
+                    defaultSortField={defaultSortField}
+                    direction={sort ?? SortDirection.DESC}
+                    showDirection={showSort}
+                    onChangeSortField={handleChangeSortField}
+                    onChangeDirection={handleChangeSort}
                 />
             )}
 
             {showLimit && (
                 <FilterSubmenu
-                    label={`${limit ?? 25} per page`}
+                    label={`${activeLimit} per page`}
                     icon={<FaListUl />}
-                    active={false}
-                    items={limitOptions.map((option) => ({
-                        key: String(option),
-                        label: `${option} per page`,
-                        checked: (limit ?? 25) === option,
-                        onSelect: () => handleChangeLimit(option),
-                    }))}
-                />
+                >
+                    {(closeMenu) => (
+                        <DropdownMenuRadioGroup
+                            value={activeLimit}
+                            required
+                            keepOpen
+                            onValueChange={(next) => {
+                                if (next) handleChangeLimit(next)
+                                closeMenu()
+                            }}
+                        >
+                            {limitOptions.map((option) => (
+                                <DropdownMenuItem
+                                    key={option}
+                                    type="radio"
+                                    value={option}
+                                >
+                                    {`${option} per page`}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    )}
+                </FilterSubmenu>
             )}
 
             {options.map((option) => {
@@ -232,50 +233,133 @@ export function SidebarListFilters({
                         label={option.label}
                         icon={<FaFilter />}
                         active={selected.length > 0}
-                        keepOpen
-                        items={option.options.map((item) => ({
-                            key: String(item.value),
-                            label: item.label,
-                            checked: selected.includes(item.value),
-                            onSelect: () =>
-                                handleChangeFilter(
-                                    option.value,
-                                    selected.includes(item.value)
-                                        ? selected.filter(
-                                              (value) => value !== item.value
-                                          )
-                                        : [...selected, item.value]
-                                ),
-                        }))}
-                    />
+                    >
+                        {() => (
+                            <DropdownMenuCheckboxGroup
+                                value={selected}
+                                onValueChange={(next) =>
+                                    handleChangeFilter(option.value, next)
+                                }
+                            >
+                                {option.options.map((item) => (
+                                    <DropdownMenuItem
+                                        key={String(item.value)}
+                                        type="checkbox"
+                                        value={item.value}
+                                    >
+                                        {item.label}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuCheckboxGroup>
+                        )}
+                    </FilterSubmenu>
                 )
             })}
         </DropdownMenuList>
     )
 }
 
-interface FilterSubmenuItem {
-    key: string
-    label: ReactNode
-    checked: boolean
-    clearable?: boolean
-    onSelect: () => void
+function SortSubmenu({
+    sortFieldOptions,
+    sortField,
+    defaultSortField,
+    direction,
+    showDirection,
+    onChangeSortField,
+    onChangeDirection,
+}: {
+    sortFieldOptions: SidebarListFieldOption[]
+    sortField?: string
+    defaultSortField?: string
+    direction: SortDirection
+    showDirection: boolean
+    onChangeSortField: (option: SidebarListFieldOption) => void
+    onChangeDirection: (direction: SortDirection) => void
+}) {
+    const hasFields = sortFieldOptions.length > 0
+    const directionOptions =
+        SORT_DIRECTION_LABELS[
+            sortFieldOptions.find(({ value }) => value === sortField)?.kind ??
+                'default'
+        ]
+
+    return (
+        <>
+            {hasFields && (
+                <FilterSubmenu
+                    label="Sort"
+                    icon={<FaArrowDownWideShort />}
+                    valueSet={
+                        sortField != null && sortField !== defaultSortField
+                    }
+                >
+                    {(closeMenu) => (
+                        <DropdownMenuRadioGroup
+                            value={sortField}
+                            required
+                            keepOpen
+                            onValueChange={(next) => {
+                                const option = sortFieldOptions.find(
+                                    ({ value }) => value === next
+                                )
+                                if (option) onChangeSortField(option)
+                                closeMenu()
+                            }}
+                        >
+                            {sortFieldOptions.map((option) => (
+                                <DropdownMenuItem
+                                    key={option.value}
+                                    type="radio"
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    )}
+                </FilterSubmenu>
+            )}
+            {showDirection && (
+                <FilterSubmenu label="Order" icon={<FaArrowsUpDown />}>
+                    {(closeMenu) => (
+                        <DropdownMenuRadioGroup
+                            value={direction}
+                            required
+                            keepOpen
+                            onValueChange={(next) => {
+                                if (next) onChangeDirection(next)
+                                closeMenu()
+                            }}
+                        >
+                            {directionOptions.map((option) => (
+                                <DropdownMenuItem
+                                    key={option.direction}
+                                    type="radio"
+                                    value={option.direction}
+                                >
+                                    {option.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    )}
+                </FilterSubmenu>
+            )}
+        </>
+    )
 }
 
 function FilterSubmenu({
     label,
     icon,
-    active,
-    items,
-    keepOpen = false,
+    active = false,
     valueSet = false,
+    children,
 }: {
     label: ReactNode
     icon: ReactNode
-    active: boolean
-    items: FilterSubmenuItem[]
-    keepOpen?: boolean
+    active?: boolean
     valueSet?: boolean
+    children: (closeMenu: () => void) => ReactNode
 }) {
     return (
         <DropdownMenuItem
@@ -283,21 +367,7 @@ function FilterSubmenu({
             selected={active}
             className={cn(valueSet && styles.filterValueSet)}
             menu={({ closeMenu }) => (
-                <DropdownMenuList>
-                    {items.map((item) => (
-                        <DropdownMenuItem
-                            key={item.key}
-                            checked={item.checked}
-                            clearable={item.clearable}
-                            onCheckedChange={() => {
-                                item.onSelect()
-                                if (!keepOpen) closeMenu()
-                            }}
-                        >
-                            {item.label}
-                        </DropdownMenuItem>
-                    ))}
-                </DropdownMenuList>
+                <DropdownMenuList>{children(closeMenu)}</DropdownMenuList>
             )}
         >
             {label}

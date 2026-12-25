@@ -357,6 +357,7 @@ export default function Page() {
         search,
         onSearch,
         sortFieldOptions: endorsementSortFields,
+        defaultSortField: 'name',
         showSort: true,
         showLimit: true,
     }

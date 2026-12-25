@@ -6,6 +6,7 @@ import {
     DropdownMenuItem,
     DropdownMenuList,
     DropdownMenuOptions,
+    DropdownMenuRadioGroup,
 } from '@/components/common'
 import type { FilterTagConfig } from '@/components/common/panel/sidebar_list/filter_tags'
 import { stateOptions } from '@/models'
@@ -184,19 +185,28 @@ function optionDropdown<T>(
                 >
                     All
                 </DropdownMenuItem>
-                {options.map((option) => (
-                    <DropdownMenuItem
-                        key={String(option.value)}
-                        checked={selected === option.value}
-                        onSelect={() =>
+                {options.length > 0 && (
+                    <DropdownMenuRadioGroup
+                        value={selected === null ? undefined : String(selected)}
+                        onValueChange={(next) =>
                             onSelect(
-                                selected === option.value ? null : option.value
+                                options.find(
+                                    (option) => String(option.value) === next
+                                )?.value ?? null
                             )
                         }
                     >
-                        {option.label}
-                    </DropdownMenuItem>
-                ))}
+                        {options.map((option) => (
+                            <DropdownMenuItem
+                                key={String(option.value)}
+                                type="radio"
+                                value={String(option.value)}
+                            >
+                                {option.label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                )}
             </DropdownMenuList>
         </DropdownMenu>
     )

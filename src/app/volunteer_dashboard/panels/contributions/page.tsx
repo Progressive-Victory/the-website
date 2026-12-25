@@ -8,6 +8,7 @@ import {
     DropdownMenuEmpty,
     DropdownMenuItem,
     DropdownMenuList,
+    DropdownMenuRadioGroup,
     List,
     ListBreak,
     ListRow,
@@ -277,20 +278,28 @@ export default function Page() {
                 <DropdownMenu narrowLayoutMode="trigger" align="auto">
                     <DropdownMenuHeader title="Filter by" />
                     <DropdownMenuList>
-                        <DropdownMenuItem
-                            icon={<FaMoneyBills />}
-                            checked={!firstTimeOnly}
-                            onSelect={() => setFirstTimeOnly(false)}
+                        <DropdownMenuRadioGroup
+                            value={firstTimeOnly ? 'first' : 'all'}
+                            required
+                            onValueChange={(next) =>
+                                setFirstTimeOnly(next === 'first')
+                            }
                         >
-                            All Donos
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            icon={<FaUserPlus />}
-                            checked={firstTimeOnly}
-                            onSelect={() => setFirstTimeOnly(true)}
-                        >
-                            First-time
-                        </DropdownMenuItem>
+                            <DropdownMenuItem
+                                icon={<FaMoneyBills />}
+                                type="radio"
+                                value="all"
+                            >
+                                All Donos
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                icon={<FaUserPlus />}
+                                type="radio"
+                                value="first"
+                            >
+                                First-time
+                            </DropdownMenuItem>
+                        </DropdownMenuRadioGroup>
                     </DropdownMenuList>
                 </DropdownMenu>
             ),
@@ -301,6 +310,7 @@ export default function Page() {
         onSearch,
         searchFieldOptions: CONTRIBUTION_FIELD_OPTIONS,
         sortFieldOptions: CONTRIBUTION_SORT_FIELD_OPTIONS,
+        defaultSortField: 'paid_at',
         showSort: true,
         showLimit: true,
     }

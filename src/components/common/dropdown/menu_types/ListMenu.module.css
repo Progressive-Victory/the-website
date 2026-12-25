@@ -151,3 +151,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
 }
+
+.separator {
+    flex-shrink: 0;
+    height: 1px;
+    margin: 0.2rem 0.45rem;
+    background: rgba(17, 24, 39, 0.08);
+}

@@ -10,6 +10,7 @@ import {
     DropdownMenu,
     DropdownMenuItem,
     DropdownMenuList,
+    DropdownMenuRadioGroup,
 } from '@/components/common/dropdown'
 import type { DropdownButtonProps } from '@/components/common/dropdown/DropdownButton'
 import { FaRegCaretSquareDown } from 'react-icons/fa'
@@ -59,15 +60,23 @@ export function DropdownRow({
             className={fields.dropdownOverlay}
         >
             <DropdownMenuList className={styles.options}>
-                {(options ?? []).map((option) => (
-                    <DropdownMenuItem
-                        key={option.value}
-                        checked={option.value === value}
-                        onSelect={() => onValueChange(option.value)}
-                    >
-                        {option.label}
-                    </DropdownMenuItem>
-                ))}
+                <DropdownMenuRadioGroup
+                    value={value}
+                    required
+                    onValueChange={(next) => {
+                        if (next !== undefined) onValueChange(next)
+                    }}
+                >
+                    {(options ?? []).map((option) => (
+                        <DropdownMenuItem
+                            key={option.value}
+                            type="radio"
+                            value={option.value}
+                        >
+                            {option.label}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuRadioGroup>
             </DropdownMenuList>
         </DropdownMenu>
     )

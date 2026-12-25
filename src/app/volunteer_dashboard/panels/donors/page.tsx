@@ -18,6 +18,7 @@ import {
     DropdownMenuEmpty,
     DropdownMenuItem,
     DropdownMenuList,
+    DropdownMenuRadioGroup,
     DropdownMenuOptions,
     ListContext,
 } from '@/components/common'
@@ -144,17 +145,20 @@ function contributionFormTag(
                     >
                         All
                     </DropdownMenuItem>
-                    {forms.map((form) => (
-                        <DropdownMenuItem
-                            key={form}
-                            checked={selected === form}
-                            onSelect={() =>
-                                onSelect(selected === form ? undefined : form)
-                            }
-                        >
-                            {form}
-                        </DropdownMenuItem>
-                    ))}
+                    <DropdownMenuRadioGroup
+                        value={selected}
+                        onValueChange={onSelect}
+                    >
+                        {forms.map((form) => (
+                            <DropdownMenuItem
+                                key={form}
+                                type="radio"
+                                value={form}
+                            >
+                                {form}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
                 </DropdownMenuList>
             </DropdownMenu>
         ),
@@ -429,6 +433,7 @@ export default function Page() {
         onSearch,
         searchFieldOptions: DONOR_FIELD_OPTIONS,
         sortFieldOptions: DONOR_SORT_FIELD_OPTIONS,
+        defaultSortField: 'total_donated',
         showSort: true,
         showLimit: true,
     }

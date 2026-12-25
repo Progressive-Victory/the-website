@@ -36,11 +36,19 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi'
  *   is open at a time.
  * - DropdownMenuItem: A row. `onSelect` runs on click and closes the whole
  *   menu unless `keepOpen` is set. Supports `icon`, `checked`, `selected`,
- *   `clearable` and a nested `menu`.
+ *   `clearable` and a nested `menu`. Inside a selection group, give it
+ *   `type="radio" | "checkbox"` and a `value` instead of `checked`.
+ * - DropdownMenuRadioGroup: Single choice. Its `type="radio"` items are
+ *   checked when their value matches. Clicking the checked item clears it
+ *   unless `required`. Closes the menu on pick unless `keepOpen`.
+ * - DropdownMenuCheckboxGroup: Multi choice. Its `type="checkbox"` items
+ *   add or remove their value. Stays open on pick.
  * - DropdownMenuOptions: A row that opens a single-choice sub-menu built
- *   from `options`. Picking the checked option clears it. The row is
- *   highlighted while a value is set, unless it equals `defaultValue`.
+ *   from `options` (a radio group). Picking the checked option clears it
+ *   unless `required`. The row is highlighted while a value is set, unless
+ *   it equals `defaultValue`.
  * - DropdownMenuSwitch: A row with an on/off switch. Stays open on toggle.
+ * - DropdownMenuSeparator: Thin divider between rows or groups.
  * - DropdownMenuEmpty: Muted message for empty menus.
  *
  *
@@ -62,6 +70,14 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi'
  *             value={tier}
  *             onChange={(option) => setTier(option?.value)}
  *         />
+ *         <DropdownMenuSeparator />
+ *         <DropdownMenuRadioGroup required value={sort} onValueChange={setSort}>
+ *             <DropdownMenuItem type="radio" value="name">Name</DropdownMenuItem>
+ *             <DropdownMenuItem type="radio" value="date">Date</DropdownMenuItem>
+ *         </DropdownMenuRadioGroup>
+ *         <DropdownMenuCheckboxGroup value={states} onValueChange={setStates}>
+ *             <DropdownMenuItem type="checkbox" value="CA">California</DropdownMenuItem>
+ *         </DropdownMenuCheckboxGroup>
  *         <DropdownMenuSwitch
  *             label="Show Icons"
  *             icon={<FaRegImage />}
@@ -79,6 +95,84 @@ interface SubmenuGroupValue {
 }
 
 const SubmenuGroupContext = createContext<SubmenuGroupValue | null>(null)
+
+type SelectionGroupValue =
+    | {
+          type: 'radio'
+          value: Key | null | undefined
+          required: boolean
+          keepOpen: boolean
+          select: (value: Key | undefined) => void
+      }
+    | {
+          type: 'checkbox'
+          value: readonly Key[]
+          keepOpen: boolean
+          select: (value: Key[]) => void
+      }
+
+const SelectionGroupContext = createContext<SelectionGroupValue | null>(null)
+
+export interface DropdownMenuRadioGroupProps<V extends Key> {
+    value: V | null | undefined
+    onValueChange: (value: V | undefined) => void
+    required?: boolean
+    keepOpen?: boolean
+    children: ReactNode
+}
+
+export function DropdownMenuRadioGroup<V extends Key>({
+    value,
+    onValueChange,
+    required = false,
+    keepOpen = false,
+    children,
+}: DropdownMenuRadioGroupProps<V>) {
+    return (
+        <SelectionGroupContext.Provider
+            value={{
+                type: 'radio',
+                value,
+                required,
+                keepOpen,
+                select: (next) => onValueChange(next as V | undefined),
+            }}
+        >
+            {children}
+        </SelectionGroupContext.Provider>
+    )
+}
+
+export interface DropdownMenuCheckboxGroupProps<V extends Key> {
+    value: readonly V[]
+    onValueChange: (value: V[]) => void
+    keepOpen?: boolean
+    children: ReactNode
+}
+
+export function DropdownMenuCheckboxGroup<V extends Key>({
+    value,
+    onValueChange,
+    keepOpen = true,
+    children,
+}: DropdownMenuCheckboxGroupProps<V>) {
+    return (
+        <SelectionGroupContext.Provider
+            value={{
+                type: 'checkbox',
+                value,
+                keepOpen,
+                select: (next) => onValueChange(next as V[]),
+            }}
+        >
+            {children}
+        </SelectionGroupContext.Provider>
+    )
+}
+
+export function DropdownMenuSeparator({ className }: { className?: string }) {
+    return <div role="separator" className={cn(styles.separator, className)} />
+}
 
 export function DropdownMenuList({
     className,
@@ -105,7 +199,7 @@ type DropdownMenuItemMenu =
 
 export interface DropdownMenuItemProps extends Omit<
     ButtonHTMLAttributes<HTMLButtonElement>,
-    'onSelect'
+    'onSelect' | 'type' | 'value'
 > {
     icon?: ReactNode
     selected?: boolean
@@ -118,6 +212,8 @@ export interface DropdownMenuItemProps extends Omit<
     keepOpen?: boolean
     menu?: DropdownMenuItemMenu
     clearable?: boolean
+    type?: 'radio' | 'checkbox'
+    value?: Key
 }
 
 function CheckmarkTrailing({
@@ -173,13 +269,74 @@ function getItemClassName({
     )
 }
 
+function resolveSelection(
+    group: SelectionGroupValue | null,
+    type: DropdownMenuItemProps['type'],
+    value: Key | undefined
+) {
+    if (!group || group.type !== type || value === undefined) return null
+
+    if (group.type === 'radio') {
+        const checked = group.value === value
+        return {
+            checked,
+            clearable: !group.required,
+            keepOpen: group.keepOpen,
+            role: 'menuitemradio' as const,
+            select: () => {
+                if (!checked) group.select(value)
+                else if (!group.required) group.select(undefined)
+            },
+        }
+    }
+
+    const checked = group.value.includes(value)
+    return {
+        checked,
+        clearable: true,
+        keepOpen: group.keepOpen,
+        role: 'menuitemcheckbox' as const,
+        select: () =>
+            group.select(
+                checked
+                    ? group.value.filter((item) => item !== value)
+                    : [...group.value, value]
+            ),
+    }
+}
+
+function useItemSelection({
+    type,
+    value,
+    checked,
+    clearable,
+    keepOpen,
+}: Pick<
+    DropdownMenuItemProps,
+    'type' | 'value' | 'checked' | 'clearable' | 'keepOpen'
+>) {
+    const selection = resolveSelection(
+        useContext(SelectionGroupContext),
+        type,
+        value
+    )
+    return {
+        selection,
+        checked: selection ? selection.checked : checked,
+        clearable: clearable ?? selection?.clearable ?? true,
+        keepOpen: keepOpen ?? selection?.keepOpen ?? false,
+    }
+}
+
 export function DropdownMenuItem({
     icon,
     selected,
-    checked,
+    checked: checkedProp,
     menu,
-    clearable = true,
-    keepOpen = false,
+    clearable: clearableProp,
+    keepOpen: keepOpenProp,
+    type,
+    value,
     className,
     children,
     onClick,
@@ -188,6 +345,13 @@ export function DropdownMenuItem({
     onKeyDown,
     ...props
 }: DropdownMenuItemProps) {
+    const { selection, checked, clearable, keepOpen } = useItemSelection({
+        type,
+        value,
+        checked: checkedProp,
+        clearable: clearableProp,
+        keepOpen: keepOpenProp,
+    })
     const hasCheckmark = checked !== undefined
     const hasMenu = menu !== undefined
     const menuGroup = useContext(SubmenuGroupContext)
@@ -282,8 +446,9 @@ export function DropdownMenuItem({
         if (hasCheckmark) onCheckedChange?.(!checked, event)
         if (hasMenu) return setIsOpen(!isOpen)
 
+        selection?.select()
         onSelect?.()
-        if (onSelect && !keepOpen) dropdown?.close()
+        if ((onSelect || selection) && !keepOpen) dropdown?.close()
     }
 
     const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -330,7 +495,9 @@ export function DropdownMenuItem({
                     className,
                 })}
                 aria-pressed={selected}
-                aria-current={checked ? 'true' : undefined}
+                aria-current={!selection && checked ? 'true' : undefined}
+                role={selection?.role}
+                aria-checked={selection?.checked}
                 aria-haspopup={hasMenu ? 'menu' : undefined}
                 aria-expanded={hasMenu ? isOpen : undefined}
                 onClick={handleClick}
@@ -421,6 +588,7 @@ export interface DropdownMenuOptionsProps<T> {
     getKey: (option: T) => Key
     getLabel: (option: T) => ReactNode
     emptyMessage?: ReactNode
+    required?: boolean
 }
 
 export function DropdownMenuOptions<T>({
@@ -433,6 +601,7 @@ export function DropdownMenuOptions<T>({
     getKey,
     getLabel,
     emptyMessage,
+    required = false,
 }: DropdownMenuOptionsProps<T>) {
     return (
         <DropdownMenuItem
@@ -443,21 +612,25 @@ export function DropdownMenuOptions<T>({
                     {emptyMessage && !options.length && (
                         <DropdownMenuEmpty>{emptyMessage}</DropdownMenuEmpty>
                     )}
-                    {options.map((option) => {
-                        const key = getKey(option)
-                        const checked = key === value
-                        return (
+                    <DropdownMenuRadioGroup
+                        value={value}
+                        required={required}
+                        onValueChange={(key) =>
+                            onChange(
+                                options.find((option) => getKey(option) === key)
+                            )
+                        }
+                    >
+                        {options.map((option) => (
                             <DropdownMenuItem
-                                key={key}
-                                checked={checked}
-                                onSelect={() =>
-                                    onChange(checked ? undefined : option)
-                                }
+                                key={getKey(option)}
+                                type="radio"
+                                value={getKey(option)}
                             >
                                 {getLabel(option)}
                             </DropdownMenuItem>
-                        )
-                    })}
+                        ))}
+                    </DropdownMenuRadioGroup>
                 </DropdownMenuList>
             }
         >

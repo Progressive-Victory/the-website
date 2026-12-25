@@ -31,6 +31,98 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import type { IconType } from 'react-icons'
 
+/*
+ * How To Use:
+ *
+ * The standard volunteer dashboard panel shell. It lays out an optional
+ * sidebar (list of items) next to a detail area (the selected item) and
+ * handles the desktop/mobile layout, sidebar collapse toggle and back
+ * buttons for you. Put a page's detail content in children.
+ *
+ * Wrap it in ProtectedPanel when the panel needs a permission.
+ *
+ *
+ *
+ * PanelProps:
+ * - label: Panel name, shown as the sidebar title and used for aria labels.
+ * - children: The detail area content (forms, lists, views).
+ * - includeSidebar: Show the sidebar. Without it only the detail area shows.
+ * - includeHeader: Show the detail header row (back button, headerLeft/Right).
+ * - largeTitle: Use the large sidebar title.
+ * - hideSidebarHeaderLabel: Hide the sidebar title text.
+ *
+ * Sidebar list (the common case, built from SidebarList pieces):
+ * - sidebarList.search: Search bar props ({ search, onSearch }).
+ * - sidebarList.filters: SidebarListFilters config, shown in the search
+ *   bar's filter menu (sort, page size, filter sub-menus).
+ * - sidebarList.filterTags: Quick filter pills above the list.
+ * - sidebarList.footer: Pagination footer ({ page, pageSize, count, ... }).
+ * - sidebarBody: The list itself, usually a <SidebarBody />.
+ *
+ * Sidebar overrides (use instead of sidebarList for custom content):
+ * - sidebarSearch / sidebarFooter / sidebarFilterContent: Replace the
+ *   generated search bar, footer or filter menu.
+ * - sidebarFilterOpen / onSidebarFilterOpenChange: Control the filter menu.
+ *
+ * Sidebar layout:
+ * - sidebarWidth / collapsedSidebarWidth: CSS widths.
+ * - collapsedSidebarMode: 'hidden' (default) or 'compact' (icon strip).
+ * - sidebarTogglePlacement: 'header' or 'footer' collapse toggle.
+ * - showSidebarFooterWhenCollapsed / showSidebarBorderWhenCollapsed.
+ * - sidebarMobileVisible: On mobile, show the sidebar (true) or the detail.
+ * - showScrollbar, sidebarClassName.
+ *
+ * Sidebar header slots:
+ * - prominentHeaderButton: Button with a menu next to the title
+ *   ({ icon, label, menu }), e.g. a "More options" DropdownMenuList.
+ * - prominentHeader / prominentHeaderLeft / prominentHeaderRight: Custom
+ *   header content and side slots.
+ *
+ * Detail area:
+ * - emptyDetail: { selected, icon?, title?, hint? }. Shows an empty state
+ *   while nothing is selected; children stay mounted but hidden.
+ * - headerLead / headerLeft / headerRight: Detail header slots (needs
+ *   includeHeader). headerLead defaults to the back button.
+ * - footer: Content pinned to the bottom of the detail area.
+ *
+ *
+ *
+ * Example usage:
+ *
+ * <ProtectedPanel label="Roles" requiredPermissions={[PermissionIds.VIEW_ROLES_PANEL]}>
+ *     <Panel
+ *         label="Roles"
+ *         includeSidebar
+ *         largeTitle
+ *         sidebarMobileVisible={sidebarMobileVisible}
+ *         emptyDetail={{
+ *             selected: selectedId != null,
+ *             icon: FaUserShield,
+ *             title: 'No role selected',
+ *         }}
+ *         sidebarList={{
+ *             search: { search, onSearch },
+ *             filters: sidebarFilters,
+ *             footer: { page, pageSize, count, onPageChange },
+ *         }}
+ *         prominentHeaderButton={{
+ *             icon: <IoEllipsisVertical size={20} />,
+ *             menu: () => <SidebarListFilters {...sidebarFilters} />,
+ *         }}
+ *         sidebarBody={
+ *             <SidebarBody<Role>
+ *                 items={roles}
+ *                 selectedKey={selectedId}
+ *                 renderItem={(role) => ({ key: role.id, label: role.name, href, onClick })}
+ *             />
+ *         }
+ *     >
+ *         <RoleDetails roleId={selectedId} />
+ *     </Panel>
+ * </ProtectedPanel>
+ *
+ */
+
 export interface SidebarListConfig {
     search?: SidebarListSearchProps
     filters?: SidebarListFiltersConfig

@@ -1169,6 +1169,7 @@ export default function Page() {
         onSearch,
         searchFieldOptions: MEMBER_FIELD_OPTIONS,
         sortFieldOptions: MEMBER_SORT_FIELD_OPTIONS,
+        defaultSortField: 'created_at_utc',
         showSort: true,
         showLimit: true,
     }
